@@ -1,0 +1,408 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BeasiswaDetailPage } from './BeasiswaDetailPage';
+
+/**
+ * Kontrak `BeasiswaDetailPage` (R15).
+ *
+ * Halaman profil penuh menggantikan drawer 560px (itulah "sidebar" yang
+ * dikeluhkan user). Layout: kartu identitas (foto + field) di kiri,
+ * 3 tab di kanan — paritas legacy `/beasiswa/view/1` yang punya kartu
+ * Biodata + tabs.
+ *
+ * Tab: Beasiswa | Arsip & Dokumen | Transkrip & Invoice.
+ */
+
+interface MockBaris {
+  id: number;
+  nama_siswa: string;
+  nik: string;
+  jenjang_pendidikan: string;
+  status_siswa: string;
+  status_beasiswa: string;
+  ipk: number;
+  tahun_dimulai_beasiswa: number;
+  tahun_akhir_beasiswa: number;
+  universitas: string;
+  jurusan: string;
+  siswa: {
+    nama: string;
+    provinsi: string;
+    kabkota: string;
+    nik: string;
+    email: string;
+    notelp: string;
+    alamat: string;
+    jkelamin: string;
+    profilephoto: string | null;
+  };
+}
+
+const BARIS: MockBaris = {
+  id: 1,
+  nama_siswa: 'Andi Prasetyo',
+  nik: '3171010101900001',
+  jenjang_pendidikan: 'S1',
+  status_siswa: 'Aktif',
+  status_beasiswa: 'Aktif',
+  ipk: 3.0,
+  tahun_dimulai_beasiswa: 2024,
+  tahun_akhir_beasiswa: 2028,
+  universitas: 'Universitas Cenderawasih',
+  jurusan: 'Teknik Informatika',
+  siswa: {
+    nama: 'Andi Prasetyo',
+    provinsi: 'Papua',
+    kabkota: 'Jayapura',
+    nik: '3171010101900001',
+    email: 'andi.prasetyo@pssp.ac.id',
+    notelp: '081210000000',
+    alamat: 'Jl. Contoh No. 1',
+    jkelamin: 'Pria',
+    profilephoto: null,
+  },
+};
+
+/** Pasang mock fetch untuk ketiga endpoint. */
+function pasangFetch(opsi: { foto?: string | null; dokumen?: unknown[]; pembayaran?: unknown[] } = {}) {
+  const baris: MockBaris = {
+    ...BARIS,
+    siswa: { ...BARIS.siswa, profilephoto: opsi.foto ?? null },
+  };
+
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+
+      if (url.includes('/dokumen')) {
+        return new Response(JSON.stringify({ data: opsi.dokumen ?? [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (url.includes('/api/pembayaran')) {
+        return new Response(JSON.stringify({ data: opsi.pembayaran ?? [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (url.includes('/beasiswa')) {
+        return new Response(JSON.stringify({ data: [baris] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ data: {} }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+  });
+
+  vi.stubGlobal('fetch', fetchMock);
+
+  return fetchMock;
+}
+
+/** Render halaman dengan QueryClient terisolasi. */
+function renderHalaman(siswaId = 1) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <BeasiswaDetailPage siswaId={siswaId} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('BeasiswaDetailPage (R15)', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('menampilkan nama peserta & identitas (F29)', async () => {
+    pasangFetch();
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Andi Prasetyo/ })).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('3171010101900001')).toBeInTheDocument();
+    expect(screen.getByText('Pria')).toBeInTheDocument();
+    expect(screen.getByText(/Papua/)).toBeInTheDocument();
+  });
+
+  it('menampilkan fallback inisial bila foto profil null (F29)', async () => {
+    pasangFetch({ foto: null });
+    const { container } = renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Andi Prasetyo/ })).toBeInTheDocument();
+    });
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.textContent).toContain('AP');
+  });
+
+  it('menampilkan foto profil bila tersedia (F29)', async () => {
+    pasangFetch({ foto: 'andi.jpg' });
+    const { container } = renderHalaman();
+
+    await waitFor(() => {
+      expect(container.querySelector('img')).not.toBeNull();
+    });
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/uploads/andi.jpg');
+  });
+
+  it('menampilkan tiga tab (F29)', async () => {
+    pasangFetch();
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Beasiswa' })).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('tab', { name: 'Arsip & Dokumen' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Transkrip & Invoice' })).toBeInTheDocument();
+  });
+
+  it('tab Beasiswa menampilkan detail jenjang (F29)', async () => {
+    pasangFetch();
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByText('Universitas Cenderawasih')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Teknik Informatika')).toBeInTheDocument();
+  });
+
+  it('tab Arsip & Dokumen menampilkan data dokumen (F29)', async () => {
+    pasangFetch({
+      dokumen: [
+        {
+          id: 1,
+          ktp: 'KTP-001',
+          ferpa: 'FERPA-001',
+          i20: null,
+          passport: null,
+          visa: null,
+          surat_sponsor: null,
+          panduan_kurikulum: null,
+          tahun_akademik: '2024/2025',
+          transkrip: null,
+          link_transkrip: null,
+          tanggal_transkrip: null,
+          status_transkrip: 'Selesai',
+          invoice: null,
+          link_invoice: null,
+          tanggal_invoice: null,
+          status_invoice: null,
+          keterangan: null,
+        },
+      ],
+    });
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Arsip & Dokumen' })).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Arsip & Dokumen' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('KTP-001')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('FERPA-001')).toBeInTheDocument();
+  });
+
+  it('tab Arsip & Dokumen menampilkan empty state jujur (F29)', async () => {
+    pasangFetch({ dokumen: [] });
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Arsip & Dokumen' })).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Arsip & Dokumen' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Belum ada dokumen')).toBeInTheDocument();
+    });
+  });
+
+  it('tab Transkrip & Invoice menampilkan data pembayaran (F29)', async () => {
+    pasangFetch({
+      pembayaran: [
+        {
+          id: 1,
+          tahun_akademik: '2024/2025',
+          semester: 'Ganjil',
+          tanggal_rilis_transcript: null,
+          tanggal_rilis_invoice: null,
+          total_invoice: '15000000',
+          bukti_pembayaran: null,
+          status_pembayaran: 'Lunas',
+        },
+      ],
+    });
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Transkrip & Invoice' })).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Transkrip & Invoice' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('2024/2025')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Ganjil')).toBeInTheDocument();
+    // Chip status dirender sebagai "Status: Lunas" (prefix + nilai).
+    expect(screen.getByText(/Lunas/)).toBeInTheDocument();
+  });
+
+  it('tab Transkrip & Invoice menampilkan empty state jujur (F29)', async () => {
+    pasangFetch({ pembayaran: [] });
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Transkrip & Invoice' })).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Transkrip & Invoice' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Belum ada transaksi')).toBeInTheDocument();
+    });
+  });
+
+  it('menampilkan pesan galat tanpa crash (F29)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ error: { message: 'Gagal' } }), { status: 500 })),
+    );
+
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+  });
+  it('tab daftarاحية sticky agar tak tersesat saat scroll (F34)', async () => {
+    // Halaman profil memuat 3 tab + foto → tinggi > 1 layar. Tablist
+    // harus sticky supaya user tak kehilangan konteks saat scroll.
+    pasangFetch();
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Beasiswa' })).toBeInTheDocument();
+    });
+
+    // Sticky dipasang pada wrapper di luar `Tabs` & di luar `ModernCard`
+    // — `MuiTabs-root` dan `MuiPaper-root` sama-sama punya
+    // `overflow: hidden`, yang membuat elemen di dalamnya tak bisa sticky.
+    const wrapper = screen.getByTestId('tab-sticky');
+    const gaya = getComputedStyle(wrapper);
+
+    expect(gaya.position).toBe('sticky');
+    // Tab harus menempel DI BAWAH navbar fixed (59px), bukan tertutupnya.
+    expect(gaya.top).toBe('59px');
+
+    // Dan wrapper tak boleh berada di dalam kartu (overflow: hidden).
+    expect(wrapper.closest('.MuiPaper-root')).toBeNull();
+  });
+  it('queryKey halaman dibedakan dari queryKey drawer (F37)', async () => {
+    // Halaman & drawer memakai queryKey SAMA (`['siswa-beasiswa', id]`)
+    // tapi bentuk parsing berbeda: halaman `apiGet<unknown>` +
+    // `sebagaiArray`, drawer `apiGet<BeasiswaBaris[]>`. Kalau keduanya
+    // hidup bersamaan (transisi mobile → desktop), cache bisa berisi
+    // bentuk berbeda untuk key yang sama.
+    //
+    // Fix: key halaman memakai awalan berbeda, mis. `['halaman-siswa-…']`.
+    pasangFetch();
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BeasiswaDetailPage siswaId={1} />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Andi Prasetyo/ })).toBeInTheDocument();
+    });
+
+    const kunci = queryClient.getQueryCache().getAll().map((q) => q.queryKey);
+
+    // Key halaman tak boleh sama dengan key drawer.
+    expect(kunci.some((k) => k[0] === 'siswa-beasiswa')).toBe(false);
+    expect(kunci.some((k) => k[0] === 'halaman-siswa-beasiswa')).toBe(true);
+  });
+  it('tab yang belum diklik tak memicu fetch (F38)', async () => {
+    // Halaman memuat 3 tab; tab "Arsip & Dokumen" & "Transkrip & Invoice"
+    // belum pernah dibuka saat halaman pertama kali dimuat. Fetch-nya
+    // harus LAZY — kalau eager, 3 request terjadi walau user cuma
+    // melihat tab "Beasiswa".
+    const fetchMock = pasangFetch();
+
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Andi Prasetyo/ })).toBeInTheDocument();
+    });
+
+    const dipanggil = fetchMock.mock.calls.map((c) => String(c[0]));
+
+    // Hanya endpoint beasiswa yang boleh terpanggil.
+    expect(dipanggil.some((u) => u.includes('/beasiswa'))).toBe(true);
+    expect(dipanggil.some((u) => u.includes('/dokumen'))).toBe(false);
+    expect(dipanggil.some((u) => u.includes('/pembayaran'))).toBe(false);
+  });
+
+  it('tab Arsip & Dokumen memicu fetch saat diklik (F38)', async () => {
+    const fetchMock = pasangFetch();
+
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Arsip & Dokumen' })).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Arsip & Dokumen' }));
+
+    await waitFor(() => {
+      const dipanggil = fetchMock.mock.calls.map((c) => String(c[0]));
+      expect(dipanggil.some((u) => u.includes('/dokumen'))).toBe(true);
+    });
+  });
+
+  it('tab Transkrip & Invoice memicu fetch saat diklik (F38)', async () => {
+    const fetchMock = pasangFetch();
+
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Transkrip & Invoice' })).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Transkrip & Invoice' }));
+
+    await waitFor(() => {
+      const dipanggil = fetchMock.mock.calls.map((c) => String(c[0]));
+      expect(dipanggil.some((u) => u.includes('/pembayaran'))).toBe(true);
+    });
+  });
+});

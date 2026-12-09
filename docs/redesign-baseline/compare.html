@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSSP R11 — Perbandingan Redesign: Aplikasi Lama vs Baru</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#2563eb; --accent-2:#38bdf8; --good:#22c55e; --warn:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.6}
+  header{padding:32px 24px;border-bottom:1px solid var(--line);
+    background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%)}
+  header h1{margin:0 0 6px;font-size:1.75rem;letter-spacing:-.02em}
+  header p{margin:0;color:var(--muted);max-width:70ch}
+  .wrap{max-width:1600px;margin:0 auto;padding:24px}
+  section{margin-bottom:40px}
+  h2{font-size:1.25rem;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  h2 .badge{font-size:.7rem;font-weight:700;padding:3px 8px;border-radius:999px;
+    background:var(--accent);color:#fff;letter-spacing:.04em}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:.9rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .card .cap{padding:12px 16px;border-bottom:1px solid var(--line);
+    font-weight:600;font-size:.9rem;display:flex;justify-content:space-between;align-items:center}
+  .card .cap .tag{font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:999px}
+  .tag.old{background:#475569;color:#e2e8f0}
+  .tag.new{background:var(--good);color:#052e16}
+  .card img{width:100%;display:block;background:#fff}
+  table{width:100%;border-collapse:collapse;font-size:.875rem}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+  tr:last-child td{border-bottom:none}
+  code{background:#0f172a;padding:2px 6px;border-radius:4px;font-size:.82em;color:var(--accent-2)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+  .kpi div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .kpi b{display:block;font-size:1.6rem;color:var(--accent-2);letter-spacing:-.02em}
+  .kpi span{font-size:.8rem;color:var(--muted)}
+  ul{margin:8px 0 0;padding-left:20px}
+  li{margin-bottom:6px;font-size:.9rem}
+  .fix{color:var(--good)}
+  footer{padding:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>PSSP R11 — Redesign Modern Dashboard &amp; Profil Beasiswa</h1>
+  <p>Perbandingan berdampingan aplikasi legacy PHP/Bootstrap (Cerulean) dengan aplikasi web baru
+     (React 19 + MUI 7) setelah redesign total dua halaman tersebut. Shell (navbar 59px + sidebar 250px)
+     sengaja dipertahankan agar 11 halaman lain tidak ikut berubah.</p>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="kpi">
+      <div><b>0</b><span>deviasi visual (login, siswa, passwordmanager)</span></div>
+      <div><b>4</b><span>kartu KPI — tak pernah terpotong</span></div>
+      <div><b>11/11</b><span>test halaman Profil Beasiswa</span></div>
+      <div><b>196</b><span>test web · 211 test server</span></div>
+      <div><b>21/21</b><span>Pemeriksaan e2e</span></div>
+      <div><b>28</b><span>tabel pssp_v2 (utuh)</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Dashboard <span class="badge">LAMA → BARU</span></h2>
+    <p class="sub">Legacy: iframe Zoho mati — halaman kosong. Web baru R10: globe 3D + chart. R11: tema, hierarki, dan tata letak yang rapih.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="cap">Aplikasi Lama (PHP/Bootstrap) <span class="tag old">LEGACY</span></div>
+        <img src="old-dashboard.png" alt="Dashboard aplikasi lama">
+      </div>
+      <div class="card">
+        <div class="cap">Aplikasi Baru (R11) <span class="tag new">REDESIGN</span></div>
+        <img src="new-dashboard.png" alt="Dashboard aplikasi baru">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Profil Beasiswa <span class="badge">LAMA → BARU</span></h2>
+    <p class="sub">Data 10 kolom tetap sama (parity data); yang berubah adalah cara presentationnya + drawer detail yang sebelumnya noop.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="cap">Aplikasi Lama (PHP/Bootstrap) <span class="tag old">LEGACY</span></div>
+        <img src="old-beasiswa.png" alt="Halaman profil beasiswa aplikasi lama">
+      </div>
+      <div class="card">
+        <div class="cap">Aplikasi Baru (R11) <span class="tag new">REDESIGN</span></div>
+        <img src="new-beasiswa.png" alt="Halaman profil beasiswa aplikasi baru">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Drawer Detail <span class="badge">BARU</span></h2>
+    <p class="sub">Aksi <code>Lihat</code> yang sebelumnya noop kini membuka panel detail 4 section dari <code>GET /api/beasiswa/:id</code>.</p>
+    <div class="grid" style="grid-template-columns:1fr">
+      <div class="card" style="max-width:900px">
+        <div class="cap">Drawer Detail Beasiswa <span class="tag new">NEW</span></div>
+        <img src="new-beasiswa-drawer.png" alt="Drawer detail beasiswa">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ringkasan Perubahan</h2>
+    <table>
+      <thead><tr><th style="width:26%">Aspek</th><th style="width:37%">Lama</th><th style="width:37%">Baru (R11)</th></tr></thead>
+      <tbody>
+        <tr><td>Judul halaman</td><td>Text biru legacy, kontras rendah</td><td class="fix">20px/600 + subtitle penjelas</td></tr>
+        <tr><td>Kartu KPI</td><td>Breakpoint <code>lg</code> — kartu ke-4 <strong>terpotong</strong> di viewport 1309px</td><td class="fix">Grid <code>auto-fit minmax(220px,1fr)</code> — 4 kartu selalu utuh</td></tr>
+        <tr><td>Panel chart</td><td>Lebar tidak sama → void putih besar di bawah donut</td><td class="fix">2/3 : 1/3 dua baris, tinggi sebaris seimbang</td></tr>
+        <tr><td>Filter</td><td>Baris kontrol tanpa pengelompokan</td><td class="fix">Kartu filter + chip "Filter aktif: N" + Reset + ringkasan</td></tr>
+        <tr><td>Tabel</td><td><code>table-bordered</code> BS4, zebra gelap, header gradien</td><td class="fix">Header abu uppercase, zebra halus, sticky, tooltip, empty-state berikon</td></tr>
+        <tr><td>Angka</td><td>Radius 4px, tanpa bayangan, sudut siku</td><td class="fix">Radius 8px, bayangan halus, kartu berdepth</td></tr>
+        <tr><td>IPK</td><td><strong>NaN</strong> — Decimal Prisma tak ter-serialize</td><td class="fix">Angka benar (3.00) — <code>serialize()</code> menangani Decimal</td></tr>
+        <tr><td>Kab/Kota</td><td>Kosong — kolom tak ada di tabel <code>beasiswa</code></td><td class="fix">Fallback ke relasi <code>siswa</code></td></tr>
+        <tr><td>Aksi "Lihat"</td><td>noop (tidak terjadi apa-apa)</td><td class="fix">Drawer detail 4 section + pesan galat di dalam drawer</td></tr>
+        <tr><td>Font</td><td>Stack legacy (terukur di gerbang paritas)</td><td class="fix">Inter/Segoe UI — hanya di dalam <code>ModernPage</code> (ThemeProvider bersarang)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Yang Tidak Berubah</h2>
+    <ul>
+      <li>Shell: navbar 59px, sidebar 250px, token Cerulean — <strong>11 halaman lain nol perubahan</strong>.</li>
+      <li><code>index.html</code> tidak disentuh — font &amp; stylesheet tetap measured untuk gerbang paritas.</li>
+      <li>API, service, row-scope, ACL, audit, dan skema DB — nol perubahan kontrak.</li>
+      <li>Gerbang paritas: <code>login</code>, <code>siswa</code>, <code>passwordmanager</code> → <strong>0 deviasi</strong>.</li>
+      <li>Kolom data 10 kolom, default urut <code>nama_siswa ASC</code>, <code>limit</code> 100, badge status, aksi Print/Edit.</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>
+  PSSP Node.js rebuild · Ronde R11 (2026-11-21) · Spec: <code>docs/superpowers/specs/2026-11-21-pssp-modern-redesign-design.md</code>
+</footer>
+</body>
+</html>

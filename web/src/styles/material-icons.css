@@ -1,0 +1,40 @@
+/**
+ * Stylesheet font ikon Material Icons.
+ *
+ * Legacy memuat font ini (`assets/css/material-icons.css`) sehingga ikon
+ * `<i class="material-icons">school</i>` tampil sebagai glyph, bukan teks
+ * literal. Tanpa stylesheet ini, ikon di aplikasi baru akan tampil sebagai
+ * kata "school" — deviasi visual yang nyata.
+ *
+ * File font disalin (bukan diubah) dari legacy `assets/fonts/` dan diletakkan
+ * di `public/fonts/` agar Vite menyalinnya ke `dist/fonts/`.
+ */
+
+@font-face {
+  font-family: 'Material Icons';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Material Icons'),
+    local('MaterialIcons-Regular'),
+    url('/fonts/MaterialIcons-Regular.woff2') format('woff2'),
+    url('/fonts/MaterialIcons-Regular.ttf') format('truetype');
+}
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  display: inline-flex;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'liga';
+}

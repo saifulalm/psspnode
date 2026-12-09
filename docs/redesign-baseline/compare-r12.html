@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSSP R12 — Perbandingan: Form Peserta Beasiswa & Profil Beasiswa</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#2563eb; --accent-2:#38bdf8; --good:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.6}
+  header{padding:32px 24px;border-bottom:1px solid var(--line);
+    background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%)}
+  header h1{margin:0 0 6px;font-size:1.75rem;letter-spacing:-.02em}
+  header p{margin:0;color:var(--muted);max-width:78ch}
+  .wrap{max-width:1600px;margin:0 auto;padding:24px}
+  section{margin-bottom:40px}
+  h2{font-size:1.25rem;margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  h2 .badge{font-size:.7rem;font-weight:700;padding:3px 8px;border-radius:999px;
+    background:var(--accent);color:#fff;letter-spacing:.04em}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:.9rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .card .cap{padding:12px 16px;border-bottom:1px solid var(--line);
+    font-weight:600;font-size:.9rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .tag{font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .tag.old{background:#475569;color:#e2e8f0}
+  .tag.new{background:var(--good);color:#052e16}
+  .card img{width:100%;display:block;background:#fff}
+  table{width:100%;border-collapse:collapse;font-size:.875rem}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+  tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  code{background:#0f172a;padding:2px 6px;border-radius:4px;font-size:.82em;color:var(--accent-2)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+  .kpi div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .kpi b{display:block;font-size:1.6rem;color:var(--accent-2);letter-spacing:-.02em}
+  .kpi span{font-size:.8rem;color:var(--muted)}
+  .fix{color:var(--good);font-weight:600}
+  .before{color:var(--bad);font-weight:600}
+  ul{margin:8px 0 0;padding-left:20px}
+  li{margin-bottom:6px;font-size:.9rem}
+  footer{padding:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}
+  .note{background:#0b1220;border:1px dashed var(--line);border-radius:10px;padding:14px 16px;
+    font-size:.85rem;color:var(--muted);margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>PSSP R12 — Redesign: Form Tambah Peserta Beasiswa &amp; Profil Beasiswa</h1>
+  <p>Wizard peserta beasiswa 3 langkah dengan kartu section + animasi, drawer profil
+     Become kartu KPI + section, dan tampilan mobile yang tidak lagi scroll horizontal.
+     Halaman yang tidak diredesain tetap 0 deviasi visual terhadap legacy PHP/Bootstrap.</p>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="kpi">
+      <div><b>0</b><span>deviasi visual (login, siswa, passwordmanager)</span></div>
+      <div><b>3</b><span>langkah wizard + 4 kartu section</span></div>
+      <div><b>4</b><span>kartu KPI di profil beasiswa</span></div>
+      <div><b>231</b><span>test web · 21/21 e2e</span></div>
+      <div><b>0</b><span>scroll horizontal di mobile (sebelumnya 1764px)</span></div>
+      <div><b>28</b><span>tabel pssp_v2 (utuh)</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Wizard Form Tambah Peserta Beasiswa <span class="badge">LAMA → BARU</span></h2>
+    <p class="sub">Legacy: satu modal panjang berisi 10 field <code>siswa</code> datar
+       (label 33% / input 66%). Baru: wizard 3 langkah — Data Peserta, Data Beasiswa,
+       Tinjau &amp; Simpan — dengan kartu section bergradasi dan stepper yang bisa diklik.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="cap">Legacy PHP — form datar 1 layar
+          <span class="tag old">SEBELUM</span></div>
+        <img src="r12-old-peserta-wizard-legacy.png" alt="Wizard legacy PHP 4 langkah">
+      </div>
+      <div class="card">
+        <div class="cap">R12 — wizard 3 langkah + kartu
+          <span class="tag new">SESUDAH</span></div>
+        <img src="r12-peserta-wizard.png" alt="Wizard peserta baru">
+      </div>
+    </div>
+
+    <table style="margin-top:20px">
+      <thead><tr><th>Aspek</th><th>Sebelum</th><th>Sesudah</th><th>Cara ukur</th></tr></thead>
+      <tbody>
+        <tr><td>Struktur form</td><td>1 modal datar, 10 field</td>
+            <td class="fix">3 langkah, 47 field (10 siswa + 37 beasiswa)</td>
+            <td>DOM: <code>[data-testid^=stepper-step-]</code> = 3</td></tr>
+        <tr><td>Pengelompokan field</td><td>Tidak ada</td>
+            <td class="fix">4 kartu section (Identitas, Lokasi, Akademik, Keuangan, Administrasi)</td>
+            <td>DOM: <code>.MuiCard-root</code> per kelompok</td></tr>
+        <tr><td>Animasi</td><td>Tidak ada</td>
+            <td class="fix">scale-in modal + fade-up kartu</td>
+            <td>computed <code>animationName = psspScaleIn</code></td></tr>
+        <tr><td>Validasi</td><td>1 form, sekaligus</td>
+            <td class="fix">per langkah (hanya langkah aktif)</td>
+            <td>test:_zod per langkah</td></tr>
+        <tr><td>Simpan</td><td>1 request siswa</td>
+            <td class="fix">2 request berurutan: siswa → beasiswa (<code>siswa_id</code>)</td>
+            <td>HTTP: 201 → 201</td></tr>
+        <tr><td>Mobile 355px</td><td class="before">Label/input horizontal → input sempit</td>
+            <td class="fix">Label vertikal, field ≥ 219px</td>
+            <td>DOM: min lebar field</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Profil Beasiswa <span class="badge">LAMA → BARU</span></h2>
+    <p class="sub">Data tetap sama (parity data — 10 kolom, sumber
+       <code>GET /api/beasiswa/:id</code>); yang berubah adalah hierarki visual:
+       header kartu → 4 KPI → 4 section kartu.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="cap">Legacy PHP — daftar datar
+          <span class="tag old">SEBELUM</span></div>
+        <img src="r12-old-profil-beasiswa-legacy.png" alt="Halaman profil legacies">
+      </div>
+      <div class="card">
+        <div class="cap">R12 — header + KPI + section
+          <span class="tag new">SESUDAH</span></div>
+        <img src="r12-profil-beasiswa.png" alt="Profil baru">
+      </div>
+    </div>
+    <div class="note">
+      Legacy: profil zeigen lewat halaman terpisah
+      (<code>beasiswa/view</code>) dengan tabel <code>dl</code> — bukan drawer.
+      Web baru: drawer 480px dengan header kartu, 4 KPI, dan 4 section kartu.
+    </div>
+
+    <table style="margin-top:20px">
+      <thead><tr><th>Aspek</th><th>Sebelum</th><th>Sesudah</th><th>Cara ukur</th></tr></thead>
+      <tbody>
+        <tr><td>Header</td><td>Judul teks polos</td>
+            <td class="fix">Kartu avatar + inisial, 3 chip status, lokasi</td>
+            <td>DOM: 3 chip</td></tr>
+        <tr><td>Ringkasan angka</td><td>Tidak ada</td>
+            <td class="fix">4 KPI (IPK, Periode, Universitas, Jenjang)</td>
+            <td>DOM: 4 <code>modern-stat-card</code></td></tr>
+        <tr><td>Kelompok data</td><td>Daftar <code>dl/dt/dd</code> datar</td>
+            <td class="fix">4 section kartu (Identitas, Pendidikan, Beasiswa, Kontak)</td>
+            <td>DOM: 4 <code>profil-section</code></td></tr>
+        <tr><td>Baris info</td><td>Label lebar tetap 140px</td>
+            <td class="fix">Label adaptsi (104px mobile / 132px desktop)</td>
+            <td>computed grid-template-columns</td></tr>
+        <tr><td>Nilai kosong</td><td>Disembunyikan</td>
+            <td class="fix">Ditampilkan "—" (tidak ada field yang hilang diam-diam)</td>
+            <td>DOM: 17 baris info</td></tr>
+        <tr><td>Galat endpoint</td><td>Crash halaman</td>
+            <td class="fix">Alert di dalam drawer</td>
+            <td>test: <code>getByRole('alert')</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Responsivitas Mobile <span class="badge">PERBAIKAN</span></h2>
+    <p class="sub">Shell legacy memakai sidebar 250px <code>position: fixed</code> yang
+       tetap aktif di layar kecil, dan <code>main</code> tanpa
+       <code>min-width: 0</code> — tabel 10 kolom lalu memaksa halaman scroll
+       horizontal. Di bawah 768px sidebar jadi off-canvas overlay.</p>
+    <table>
+      <thead><tr><th>Aspek</th><th>Sebelum</th><th>Sesudah</th><th>Cara ukur</th></tr></thead>
+      <tbody>
+        <tr><td>Scroll horizontal halaman (355px)</td>
+            <td class="before">scrollWidth 1764px (viewport 355px)</td>
+            <td class="fix">scrollWidth 341px — tidak ada overflow</td>
+            <td>DOM: <code>documentElement.scrollWidth</code></td></tr>
+        <tr><td>Sidebar</td><td class="before">fixed 250px, selalu tampil</td>
+            <td class="fix">off-canvas (translateX -100%), dibuka lewat tombol menu</td>
+            <td>computed <code>transform</code></td></tr>
+        <tr><td>Margin konten</td><td class="before">250px (mendorong konten)</td>
+            <td class="fix">0px di mobile</td>
+            <td>computed <code>margin-left</code></td></tr>
+        <tr><td><code>main</code> min-width</td><td class="before">auto (elemen flex tak menyusut)</td>
+            <td class="fix">0 (tabel lebar tak memaksa halaman)</td>
+            <td>computed <code>min-width</code></td></tr>
+        <tr><td>Desktop ≥768px</td><td>Sidebar 250px</td>
+            <td class="fix">TIDAK BERUBAH — paritas tetap 0 deviasi</td>
+            <td>harness: viewport 1440px</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>Catatan verifikasi:</strong> transisi CSS di browser automation
+      <em>ter-pause</em> bila tab tak terlihat (<code>document.visibilityState =
+      'hidden'</code>). Gejalanya: nilai <code>transform</code> di inline style sudah
+      benar tapi <code>getComputedStyle</code> masih nilai lama. Solusinya:
+      <code>Page.bringToFront</code> sebelum mengukur.
+    </div>
+  </section>
+
+  <section>
+    <h2>Yang Sengaja Tidak Berubah</h2>
+    <ul>
+      <li>Legacy PHP (<code>app/</code>, <code>libs/</code>, <code>helpers/</code>) — read-only.</li>
+      <li>Endpoint &amp; skema DB — tak ada migration; tabel <code>pssp_v2</code> tetap 28.</li>
+      <li>Shell desktop (navbar 59px + sidebar 250px) — harness paritas tetap 0 deviasi.</li>
+      <li>Halaman paritas (<code>login</code>, <code>siswa</code>, <code>passwordmanager</code>).</li>
+      <li>Semantik field "wajib" — legacy tak menegakkannya di server; klien tak boleh lebih ketat.</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>
+  PSSP · R12 — Redesign modern Form Tambah Peserta Beasiswa &amp; Profil Beasiswa ·
+  21 November 2026 · Spec:
+  <code>docs/superpowers/specs/2026-11-21-pssp-modern-redesign-r12-peserta-beasiswa.md</code>
+</footer>
+</body>
+</html>

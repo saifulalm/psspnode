@@ -1,0 +1,322 @@
+TABLE_NAME	COLUMN_NAME	COLUMN_TYPE	IS_NULLABLE	COLUMN_KEY	EXTRA	COLUMN_DEFAULT
+alumni	id	bigint unsigned	NO	PRI	auto_increment	NULL
+alumni	Nama	varchar(255)	NO			NULL
+alumni	Jenis_Kelamin	enum('Pria','Wanita')	YES			NULL
+alumni	Tanggal_Lahir	date	YES			NULL
+alumni	Email	varchar(255)	NO	UNI		NULL
+alumni	NoTelp	varchar(20)	YES			NULL
+alumni	AlamatDomisili	text	YES			NULL
+alumni	AsalProvinsi	varchar(255)	YES			NULL
+alumni	NamaProgramBeasiswa	varchar(255)	YES			NULL
+alumni	Tahun_Mulai_Beasiswa	year	YES			NULL
+alumni	Tahun_Akhir_Beasiswa	year	YES			NULL
+alumni	Nama_Universitas	varchar(255)	YES			NULL
+alumni	Jurusan	varchar(255)	YES			NULL
+alumni	Jenjang_Kuliah	varchar(255)	YES			NULL
+alumni	Tahun_Wisuda	year	YES			NULL
+alumni	Status_Pekerjaan	varchar(255)	YES			NULL
+alumni	Nama_Perusahaan	varchar(255)	YES			NULL
+alumni	Jabatan	varchar(255)	YES			NULL
+alumni	JobDesc	text	YES			NULL
+alumni	Alamat_Perusahaan	text	YES			NULL
+alumni	KabKota	varchar(255)	YES			NULL
+alumni	Negara	varchar(255)	YES			NULL
+alumni	Negara_Bagian	varchar(255)	YES			NULL
+alumni	LinkedInProfile	varchar(255)	YES			NULL
+alumni	FacebokProfile	varchar(255)	YES			NULL
+alumni	Instagram	varchar(255)	YES			NULL
+alumni	Twitter	varchar(255)	YES			NULL
+alumni	Suku	varchar(255)	YES			NULL
+alumni	Visi_Target	text	YES			NULL
+alumni	PhotoUpload	varchar(255)	YES			NULL
+alumni	Timestamp	timestamp	NO		DEFAULT_GENERATED	CURRENT_TIMESTAMP
+alumni	created_at	timestamp	YES			NULL
+alumni	updated_at	timestamp	YES			NULL
+alumni	deleted_at	timestamp	YES			NULL
+app_logs	id	bigint unsigned	NO	PRI	auto_increment	NULL
+app_logs	Timestamp	timestamp	NO	MUL	DEFAULT_GENERATED	CURRENT_TIMESTAMP
+app_logs	Action	varchar(255)	YES	MUL		NULL
+app_logs	TableName	varchar(255)	YES			NULL
+app_logs	RecordID	varchar(255)	YES			NULL
+app_logs	SqlQuery	text	YES			NULL
+app_logs	UserID	varchar(255)	YES	MUL		NULL
+app_logs	ServerIP	varchar(255)	YES			NULL
+app_logs	RequestUrl	varchar(255)	YES			NULL
+app_logs	RequestData	text	YES			NULL
+app_logs	RequestCompleted	varchar(255)	YES			NULL
+app_logs	RequestMsg	text	YES			NULL
+audit_log	id	bigint unsigned	NO	PRI	auto_increment	NULL
+audit_log	table_name	varchar(255)	NO	MUL		NULL
+audit_log	action	enum('INSERT','UPDATE','DELETE')	NO	MUL		NULL
+audit_log	old_data	text	YES			NULL
+audit_log	new_data	json	YES			NULL
+audit_log	changed_by	varchar(255)	YES	MUL		NULL
+audit_log	server_ip	varchar(45)	YES			NULL
+audit_log	record_id	varchar(255)	YES			NULL
+audit_log	changed_at	timestamp	NO	MUL	DEFAULT_GENERATED	CURRENT_TIMESTAMP
+authors	id	bigint unsigned	NO	PRI	auto_increment	NULL
+authors	fullname	varchar(255)	NO			NULL
+authors	email	varchar(255)	NO	UNI		NULL
+authors	bio	text	YES			NULL
+authors	profile_image_url	varchar(255)	YES			NULL
+authors	created_at	timestamp	YES			NULL
+authors	updated_at	timestamp	YES			NULL
+beasiswa	id	bigint unsigned	NO	PRI	auto_increment	NULL
+beasiswa	siswa_id	bigint unsigned	NO	MUL		NULL
+beasiswa	nama_siswa	varchar(255)	YES			NULL
+beasiswa	nik	varchar(255)	YES			NULL
+beasiswa	jenis_kelamin	enum('Pria','Wanita')	YES			NULL
+beasiswa	provinsi	varchar(255)	YES	MUL		NULL
+beasiswa	asal_daerah	varchar(255)	YES			NULL
+beasiswa	negara	varchar(255)	YES			NULL
+beasiswa	negara_bagian	varchar(255)	YES			NULL
+beasiswa	universitas	varchar(255)	YES	MUL		NULL
+beasiswa	jurusan	varchar(255)	YES			NULL
+beasiswa	jenjang_pendidikan	varchar(255)	YES			NULL
+beasiswa	status_siswa	varchar(255)	YES	MUL		NULL
+beasiswa	ipk	decimal(3,2)	YES			NULL
+beasiswa	ip_semester_terakhir	decimal(3,2)	YES			NULL
+beasiswa	informasi_periode_ipk	varchar(255)	YES			NULL
+beasiswa	rekomendasi	text	YES			NULL
+beasiswa	tahun_dimulai_beasiswa	year	YES			NULL
+beasiswa	tahun_akhir_beasiswa	year	YES			NULL
+beasiswa	estimasi_kelulusan	year	YES			NULL
+beasiswa	kelulusan_tepat_waktu	enum('Ya','Tidak')	YES			NULL
+beasiswa	status_universitas	varchar(255)	YES			NULL
+beasiswa	status_beasiswa	varchar(255)	YES			NULL
+beasiswa	tanggal_release_transkrip	date	YES			NULL
+beasiswa	mata_uang	varchar(10)	YES			NULL
+beasiswa	biaya_hidup	decimal(15,2)	YES			NULL
+beasiswa	realisasi_biayahidup	decimal(15,2)	YES			NULL
+beasiswa	biaya_pendidikan	decimal(15,2)	YES			NULL
+beasiswa	realisasi_biayapendidikan	decimal(15,2)	YES			NULL
+beasiswa	tunggakan	decimal(15,2)	YES			NULL
+beasiswa	norek_siswa	varchar(255)	YES			NULL
+beasiswa	norek_universitas	varchar(255)	YES			NULL
+beasiswa	website_universitas	varchar(255)	YES			NULL
+beasiswa	catatan_evaluasi_transkrip_khs	text	YES			NULL
+beasiswa	keterangan	text	YES			NULL
+beasiswa	notes	text	YES			NULL
+beasiswa	email_akademik	varchar(255)	YES			NULL
+beasiswa	dientry_oleh	varchar(255)	YES			NULL
+beasiswa	created_at	timestamp	YES			NULL
+beasiswa	updated_at	timestamp	YES			NULL
+beasiswa	deleted_at	timestamp	YES			NULL
+categories	id	bigint unsigned	NO	PRI	auto_increment	NULL
+categories	category_name	varchar(255)	NO			NULL
+categories	description	text	YES			NULL
+categories	created_at	timestamp	YES			NULL
+categories	updated_at	timestamp	YES			NULL
+dokumen	id	bigint unsigned	NO	PRI	auto_increment	NULL
+dokumen	siswa_id	bigint unsigned	NO	MUL		NULL
+dokumen	KTP	varchar(255)	YES			NULL
+dokumen	FERPA	varchar(255)	YES			NULL
+dokumen	I20	varchar(255)	YES			NULL
+dokumen	Passport	varchar(255)	YES			NULL
+dokumen	Visa	varchar(255)	YES			NULL
+dokumen	SuratSponsor	varchar(255)	YES			NULL
+dokumen	Panduan_Kurikulum	varchar(255)	YES			NULL
+dokumen	Tahun_Akademik	varchar(255)	YES			NULL
+dokumen	Transkrip	varchar(255)	YES			NULL
+dokumen	Link_Transkrip	varchar(255)	YES			NULL
+dokumen	Tanggal_Transkrip	date	YES			NULL
+dokumen	Status_Transkrip	varchar(255)	YES			NULL
+dokumen	Invoice	varchar(255)	YES			NULL
+dokumen	Link_Invoice	varchar(255)	YES			NULL
+dokumen	Tanggal_Invoice	date	YES			NULL
+dokumen	Status_Invoice	varchar(255)	YES			NULL
+dokumen	Keterangan	text	YES			NULL
+dokumen	Provinsi	varchar(255)	YES			NULL
+dokumen	Nama_Siswa	varchar(255)	YES			NULL
+dokumen	NIK	varchar(255)	YES			NULL
+dokumen	dientry_oleh	varchar(255)	YES			NULL
+dokumen	created_at	timestamp	YES			NULL
+dokumen	updated_at	timestamp	YES			NULL
+dokumen	deleted_at	timestamp	YES			NULL
+dokumen_tipe	id	bigint unsigned	NO	PRI	auto_increment	NULL
+dokumen_tipe	nama_tipe	varchar(255)	NO			NULL
+dokumen_tipe	kode_tipe	varchar(255)	NO	UNI		NULL
+dokumen_tipe	deskripsi	text	YES			NULL
+dokumen_tipe	is_required	tinyint(1)	NO			0
+dokumen_tipe	created_at	timestamp	YES			NULL
+dokumen_tipe	updated_at	timestamp	YES			NULL
+dokumen_upload	id	bigint unsigned	NO	PRI	auto_increment	NULL
+dokumen_upload	siswa_id	bigint unsigned	NO	MUL		NULL
+dokumen_upload	document_type_id	bigint unsigned	NO	MUL		NULL
+dokumen_upload	tahun_akademik	int	YES	MUL		NULL
+dokumen_upload	semester	varchar(15)	YES			NULL
+dokumen_upload	filename	varchar(255)	NO			NULL
+dokumen_upload	original_filename	varchar(255)	YES			NULL
+dokumen_upload	file_path	varchar(255)	NO			NULL
+dokumen_upload	file_type	varchar(255)	YES			NULL
+dokumen_upload	file_size	int	YES			NULL
+dokumen_upload	issue_date	date	YES			NULL
+dokumen_upload	expiry_date	date	YES			NULL
+dokumen_upload	status	varchar(255)	YES			NULL
+dokumen_upload	notes	text	YES			NULL
+dokumen_upload	IP	decimal(3,2)	YES			NULL
+dokumen_upload	IPK	decimal(3,2)	YES			NULL
+dokumen_upload	dientry_oleh	varchar(255)	YES			NULL
+dokumen_upload	ip_address	varchar(45)	YES			NULL
+dokumen_upload	created_at	timestamp	YES			NULL
+dokumen_upload	updated_at	timestamp	YES			NULL
+dokumen_upload	date_deleted	date	YES			NULL
+dokumen_upload	is_deleted	tinyint(1)	NO			0
+indeks_akademik	id	bigint unsigned	NO	PRI	auto_increment	NULL
+indeks_akademik	siswa_id	bigint unsigned	NO	MUL		NULL
+indeks_akademik	tahun_akademik	int	NO			NULL
+indeks_akademik	semester	varchar(15)	NO			NULL
+indeks_akademik	ipk	decimal(3,2)	YES			NULL
+indeks_akademik	total_sks	int	YES			NULL
+indeks_akademik	nama_matakuliah	varchar(255)	YES			NULL
+indeks_akademik	sks	int	YES			NULL
+indeks_akademik	ip	decimal(3,2)	YES			NULL
+indeks_akademik	nilai_matakuliah	varchar(5)	YES			NULL
+indeks_akademik	created_at	timestamp	YES			NULL
+indeks_akademik	updated_at	timestamp	YES			NULL
+indeks_akademik	deleted_at	timestamp	YES			NULL
+jurusan	id	bigint unsigned	NO	PRI	auto_increment	NULL
+jurusan	universitas_id	bigint unsigned	NO	MUL		NULL
+jurusan	jurusan	varchar(255)	NO			NULL
+jurusan	panduan_kurikulum	varchar(255)	YES			NULL
+jurusan	created_at	timestamp	YES			NULL
+jurusan	updated_at	timestamp	YES			NULL
+jurusan	deleted_at	timestamp	YES			NULL
+m_country	id	bigint unsigned	NO	PRI	auto_increment	NULL
+m_country	name	varchar(255)	NO			NULL
+m_country	code	char(3)	NO	UNI		NULL
+m_country	continent	varchar(255)	YES			NULL
+m_country	created_at	timestamp	YES			NULL
+m_country	updated_at	timestamp	YES			NULL
+m_kabkota	kode	varchar(13)	NO	PRI		NULL
+m_kabkota	nama	varchar(255)	NO			NULL
+m_kabkota	kode_provinsi	int	NO	MUL		NULL
+m_kabkota	created_at	timestamp	YES			NULL
+m_kabkota	updated_at	timestamp	YES			NULL
+m_kecamatan	kode	varchar(13)	NO	PRI		NULL
+m_kecamatan	nama	varchar(255)	NO			NULL
+m_kecamatan	kode_kabkota	varchar(5)	NO	MUL		NULL
+m_kecamatan	created_at	timestamp	YES			NULL
+m_kecamatan	updated_at	timestamp	YES			NULL
+m_kelurahan	kode	varchar(13)	NO	PRI		NULL
+m_kelurahan	nama	varchar(255)	NO			NULL
+m_kelurahan	kode_kecamatan	varchar(8)	NO	MUL		NULL
+m_kelurahan	created_at	timestamp	YES			NULL
+m_kelurahan	updated_at	timestamp	YES			NULL
+m_provinsi	kode	int	NO	PRI		NULL
+m_provinsi	nama	varchar(255)	NO			NULL
+m_provinsi	created_at	timestamp	YES			NULL
+m_provinsi	updated_at	timestamp	YES			NULL
+m_semester	id	bigint unsigned	NO	PRI	auto_increment	NULL
+m_semester	semester	varchar(255)	NO			NULL
+m_semester	created_at	timestamp	YES			NULL
+m_semester	updated_at	timestamp	YES			NULL
+m_stateprovince	id	bigint unsigned	NO	PRI	auto_increment	NULL
+m_stateprovince	name	varchar(255)	NO			NULL
+m_stateprovince	code	varchar(255)	YES			NULL
+m_stateprovince	country_id	bigint unsigned	NO	MUL		NULL
+m_stateprovince	created_at	timestamp	YES			NULL
+m_stateprovince	updated_at	timestamp	YES			NULL
+m_tahun_akademik	id	bigint unsigned	NO	PRI	auto_increment	NULL
+m_tahun_akademik	tahun_akademik	varchar(4)	NO			NULL
+m_tahun_akademik	created_at	timestamp	YES			NULL
+m_tahun_akademik	updated_at	timestamp	YES			NULL
+news	id	bigint unsigned	NO	PRI	auto_increment	NULL
+news	title	varchar(255)	NO			NULL
+news	content	longtext	NO			NULL
+news	summary	text	YES			NULL
+news	category_id	bigint unsigned	YES	MUL		NULL
+news	is_published	tinyint(1)	NO	MUL		0
+news	upload	varchar(255)	YES			NULL
+news	created_at	timestamp	YES			NULL
+news	updated_at	timestamp	YES			NULL
+pembayaran	id	bigint unsigned	NO	PRI	auto_increment	NULL
+pembayaran	siswa_id	bigint unsigned	NO	MUL		NULL
+pembayaran	Tahun_Akademik	int	YES	MUL		NULL
+pembayaran	Semester	varchar(255)	YES			NULL
+pembayaran	Nama_Siswa	varchar(255)	YES			NULL
+pembayaran	Provinsi	varchar(255)	YES			NULL
+pembayaran	Transcript_Link	varchar(255)	YES			NULL
+pembayaran	Tanggal_Rilis_Transcript	date	YES			NULL
+pembayaran	Invoice_Link	varchar(255)	YES			NULL
+pembayaran	Tanggal_Rilis_Invoice	date	YES			NULL
+pembayaran	Total_Invoice	decimal(15,2)	YES			NULL
+pembayaran	Keterangan_Invoice	text	YES			NULL
+pembayaran	Tanggal_Pembayaran	date	YES			NULL
+pembayaran	Bukti_Pembayaran	varchar(255)	YES			NULL
+pembayaran	Status_Pembayaran	varchar(255)	YES	MUL		NULL
+pembayaran	Aktif_Record	tinyint(1)	NO			1
+pembayaran	dientry_oleh	varchar(255)	YES			NULL
+pembayaran	created_at	timestamp	YES			NULL
+pembayaran	updated_at	timestamp	YES			NULL
+pembayaran	deleted_at	timestamp	YES			NULL
+role_permissions	id	bigint unsigned	NO	PRI	auto_increment	NULL
+role_permissions	role_id	bigint unsigned	NO	MUL		NULL
+role_permissions	page_name	varchar(255)	NO			NULL
+role_permissions	action_name	varchar(255)	NO			NULL
+role_permissions	created_at	timestamp	YES			NULL
+role_permissions	updated_at	timestamp	YES			NULL
+roles	id	bigint unsigned	NO	PRI	auto_increment	NULL
+roles	role_name	varchar(255)	NO	UNI		NULL
+roles	display_name	varchar(255)	YES			NULL
+roles	description	text	YES			NULL
+roles	created_at	timestamp	YES			NULL
+roles	updated_at	timestamp	YES			NULL
+siswa	id	bigint unsigned	NO	PRI	auto_increment	NULL
+siswa	nama	varchar(255)	NO			NULL
+siswa	nik	varchar(255)	YES	UNI		NULL
+siswa	jkelamin	enum('Pria','Wanita')	YES			NULL
+siswa	tanggallahir	date	YES			NULL
+siswa	email	varchar(255)	NO	UNI		NULL
+siswa	notelp	varchar(20)	YES			NULL
+siswa	provinsi	varchar(255)	YES	MUL		NULL
+siswa	kabkota	varchar(255)	YES	MUL		NULL
+siswa	alamat	text	YES			NULL
+siswa	profielephoto	varchar(255)	YES			NULL
+siswa	dientry_oleh	varchar(255)	YES			NULL
+siswa	created_at	timestamp	YES			NULL
+siswa	updated_at	timestamp	YES			NULL
+siswa	deleted_at	timestamp	YES			NULL
+universitas	id	bigint unsigned	NO	PRI	auto_increment	NULL
+universitas	Nama_Universitas	varchar(255)	NO			NULL
+universitas	Status_Universitas	varchar(255)	YES	MUL		NULL
+universitas	Website_Universitas	varchar(255)	YES			NULL
+universitas	Negara	varchar(255)	YES	MUL		NULL
+universitas	Negara_Bagian	varchar(255)	YES			NULL
+universitas	Alamat_POS_Universitas	varchar(255)	YES			NULL
+universitas	Nomor_Telepon	varchar(255)	YES			NULL
+universitas	PIC_Internasional_Nama	varchar(255)	YES			NULL
+universitas	PIC_Internasional_Jabatan	varchar(255)	YES			NULL
+universitas	PIC_Internasional_Email	varchar(255)	YES			NULL
+universitas	PIC_Internasional_NoTelp	varchar(255)	YES			NULL
+universitas	PIC_Keuangan_Nama	varchar(255)	YES			NULL
+universitas	PIC_Keuangan_Jabatan	varchar(255)	YES			NULL
+universitas	PIC_Keuangan_Email	varchar(255)	YES			NULL
+universitas	PIC_Keuangan_NoTelp	varchar(255)	YES			NULL
+universitas	Norek_Universitas	varchar(255)	YES			NULL
+universitas	Admin_Kemahasiswaan	varchar(255)	YES			NULL
+universitas	Kontak_Darurat_Nama	varchar(255)	YES			NULL
+universitas	Kontak_Darurat_NoTelp	varchar(255)	YES			NULL
+universitas	Kontak_Darurat_Relasi	varchar(255)	YES			NULL
+universitas	Dokumen_MoULoI	varchar(255)	YES			NULL
+universitas	dientry_oleh	varchar(255)	YES			NULL
+universitas	created_at	timestamp	YES			NULL
+universitas	updated_at	timestamp	YES			NULL
+universitas	deleted_at	timestamp	YES			NULL
+users	id	bigint unsigned	NO	PRI	auto_increment	NULL
+users	name	varchar(255)	NO			NULL
+users	email	varchar(255)	NO	UNI		NULL
+users	password	varchar(255)	NO			NULL
+users	phone	varchar(255)	YES			NULL
+users	profile_photo	varchar(255)	YES			NULL
+users	login_session_key	varchar(255)	YES			NULL
+users	email_status	enum('verified','pending')	NO			pending
+users	account_status	enum('active','inactive','pending','banned')	NO			active
+users	roles	varchar(255)	NO			NULL
+users	password_expire_date	date	YES			NULL
+users	password_reset_key	varchar(255)	YES			NULL
+users	created_at	timestamp	YES			NULL
+users	updated_at	timestamp	YES			NULL
+users	provinsi	varchar(255)	YES			NULL
+users	kabkota	varchar(255)	YES			NULL
+users	deleted_at	timestamp	YES			NULL

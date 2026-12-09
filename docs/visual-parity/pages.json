@@ -1,0 +1,20 @@
+{
+  "catatan": "Daftar halaman yang diukur harness paritas visual (scripts/visual-parity.mjs). Path di sini harus sama dengan rute yang terdaftar di web/src/App.tsx.",
+  "pages": [
+    {
+      "id": "login",
+      "path": "/login",
+      "legacyPath": "/",
+      "legacyQuery": "?_=1",
+      "preLogin": true,
+      "keterangan": "Legacy halaman login ada di root; form hanya tampil sebelum masuk sehingga diukur lebih dulu."
+    },
+    { "id": "siswa", "path": "/siswa", "legacyQuery": "?_=1" },
+    {
+      "id": "passwordmanager",
+      "path": "/passwordmanager",
+      "legacyPath": "/passwordmanager",
+      "legacyQuery": "?_=1"
+    }
+  ]
+}

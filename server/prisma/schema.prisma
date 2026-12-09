@@ -1,0 +1,542 @@
+// Prisma schema untuk sistem PSSP (rebuild Node.js).
+//
+// SUMBER KEBENARAN: DDL database MySQL legacy `pssp` (28 tabel), bukan kode legacy PHP.
+// Nama kolom PERSIS sama dengan MySQL (termasuk kapitalisasi campuran) -> pakai @map.
+// Kolom quirky: `siswa.profielephoto` (1 huruf 'l' di DB) tetap di-map ke nama API `profilephoto`.
+//
+// File ini di-generate oleh `scripts/generate-schema.mjs` — jangan diedit manual.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JenisKelamin {
+  Pria
+  Wanita
+}
+
+enum KelulusanTepatWaktu {
+  Ya
+  Tidak
+}
+
+enum EmailStatus {
+  verified
+  pending
+}
+
+enum AccountStatus {
+  active
+  inactive
+  pending
+  banned
+}
+
+enum AuditAction {
+  INSERT
+  UPDATE
+  DELETE
+}
+
+model Alumni {
+  id BigInt @id @default(autoincrement()) @map("id")
+  nama String @map("Nama")
+  jenis_kelamin JenisKelamin? @map("Jenis_Kelamin")
+  tanggal_lahir DateTime? @map("Tanggal_Lahir")
+  email String @unique @map("Email")
+  no_telp String? @map("NoTelp")
+  alamat_domisili String? @map("AlamatDomisili")
+  asal_provinsi String? @map("AsalProvinsi")
+  nama_program_beasiswa String? @map("NamaProgramBeasiswa")
+  tahun_mulai_beasiswa Int? @map("Tahun_Mulai_Beasiswa")
+  tahun_akhir_beasiswa Int? @map("Tahun_Akhir_Beasiswa")
+  nama_universitas String? @map("Nama_Universitas")
+  jurusan String? @map("Jurusan")
+  jenjang_kuliah String? @map("Jenjang_Kuliah")
+  tahun_wisuda Int? @map("Tahun_Wisuda")
+  status_pekerjaan String? @map("Status_Pekerjaan")
+  nama_perusahaan String? @map("Nama_Perusahaan")
+  jabatan String? @map("Jabatan")
+  job_desc String? @map("JobDesc")
+  alamat_perusahaan String? @map("Alamat_Perusahaan")
+  kab_kota String? @map("KabKota")
+  negara String? @map("Negara")
+  negara_bagian String? @map("Negara_Bagian")
+  linked_in_profile String? @map("LinkedInProfile")
+  facebok_profile String? @map("FacebokProfile")
+  instagram String? @map("Instagram")
+  twitter String? @map("Twitter")
+  suku String? @map("Suku")
+  visi_target String? @map("Visi_Target")
+  photo_upload String? @map("PhotoUpload")
+  timestamp DateTime @map("Timestamp")
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  @@map("alumni")
+}
+
+model AppLogs {
+  id BigInt @id @default(autoincrement()) @map("id")
+  timestamp DateTime @map("Timestamp")
+  action String? @map("Action")
+  table_name String? @map("TableName")
+  record_id String? @map("RecordID")
+  sql_query String? @map("SqlQuery")
+  user_id String? @map("UserID")
+  server_ip String? @map("ServerIP")
+  request_url String? @map("RequestUrl")
+  request_data String? @map("RequestData")
+  request_completed String? @map("RequestCompleted")
+  request_msg String? @map("RequestMsg")
+  @@map("app_logs")
+}
+
+model AuditLog {
+  id BigInt @id @default(autoincrement()) @map("id")
+  table_name String
+  action AuditAction
+  old_data String?
+  new_data Json?
+  changed_by String?
+  server_ip String?
+  record_id String?
+  changed_at DateTime
+  @@map("audit_log")
+}
+
+model Authors {
+  id BigInt @id @default(autoincrement()) @map("id")
+  fullname String
+  email String @unique
+  bio String?
+  profile_image_url String?
+  created_at DateTime?
+  updated_at DateTime?
+  @@map("authors")
+}
+
+model Beasiswa {
+  id BigInt @id @default(autoincrement()) @map("id")
+  siswa_id BigInt
+  nama_siswa String?
+  nik String?
+  jenis_kelamin JenisKelamin?
+  provinsi String?
+  asal_daerah String?
+  negara String?
+  negara_bagian String?
+  universitas String?
+  jurusan String?
+  jenjang_pendidikan String?
+  /** Nama jenjang versi bahasa Inggris, mis. "Bachelor's Degree". */
+  degree_en String?
+  jurusan_indo String?
+  status_siswa String?
+  ipk Decimal?
+  ip_semester_terakhir Decimal?
+  informasi_periode_ipk String?
+  rekomendasi String?
+  tahun_dimulai_beasiswa Int?
+  tahun_akhir_beasiswa Int?
+  estimasi_kelulusan Int?
+  kelulusan_tepat_waktu KelulusanTepatWaktu?
+  status_universitas String?
+  status_beasiswa String?
+  tanggal_release_transkrip DateTime?
+  mata_uang String?
+  biaya_hidup Decimal?
+  realisasi_biayahidup Decimal?
+  biaya_pendidikan Decimal?
+  realisasi_biayapendidikan Decimal?
+  tunggakan Decimal?
+  norek_siswa String?
+  norek_universitas String?
+  website_universitas String?
+  catatan_evaluasi_transkrip_khs String?
+  keterangan String?
+  notes String?
+  email_akademik String?
+  /** Program beasiswa, mis. "Beasiswa Siswa Unggul Papua". */
+  program_beasiswa String?
+  /** Catatan status siswa (alasan berhenti, DO, cuti, dan sejenisnya). */
+  catatan_status_siswa String?
+  /** Tanggal kelulusan yang tercatat pada dataset. */
+  tanggal_lulus DateTime?
+  hasil_evaluasi String?
+  /** Periode invoice terakhir, mis. "Fall 2025". */
+  invoice_terakhir String?
+  /** Status permintaan invoice terbaru, mis. "Ya" atau "Membutuhkan Invoice terbaru". */
+  invoice_terbaru String?
+  total_sks_ditempuh Int?
+  total_sks_lulus Int?
+  status_akademik String?
+  final_transcript String?
+  ijazah_diploma String?
+  panduan_kurikulum String?
+  dientry_oleh String?
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  siswa Siswa @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  @@map("beasiswa")
+}
+
+model Categories {
+  id BigInt @id @default(autoincrement()) @map("id")
+  category_name String
+  description String?
+  created_at DateTime?
+  updated_at DateTime?
+  newsCategories News[]
+  @@map("categories")
+}
+
+model Dokumen {
+  id BigInt @id @default(autoincrement()) @map("id")
+  siswa_id BigInt
+  ktp String? @map("KTP")
+  ferpa String? @map("FERPA")
+  i20 String? @map("I20")
+  passport String? @map("Passport")
+  visa String? @map("Visa")
+  surat_sponsor String? @map("SuratSponsor")
+  panduan_kurikulum String? @map("Panduan_Kurikulum")
+  tahun_akademik String? @map("Tahun_Akademik")
+  transkrip String? @map("Transkrip")
+  link_transkrip String? @map("Link_Transkrip")
+  tanggal_transkrip DateTime? @map("Tanggal_Transkrip")
+  status_transkrip String? @map("Status_Transkrip")
+  invoice String? @map("Invoice")
+  link_invoice String? @map("Link_Invoice")
+  tanggal_invoice DateTime? @map("Tanggal_Invoice")
+  status_invoice String? @map("Status_Invoice")
+  /** Jenjang studi dokumen ini: S1, S2, S3, D3, D4, Profesi, dan sebagainya. */
+  jenjang String?
+  keterangan String? @map("Keterangan")
+  provinsi String? @map("Provinsi")
+  nama_siswa String? @map("Nama_Siswa")
+  nik String? @map("NIK")
+  dientry_oleh String?
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  siswa Siswa @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  @@map("dokumen")
+}
+
+model DokumenTipe {
+  id BigInt @id @default(autoincrement()) @map("id")
+  nama_tipe String
+  kode_tipe String @unique
+  deskripsi String?
+  is_required Boolean
+  created_at DateTime?
+  updated_at DateTime?
+  dokumen_uploadDokumenTipe DokumenUpload[]
+  @@map("dokumen_tipe")
+}
+
+model DokumenUpload {
+  id BigInt @id @default(autoincrement()) @map("id")
+  siswa_id BigInt
+  document_type_id BigInt
+  tahun_akademik Int?
+  semester String?
+  filename String
+  original_filename String?
+  file_path String
+  file_type String?
+  file_size Int?
+  issue_date DateTime?
+  expiry_date DateTime?
+  status String?
+  notes String?
+  ip Decimal? @map("IP")
+  ipk Decimal? @map("IPK")
+  /** Jenjang studi berkas ini: S1, S2, S3, D3, D4, Profesi, dan sebagainya. */
+  jenjang String?
+  dientry_oleh String?
+  ip_address String?
+  created_at DateTime?
+  updated_at DateTime?
+  date_deleted DateTime?
+  is_deleted Boolean
+  siswa Siswa @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  dokumenTipe DokumenTipe @relation(fields: [document_type_id], references: [id], onDelete: Cascade)
+  @@map("dokumen_upload")
+}
+
+model IndeksAkademik {
+  id BigInt @id @default(autoincrement()) @map("id")
+  siswa_id BigInt
+  tahun_akademik Int
+  semester String
+  ipk Decimal?
+  total_sks Int?
+  nama_matakuliah String?
+  sks Int?
+  ip Decimal?
+  nilai_matakuliah String?
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  siswa Siswa @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  @@map("indeks_akademik")
+}
+
+model Jurusan {
+  id BigInt @id @default(autoincrement()) @map("id")
+  universitas_id BigInt
+  jurusan String
+  panduan_kurikulum String?
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  universitas Universitas @relation(fields: [universitas_id], references: [id], onDelete: Cascade)
+  @@map("jurusan")
+}
+
+model MCountry {
+  id BigInt @id @default(autoincrement()) @map("id")
+  name String
+  code String @unique
+  continent String?
+  created_at DateTime?
+  updated_at DateTime?
+  m_stateprovinceMCountry MStateprovince[]
+  @@map("m_country")
+}
+
+model MKabkota {
+  kode String @id @map("kode")
+  nama String
+  kode_provinsi Int
+  created_at DateTime?
+  updated_at DateTime?
+  @@map("m_kabkota")
+}
+
+model MKecamatan {
+  kode String @id @map("kode")
+  nama String
+  kode_kabkota String
+  created_at DateTime?
+  updated_at DateTime?
+  @@map("m_kecamatan")
+}
+
+model MKelurahan {
+  kode String @id @map("kode")
+  nama String
+  kode_kecamatan String
+  created_at DateTime?
+  updated_at DateTime?
+  @@map("m_kelurahan")
+}
+
+model MProvinsi {
+  kode Int @id @map("kode")
+  nama String
+  created_at DateTime?
+  updated_at DateTime?
+  @@map("m_provinsi")
+}
+
+model MSemester {
+  id BigInt @id @default(autoincrement()) @map("id")
+  semester String
+  created_at DateTime?
+  updated_at DateTime?
+  @@map("m_semester")
+}
+
+model MStateprovince {
+  id BigInt @id @default(autoincrement()) @map("id")
+  name String
+  code String?
+  country_id BigInt
+  created_at DateTime?
+  updated_at DateTime?
+  country MCountry @relation(fields: [country_id], references: [id], onDelete: Cascade)
+  @@map("m_stateprovince")
+}
+
+model MTahunAkademik {
+  id BigInt @id @default(autoincrement()) @map("id")
+  tahun_akademik String
+  created_at DateTime?
+  updated_at DateTime?
+  @@map("m_tahun_akademik")
+}
+
+model News {
+  id BigInt @id @default(autoincrement()) @map("id")
+  title String
+  content String
+  summary String?
+  category_id BigInt?
+  is_published Boolean
+  upload String?
+  created_at DateTime?
+  updated_at DateTime?
+  category Categories? @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  @@map("news")
+}
+
+model Pembayaran {
+  id BigInt @id @default(autoincrement()) @map("id")
+  siswa_id BigInt
+  tahun_akademik Int? @map("Tahun_Akademik")
+  semester String? @map("Semester")
+  nama_siswa String? @map("Nama_Siswa")
+  provinsi String? @map("Provinsi")
+  transcript_link String? @map("Transcript_Link")
+  tanggal_rilis_transcript DateTime? @map("Tanggal_Rilis_Transcript")
+  invoice_link String? @map("Invoice_Link")
+  tanggal_rilis_invoice DateTime? @map("Tanggal_Rilis_Invoice")
+  total_invoice Decimal? @map("Total_Invoice")
+  keterangan_invoice String? @map("Keterangan_Invoice")
+  tanggal_pembayaran DateTime? @map("Tanggal_Pembayaran")
+  bukti_pembayaran String? @map("Bukti_Pembayaran")
+  status_pembayaran String? @map("Status_Pembayaran")
+  /** Jenjang studi invoice/transkrip ini: S1, S2, S3, D3, D4, Profesi, dan sebagainya. */
+  jenjang String?
+  aktif_record Boolean @map("Aktif_Record")
+  dientry_oleh String?
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  siswa Siswa @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  @@map("pembayaran")
+}
+
+model RolePermission {
+  id BigInt @id @default(autoincrement()) @map("id")
+  role_id BigInt
+  page_name String
+  action_name String
+  created_at DateTime?
+  updated_at DateTime?
+  role Roles @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  @@unique([role_id, page_name, action_name])
+  @@map("role_permissions")
+}
+
+model Roles {
+  id BigInt @id @default(autoincrement()) @map("id")
+  role_name String @unique
+  display_name String?
+  description String?
+  created_at DateTime?
+  updated_at DateTime?
+  role_permissionsRoles RolePermission[]
+  @@map("roles")
+}
+
+model Siswa {
+  id BigInt @id @default(autoincrement()) @map("id")
+  nama String
+  nik String? @unique
+  jkelamin JenisKelamin?
+  tanggallahir DateTime?
+  email String? @unique
+  notelp String?
+  provinsi String?
+  kabkota String?
+  alamat String?
+  /** Akun login siswa (role `siswa`) yang terhubung ke baris ini. */
+  user_id BigInt? @unique
+  user Users? @relation(fields: [user_id], references: [id])
+  profilephoto String? @map("profielephoto")
+  dientry_oleh String?
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  beasiswaSiswa Beasiswa[]
+  dokumenSiswa Dokumen[]
+  dokumen_uploadSiswa DokumenUpload[]
+  indeks_akademikSiswa IndeksAkademik[]
+  pembayaranSiswa Pembayaran[]
+  @@map("siswa")
+}
+
+model Universitas {
+  id BigInt @id @default(autoincrement()) @map("id")
+  nama_universitas String @map("Nama_Universitas")
+  status_universitas String? @map("Status_Universitas")
+  website_universitas String? @map("Website_Universitas")
+  negara String? @map("Negara")
+  negara_bagian String? @map("Negara_Bagian")
+  alamat_pos_universitas String? @map("Alamat_POS_Universitas")
+  /** Alamat kampus dari dataset, bila ada. */
+  alamat_universitas String?
+  nomor_telepon String? @map("Nomor_Telepon")
+  pic_internasional_nama String? @map("PIC_Internasional_Nama")
+  pic_internasional_jabatan String? @map("PIC_Internasional_Jabatan")
+  pic_internasional_email String? @map("PIC_Internasional_Email")
+  pic_internasional_no_telp String? @map("PIC_Internasional_NoTelp")
+  pic_keuangan_nama String? @map("PIC_Keuangan_Nama")
+  pic_keuangan_jabatan String? @map("PIC_Keuangan_Jabatan")
+  pic_keuangan_email String? @map("PIC_Keuangan_Email")
+  pic_keuangan_no_telp String? @map("PIC_Keuangan_NoTelp")
+  norek_universitas String? @map("Norek_Universitas")
+  admin_kemahasiswaan String? @map("Admin_Kemahasiswaan")
+  kontak_darurat_nama String? @map("Kontak_Darurat_Nama")
+  kontak_darurat_no_telp String? @map("Kontak_Darurat_NoTelp")
+  kontak_darurat_relasi String? @map("Kontak_Darurat_Relasi")
+  dokumen_mo_u_lo_i String? @map("Dokumen_MoULoI")
+  dientry_oleh String?
+  created_at DateTime?
+  updated_at DateTime?
+  deleted_at DateTime?
+  jurusanUniversitas Jurusan[]
+  @@map("universitas")
+}
+
+model Users {
+  id BigInt @id @default(autoincrement()) @map("id")
+  name String
+  email String @unique
+  password String
+  phone String?
+  profile_photo String?
+  login_session_key String?
+  email_status EmailStatus @default(pending)
+  account_status AccountStatus @default(active)
+  roles String
+  password_expire_date DateTime?
+  password_reset_key String?
+  created_at DateTime?
+  updated_at DateTime?
+  provinsi String?
+  kabkota String?
+  deleted_at DateTime?
+  siswa Siswa?
+  @@map("users")
+}
+
+model Sessions {
+  id            String   @id @db.VarChar(255)
+  user_id       BigInt?
+  ip_address    String?  @db.VarChar(45)
+  user_agent    String?
+  payload       String?
+  last_activity DateTime?
+
+  @@map("sessions")
+}
+
+model Migrations {
+  id           Int      @id @default(autoincrement())
+  migration    String   @db.VarChar(255)
+  batch        Int
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@map("migrations")
+}

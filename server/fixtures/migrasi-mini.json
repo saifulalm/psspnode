@@ -1,0 +1,15 @@
+{
+  "tables": {
+    "m_country": [
+      { "id": 901, "name": "Indonesia", "code": "ID" },
+      { "id": 902, "name": "Australia", "code": "AU" }
+    ],
+    "siswa": [
+      { "id": 901, "nama": "Budi Santoso", "email": "budi@example.test", "provinsi": "Jawa Barat", "kabkota": "Bandung", "jkelamin": "Pria" },
+      { "id": 902, "nama": "Siti Aminah", "email": "siti@example.test", "provinsi": "Maluku", "kabkota": "Ambon", "jkelamin": "Wanita" }
+    ],
+    "beasiswa": [
+      { "id": 901, "siswa_id": 901, "nama_siswa": "Budi Santoso", "status_siswa": "Aktif", "status_beasiswa": "Aktif" }
+    ]
+  }
+}

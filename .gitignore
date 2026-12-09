@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+backup.sql
+dataset.csv
+*.dump
+*.sql.gz
+server/storage/uploads/*
+!server/storage/uploads/.gitkeep
+# Berkas unggahan (foto profil, dokumen transkrip/invoice) — data pengguna,
+# tak boleh masuk repo.
+server/uploads/
+# Bundel backup (database.json, uploads.tar.gz, manifest.json) — berisi data pribadi
+# dan berukuran GB; disimpan di server, bukan di repo. Lihat docs/BACKUP-RESTORE.md
+server/backups/

@@ -1,0 +1,78 @@
+import type { NextFunction, Request, Response } from 'express';
+import { canAccessDashboard, isAllowed, type Action } from '@pssp/shared';
+import { forbidden, unauthorized } from '../lib/errors';
+
+/**
+ * Guard RBAC — paritas dengan legacy `libs/ACL.php`.
+ *
+ * Matriks hak akses di-hardcode di `@pssp/shared` (sumber tunggal), tabel
+ * `role_permissions` di database **tidak** dipakai untuk gating.
+ */
+export function requirePermission(page: string, action: Action) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const user = req.session?.user;
+    if (!user) {
+      next(unauthorized());
+      return;
+    }
+
+    if (!isAllowed(user.roles, page, action)) {
+      next(
+        forbidden(
+          `Role "${user.roles}" tidak memiliki izin "${action}" pada halaman "${page}"`,
+        ),
+      );
+      return;
+    }
+
+    next();
+  };
+}
+
+/**
+ * Guard akses isi halaman Dashboard.
+ *
+ * Paritas dengan legacy `app/views/partials/home/index.php`: dashboard
+ * legacy menyisipkan iframe Zoho Analytics **hanya** untuk role
+ * Administrator, Kemendagri, Provinsi, dan KabKota. Role `siswa`,
+ * `gubernur`, dan `kemenlu` mendapat **kotak kosong** — bukan 403.
+ *
+ * Legacy `HomeController::index()` sendiri **tidak** menolak role mana pun
+ * (halaman `home` ada di `EXCLUDE_PAGE_CHECK`). Kalau Node membalas 403,
+ * role `siswa` login → diarahkan ke `/` → halaman kosong tanpa shell,
+ * tanpa sidebar, dan tanpa jalan keluar — padahal ACL-nya memberi
+ * `v_biodata`, `v_akademik`, `v_alumni` (halaman pribadi siswa).
+ *
+ * Karena itu guard ini **tidak menolak akses**, tapi menandai role yang
+ * dashboard-nya kosong. Endpoint tetap membalas 200 dengan angka nol
+ * (row-scope fail-closed) supaya shell & menu tetap bisa dipakai.
+ *
+ * CATATAN: data dashboard untuk role `siswa` kini 0 baris (fail-closed),
+ * bukan agregat global seperti sebelumnya — itu kebocoran lintas wilayah.
+ */
+export function requireDashboardAccess() {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const user = req.session?.user;
+    if (!user) {
+      next(unauthorized());
+      return;
+    }
+
+    // Role tanpa hak isi dashboard TETAP boleh lewat — responsnya kosong
+    // karena row-scope fail-closed, bukan karena error.
+    next();
+  };
+}
+
+/**
+ * apakah role ini melihat dashboard berisi (iframe Zoho di legacy).
+ *
+ * Dipakai di frontend untuk menyembunyikan menu "Dashboard" bagi role
+ * yang dashboardnya kosong — persis legacy, yang tak menampilkan iframe
+ * untuk role di luar empat role utama.
+ *
+ * @param role Role user (boleh huruf besar/kecil).
+ */
+export function hasDashboardContent(role: string | undefined | null): boolean {
+  return canAccessDashboard(role);
+}

@@ -1,0 +1,25 @@
+{
+  "source": "dump-legacy.json",
+  "dryRun": false,
+  "startedAt": "2026-12-06T21:23:20.677Z",
+  "tables": {
+    "dokumen_tipe": {
+      "total": 12,
+      "ok": 12
+    },
+    "dokumen": {
+      "total": 362,
+      "ok": 362
+    },
+    "dokumen_upload": {
+      "total": 1451,
+      "ok": 1451
+    },
+    "pembayaran": {
+      "total": 2317,
+      "ok": 2317
+    }
+  },
+  "skipped": [],
+  "finishedAt": "2026-12-06T21:23:30.622Z"
+}

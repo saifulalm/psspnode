@@ -1,0 +1,13 @@
+{
+  "tables": {
+    "m_country": [
+      { "id": 901, "name": "Indonesia", "code": "ID" }
+    ],
+    "siswa": [
+      { "id": 901, "nama": "Budi Santoso", "email": "budi@example.test", "provinsi": "Jawa Barat" }
+    ],
+    "beasiswa": [
+      { "id": 902, "siswa_id": 777, "nama_siswa": "Orphan", "status_siswa": "Aktif" }
+    ]
+  }
+}
