@@ -18,3 +18,4 @@ server/uploads/
 # Bundel backup (database.json, uploads.tar.gz, manifest.json) — berisi data pribadi
 # dan berukuran GB; disimpan di server, bukan di repo. Lihat docs/BACKUP-RESTORE.md
 server/backups/
+server/backups.rar
