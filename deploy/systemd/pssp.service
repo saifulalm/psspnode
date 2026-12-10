@@ -1,0 +1,25 @@
+# PSSP — pasang ke /etc/systemd/system/pssp.service
+# Menjalankan API + bundel server di 127.0.0.1:4010 (diproksikan nginx).
+# DATABASE_URL, SESSION_SECRET, WEB_ORIGIN, PORT dibaca dari /var/www/psspnode/server/.env.
+
+[Unit]
+Description=PSSP API (psspdevelopment.saiful-dev.my.id)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=saiful
+Group=saiful
+WorkingDirectory=/var/www/psspnode
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm start --workspace=server
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
