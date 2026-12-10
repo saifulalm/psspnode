@@ -3,7 +3,7 @@
 # DATABASE_URL, SESSION_SECRET, WEB_ORIGIN, PORT dibaca dari /var/www/psspnode/server/.env.
 
 [Unit]
-Description=PSSP API (psspdevelopment.saiful-dev.my.id)
+Description=PSSP API (developmentspssp.saiful-dev.my.id)
 After=network-online.target postgresql.service
 Wants=network-online.target
 
