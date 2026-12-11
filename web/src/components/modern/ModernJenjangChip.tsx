@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
 import { MODERN, MODERN_RADIUS } from '../../theme/modernTokens';
-import { gelarRingkas } from '../../lib/jenjang';
+import { gelarRingkas, kodeJenjang } from '../../lib/jenjang';
 
 /**
  * Label jenjang studi yang dipakai di invoice, transkrip, dan tautan berkas.
@@ -11,15 +11,15 @@ import { gelarRingkas } from '../../lib/jenjang';
  * membedakan S1/S2/D3 sekilas.
  */
 
-const KELOMPOK: { pola: RegExp; kode: string; warna: string; latar: string }[] = [
-  { pola: /^S3\b/, kode: 'S3', warna: MODERN.violet, latar: MODERN.violetLight },
-  { pola: /^S2\b/, kode: 'S2', warna: MODERN.primary, latar: MODERN.primaryLight },
-  { pola: /^S1\b/, kode: 'S1', warna: MODERN.success, latar: MODERN.successLight },
-  { pola: /^D4\b/, kode: 'D4', warna: MODERN.warning, latar: MODERN.warningLight },
-  { pola: /^D3\b/, kode: 'D3', warna: MODERN.warning, latar: MODERN.warningLight },
-  { pola: /^Profesi/i, kode: 'Profesi', warna: MODERN.info, latar: MODERN.infoLight },
-  { pola: /^Lisensi/i, kode: 'Lisensi', warna: MODERN.textMuted, latar: MODERN.surfaceMuted },
-  { pola: /^Associate/i, kode: 'Assoc.', warna: MODERN.teal, latar: MODERN.tealLight },
+const KELOMPOK: { kode: string; warna: string; latar: string }[] = [
+  { kode: 'S3', warna: MODERN.violet, latar: MODERN.violetLight },
+  { kode: 'S2', warna: MODERN.primary, latar: MODERN.primaryLight },
+  { kode: 'S1', warna: MODERN.success, latar: MODERN.successLight },
+  { kode: 'D4', warna: MODERN.warning, latar: MODERN.warningLight },
+  { kode: 'D3', warna: MODERN.warning, latar: MODERN.warningLight },
+  { kode: 'Profesi', warna: MODERN.info, latar: MODERN.infoLight },
+  { kode: 'Lisensi', warna: MODERN.textMuted, latar: MODERN.surfaceMuted },
+  { kode: 'Associate Degree', warna: MODERN.teal, latar: MODERN.tealLight },
 ];
 
 /** Props ModernJenjangChip. */
@@ -50,7 +50,7 @@ export function ModernJenjangChip({ value, degree, withDegree = false }: ModernJ
     );
   }
 
-  const kelompok = KELOMPOK.find((k) => k.pola.test(value));
+  const kelompok = KELOMPOK.find((k) => k.kode === kodeJenjang(value));
   const warna = kelompok?.warna ?? MODERN.textMuted;
   const latar = kelompok?.latar ?? MODERN.surfaceMuted;
 

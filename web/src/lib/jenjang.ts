@@ -1,5 +1,41 @@
 /** Label jenjang studi yang ringkas dan konsisten di seluruh layar. */
 
+/**
+ * Kelompok jenjang dikenali dari awal teksnya. Urutan pola menentukan
+ * pemenang saat satu nilai cocok dengan beberapa pola ("S2/PPDS" -> S2).
+ */
+const POLA_KELOMPOK: { pola: RegExp; kode: string }[] = [
+  { pola: /^S3\b/, kode: 'S3' },
+  { pola: /^S2\b/, kode: 'S2' },
+  { pola: /^S1\b/, kode: 'S1' },
+  { pola: /^D4\b/, kode: 'D4' },
+  { pola: /^D3\b/, kode: 'D3' },
+  { pola: /^Profesi/i, kode: 'Profesi' },
+  { pola: /^Lisensi/i, kode: 'Lisensi' },
+  { pola: /^Associate/i, kode: 'Associate Degree' },
+];
+
+/**
+ * Kode kelompok sebuah jenjang ("S1", "S2", "D3", …).
+ *
+ * Dataset PSSP menulis jenjang dengan banyak bentuk ("S1", "Associate
+ * Degree", "S2/PPDS", "D4 Profesi Ners"). Kode ini dipakai untuk
+ * mengelompokkan transaksi/dokumen per jenjang tanpa kehilangan bentuk
+ * aslinya.
+ */
+export function kodeJenjang(jenjang?: string | null): string | null {
+  if (!jenjang) return null;
+  return POLA_KELOMPOK.find((k) => k.pola.test(jenjang))?.kode ?? null;
+}
+
+/** Urutan tampil jenjang: S1, S2, S3, D3, D4, … (S1 paling awal). */
+export function peringkatJenjang(jenjang?: string | null): number {
+  const kode = kodeJenjang(jenjang);
+  const urutan = ['S1', 'S2', 'S3', 'D3', 'D4', 'Profesi', 'Associate Degree', 'Lisensi'];
+  const posisi = kode ? urutan.indexOf(kode) : -1;
+  return posisi === -1 ? urutan.length : posisi;
+}
+
 /** Nama gelar singkat per jenjang (bahasa Inggris, tanpa kata "Degree"). */
 const GELAR_RINGKAS: Record<string, string> = {
   S1: "Bachelor's",

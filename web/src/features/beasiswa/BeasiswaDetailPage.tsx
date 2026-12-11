@@ -14,8 +14,17 @@ import { LEGACY_SIZE } from '../../theme/legacyTokens';
 import { ProfilFoto } from './ProfilFoto';
 import { BarisDetail } from './BarisDetail';
 import { BerkasLink, BarisBerkas } from './BerkasLink';
-import { RincianBiaya, formatUang, useRincianPembayaran } from './RincianBiaya';
+import { RincianBiaya, formatUang, tagihanTerbaca, useRincianPembayaran } from './RincianBiaya';
+import { KepalaKelompok, RingkasanJenjang } from './RingkasanJenjang';
+import {
+  kelompokkanBerkasPerJenjang,
+  kelompokkanPerJenjang,
+  petunjukJenjangDariBerkas,
+  rentangTahun,
+  tahunAkademik,
+} from './riwayatJenjang';
 import type { BeasiswaBaris } from './BeasiswaDetailDrawer';
+import { gelarRingkas, kodeJenjang } from '../../lib/jenjang';
 import { RUTE } from '../../lib/rute';
 
 /**
@@ -97,20 +106,6 @@ function sebagaiArray<T>(data: unknown): T[] {
 }
 
 /**
- * Format nilai numerik untuk tampilan.
- *
- * @param nilai Nilai mentah.
- */
-function formatAngka(nilai: number | string | null | undefined): string | null {
-  if (nilai === null || nilai === undefined || nilai === '') return null;
-
-  const angka = Number(nilai);
-  if (Number.isNaN(angka)) return String(nilai);
-
-  return new Intl.NumberFormat('id-ID').format(angka);
-}
-
-/**
  * Format tanggal ISO menjadi tanggal lokal ringkas.
  *
  * @param nilai String ISO.
@@ -133,17 +128,21 @@ function KartuPembayaran({ bayar, mataUang }: { bayar: PembayaranSiswa; mataUang
   const totalDb = bayar.total_invoice === null || bayar.total_invoice === '' ? null : Number(bayar.total_invoice);
   const totalValid = totalDb !== null && Number.isFinite(totalDb) ? totalDb : null;
   const mataUangAktif = mataUang ?? rincian.data?.currency ?? 'USD';
-  const nilaiCadangan =
-    totalValid === null && rincian.data?.total !== null && rincian.data?.total !== undefined
-      ? `${formatUang(rincian.data.total, mataUangAktif)} (${rincian.data.jenis === 'charges' ? 'tagihan' : 'sisa tagihan'})`
-      : null;
+  const terbaca = tagihanTerbaca(rincian.data);
+  const nilaiCadangan = totalValid === null && terbaca !== null ? formatUang(terbaca, mataUangAktif) : null;
   const sumber = totalValid !== null
     ? 'tercatat di data pembayaran'
-    : rincian.data?.jenis === 'charges'
-      ? 'dibaca dari invoice PDF (Total Charges)'
+    : terbaca !== null
+      ? 'dibaca dari teks invoice PDF (Total Charges)'
       : rincian.data?.jenis === 'balance'
-        ? 'total tagihan tidak tertulis di invoice; angka ini sisa tagihan (balance)'
-        : 'Belum terbaca dari invoice — buka berkas PDF untuk melihat nominal';
+        ? 'invoice hanya menulis sisa tagihan (balance), bukan total tagihan'
+        : rincian.data && !rincian.data.tersedia
+          ? 'berkas invoice tidak ditemukan di server atau berupa hasil scan'
+          : rincian.isLoading
+            ? 'membaca invoice…'
+            : 'Belum terbaca dari invoice — buka berkas PDF untuk melihat nominal';
+  const petunjukJenjang = petunjukJenjangDariBerkas(bayar.invoice_link);
+  const jenjangBerbeda = petunjukJenjang !== null && petunjukJenjang.kode !== (kodeJenjang(bayar.jenjang) ?? bayar.jenjang);
 
   return (
     <Box
@@ -173,6 +172,27 @@ function KartuPembayaran({ bayar, mataUang }: { bayar: PembayaranSiswa; mataUang
       <BarisDetail label="Rilis Transkrip" value={formatTanggal(bayar.tanggal_rilis_transcript)} labelWidth={168} />
       <BarisDetail label="Tanggal Pembayaran" value={formatTanggal(bayar.tanggal_pembayaran)} labelWidth={168} />
       <BarisDetail label="Keterangan" value={bayar.keterangan_invoice} labelWidth={168} />
+
+      {jenjangBerbeda ? (
+        <Typography
+          role="note"
+          sx={{
+            mt: '6px',
+            px: '10px',
+            py: '6px',
+            borderRadius: '8px',
+            border: `1px solid ${MODERN.warning}33`,
+            background: MODERN.warningLight,
+            color: '#92400E',
+            fontSize: '0.75rem',
+            lineHeight: 1.5,
+          }}
+        >
+          Nama berkas invoice menyebut <strong>{petunjukJenjang.istilah}</strong> ({petunjukJenjang.kode}),
+          sedangkan jenjang pada data transaksi <strong>{bayar.jenjang ?? 'tidak diisi'}</strong>. Perlu dicek
+          di menu Pembayaran.
+        </Typography>
+      ) : null}
 
       <Box sx={{ mt: '10px', pt: '4px' }}>
         <BarisBerkas
@@ -405,7 +425,7 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                     Belum ada data beasiswa
                   </Typography>
                 ) : (
-                  baris.map((item) => (
+                  baris.map((item, index) => (
                     <Box
                       key={item.id}
                       sx={{
@@ -415,13 +435,20 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                       }}
                     >
                       <Box sx={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
-                        <Typography
-                          component="span"
-                          sx={{ fontSize: '0.9375rem', fontWeight: 700, color: MODERN.text }}
-                        >
-                          {item.jenjang_pendidikan ?? '—'}
-                        </Typography>
+                        <ModernJenjangChip
+                          value={item.jenjang_pendidikan}
+                          degree={gelarRingkas(item.jenjang_pendidikan, item.degree_en)}
+                          withDegree
+                        />
                         <ModernStatusChip value={item.status_beasiswa} prefix="Beasiswa" />
+                        {baris.length > 1 ? (
+                          <Typography
+                            component="span"
+                            sx={{ fontSize: '0.75rem', color: MODERN.textMuted, alignSelf: 'center' }}
+                          >
+                            Jenjang {index + 1} dari {baris.length}
+                          </Typography>
+                        ) : null}
                       </Box>
 
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
@@ -552,67 +579,94 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                     Belum ada dokumen
                   </Typography>
                 ) : (
-                  (dokumenQuery.data ?? []).map((dok) => (
-                    <Box
-                      key={dok.id}
-                      sx={{
-                        border: `1px solid ${MODERN.border}`,
-                        borderRadius: `${MODERN.radius.card}px`,
-                        p: '14px',
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          flexWrap: 'wrap',
-                          mb: '8px',
-                        }}
-                      >
-                        <Typography
-                          component="span"
-                          sx={{ fontSize: '0.9375rem', fontWeight: 700, color: MODERN.text }}
-                        >
-                          Dokumen Administrasi
+                  kelompokkanBerkasPerJenjang(baris, dokumenQuery.data ?? []).map((kelompok) => (
+                    <Box key={`dok-${kelompok.kunci}`}>
+                      <KepalaKelompok
+                        jenjang={kelompok.jenjang}
+                        gelar={kelompok.gelar}
+                        universitas={kelompok.universitas}
+                        jurusan={kelompok.jurusan}
+                        periode={kelompok.periode}
+                        status={kelompok.status}
+                        jumlah={kelompok.berkas.length}
+                        satuan="dokumen"
+                        rentang={rentangTahun(
+                          kelompok.berkas.map((d) => tahunAkademik(d.tahun_akademik)),
+                        )}
+                      />
+                      {kelompok.berkas.length === 0 ? (
+                        <Typography variant="body2" sx={{ color: MODERN.textMuted, fontStyle: 'italic' }}>
+                          Belum ada dokumen untuk jenjang ini.
                         </Typography>
-                        <ModernJenjangChip value={dok.jenjang} withDegree />
-                        {dok.tahun_akademik ? (
-                          <Box component="span" sx={{ fontSize: '0.75rem', color: MODERN.textMuted }}>
-                            {dok.tahun_akademik}
-                          </Box>
-                        ) : null}
-                      </Box>
+                      ) : (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {kelompok.berkas.map((dok) => (
+                            <Box
+                              key={dok.id}
+                              sx={{
+                                border: `1px solid ${MODERN.border}`,
+                                borderRadius: `${MODERN.radius.card}px`,
+                                p: '14px',
+                              }}
+                            >
+                              <Box
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '8px',
+                                  flexWrap: 'wrap',
+                                  mb: '8px',
+                                }}
+                              >
+                                <Typography
+                                  component="span"
+                                  sx={{ fontSize: '0.9375rem', fontWeight: 700, color: MODERN.text }}
+                                >
+                                  Dokumen Administrasi
+                                </Typography>
+                                {dok.tahun_akademik ? (
+                                  <Box
+                                    component="span"
+                                    sx={{ fontSize: '0.75rem', color: MODERN.textMuted }}
+                                  >
+                                    {dok.tahun_akademik}
+                                  </Box>
+                                ) : null}
+                              </Box>
 
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <BarisBerkas label="KTP" nilai={dok.ktp} />
-                        <BarisBerkas label="FERPA" nilai={dok.ferpa} />
-                        <BarisBerkas label="I-20" nilai={dok.i20} />
-                        <BarisBerkas label="Paspor" nilai={dok.passport} />
-                        <BarisBerkas label="Visa" nilai={dok.visa} />
-                        <BarisBerkas label="Surat Sponsor" nilai={dok.surat_sponsor} />
-                        <BarisBerkas label="Panduan Kurikulum" nilai={dok.panduan_kurikulum} />
-                        <BarisBerkas
-                          label={`Transkrip${dok.jenjang ? ` ${dok.jenjang}` : ''}${dok.tahun_akademik ? ` · ${dok.tahun_akademik}` : ''}`}
-                          nilai={dok.link_transkrip ?? dok.transkrip}
-                        />
-                        <BarisBerkas
-                          label={`Invoice${dok.jenjang ? ` ${dok.jenjang}` : ''}${dok.tahun_akademik ? ` · ${dok.tahun_akademik}` : ''}`}
-                          nilai={dok.link_invoice ?? dok.invoice}
-                        />
-                        <ModernInfoRow label="Tahun Akademik" value={dok.tahun_akademik} />
-                        <ModernInfoRow label="Status Transkrip" value={dok.status_transkrip} />
-                        <ModernInfoRow
-                          label="Tanggal Transkrip"
-                          value={formatTanggal(dok.tanggal_transkrip)}
-                        />
-                        <ModernInfoRow label="Status Invoice" value={dok.status_invoice} />
-                        <ModernInfoRow
-                          label="Tanggal Invoice"
-                          value={formatTanggal(dok.tanggal_invoice)}
-                        />
-                        <ModernInfoRow label="Keterangan" value={dok.keterangan} />
-                      </Box>
+                              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <BarisBerkas label="KTP" nilai={dok.ktp} />
+                                <BarisBerkas label="FERPA" nilai={dok.ferpa} />
+                                <BarisBerkas label="I-20" nilai={dok.i20} />
+                                <BarisBerkas label="Paspor" nilai={dok.passport} />
+                                <BarisBerkas label="Visa" nilai={dok.visa} />
+                                <BarisBerkas label="Surat Sponsor" nilai={dok.surat_sponsor} />
+                                <BarisBerkas label="Panduan Kurikulum" nilai={dok.panduan_kurikulum} />
+                                <BarisBerkas
+                                  label={`Transkrip${dok.jenjang ? ` ${dok.jenjang}` : ''}${dok.tahun_akademik ? ` · ${dok.tahun_akademik}` : ''}`}
+                                  nilai={dok.link_transkrip ?? dok.transkrip}
+                                />
+                                <BarisBerkas
+                                  label={`Invoice${dok.jenjang ? ` ${dok.jenjang}` : ''}${dok.tahun_akademik ? ` · ${dok.tahun_akademik}` : ''}`}
+                                  nilai={dok.link_invoice ?? dok.invoice}
+                                />
+                                <ModernInfoRow label="Tahun Akademik" value={dok.tahun_akademik} />
+                                <ModernInfoRow label="Status Transkrip" value={dok.status_transkrip} />
+                                <ModernInfoRow
+                                  label="Tanggal Transkrip"
+                                  value={formatTanggal(dok.tanggal_transkrip)}
+                                />
+                                <ModernInfoRow label="Status Invoice" value={dok.status_invoice} />
+                                <ModernInfoRow
+                                  label="Tanggal Invoice"
+                                  value={formatTanggal(dok.tanggal_invoice)}
+                                />
+                                <ModernInfoRow label="Keterangan" value={dok.keterangan} />
+                              </Box>
+                            </Box>
+                          ))}
+                        </Box>
+                      )}
                     </Box>
                   ))
                 )}
@@ -626,12 +680,25 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                     Belum ada transaksi
                   </Typography>
                 ) : (
-                  (pembayaranQuery.data ?? []).map((bayar) => (
-                    <KartuPembayaran
-                      key={bayar.id}
-                      bayar={bayar}
-                      mataUang={baris[0]?.mata_uang ?? null}
-                    />
+                  kelompokkanPerJenjang(baris, pembayaranQuery.data ?? []).map((kelompok) => (
+                    <Box
+                      key={kelompok.kunci}
+                      data-testid={`kelompok-jenjang-${kelompok.jenjang ?? 'tanpa-jenjang'}`}
+                    >
+                      <RingkasanJenjang
+                        kelompok={kelompok}
+                        mataUang={baris[0]?.mata_uang ?? null}
+                      />
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {kelompok.transaksi.map((bayar) => (
+                          <KartuPembayaran
+                            key={bayar.id}
+                            bayar={bayar}
+                            mataUang={baris[0]?.mata_uang ?? null}
+                          />
+                        ))}
+                      </Box>
+                    </Box>
                   ))
                 )}
               </Box>

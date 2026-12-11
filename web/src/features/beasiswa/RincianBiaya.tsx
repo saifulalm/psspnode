@@ -41,20 +41,44 @@ export function formatUang(nilai: number | null | undefined, currency = 'USD'): 
 }
 
 /**
- * Query rincian nominal yang terbaca dari invoice PDF.
+ * Opsi query rincian nominal yang terbaca dari invoice PDF.
  *
- * Dipakai juga oleh kartu semester untuk mengisi "Total Invoice" saat
- * kolom database kosong — nilainya tetap diberi label sumber.
+ * Dipakai kartu semester untuk mengisi "Total Invoice" saat kolom
+ * database kosong, dan oleh ringkasan jenjang (`useQueries`) supaya satu
+ * kelompok cukup membaca tiap invoice sekali (cache React Query dibagi).
+ *
+ * @param id Id pembayaran.
  */
-export function useRincianPembayaran(id: number) {
-  return useQuery({
+export function opsiRincianPembayaran(id: number) {
+  return {
     queryKey: ['pembayaran-rincian', id],
     queryFn: async () => {
       const response = await apiGet<RincianPembayaran>(`/api/pembayaran/${id}/rincian`);
       return response.data;
     },
     staleTime: 5 * 60_000,
-  });
+  };
+}
+
+/** Query rincian untuk satu pembayaran. */
+export function useRincianPembayaran(id: number) {
+  return useQuery(opsiRincianPembayaran(id));
+}
+
+/**
+ * Nominal tagihan yang terbaca untuk satu pembayaran.
+ *
+ * `total_invoice` (total tagihan pada invoice) didahulukan; bila tidak
+ * ada, dipakai `total` berjenis `charges`. Nilai `balance` bukan total
+ * tagihan, jadi tidak dihitung.
+ *
+ * @param data Rincian dari API.
+ */
+export function tagihanTerbaca(data: RincianPembayaran | undefined): number | null {
+  if (!data?.tersedia) return null;
+  if (typeof data.total_invoice === 'number') return data.total_invoice;
+  if (data.jenis === 'charges' && typeof data.total === 'number') return data.total;
+  return null;
 }
 
 /**

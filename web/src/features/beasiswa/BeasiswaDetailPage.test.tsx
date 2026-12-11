@@ -66,7 +66,14 @@ const BARIS: MockBaris = {
 };
 
 /** Pasang mock fetch untuk ketiga endpoint. */
-function pasangFetch(opsi: { foto?: string | null; dokumen?: unknown[]; pembayaran?: unknown[] } = {}) {
+function pasangFetch(
+  opsi: {
+    foto?: string | null;
+    dokumen?: unknown[];
+    pembayaran?: unknown[];
+    rincian?: Record<number, unknown>;
+  } = {},
+) {
   const baris: MockBaris = {
     ...BARIS,
     siswa: { ...BARIS.siswa, profilephoto: opsi.foto ?? null },
@@ -74,6 +81,14 @@ function pasangFetch(opsi: { foto?: string | null; dokumen?: unknown[]; pembayar
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : input.toString();
+
+      const cocokRincian = url.match(/\/api\/pembayaran\/(\d+)\/rincian/);
+      if (cocokRincian) {
+        return new Response(
+          JSON.stringify({ data: opsi.rincian?.[Number(cocokRincian[1])] ?? { tersedia: false } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
 
       if (url.includes('/dokumen')) {
         return new Response(JSON.stringify({ data: opsi.dokumen ?? [] }), {
@@ -404,5 +419,138 @@ describe('BeasiswaDetailPage (R15)', () => {
       const dipanggil = fetchMock.mock.calls.map((c) => String(c[0]));
       expect(dipanggil.some((u) => u.includes('/pembayaran'))).toBe(true);
     });
+  });
+
+  it('menampilkan riwayat transaksi terpisah per jenjang S1 & S2 (F40)', async () => {
+    pasangFetch({
+      pembayaran: [
+        {
+          id: 11,
+          tahun_akademik: 2024,
+          semester: 'Fall',
+          jenjang: 'S1',
+          total_invoice: 12000,
+          invoice_link: 'undergrad_invoice.pdf',
+          transcript_link: null,
+          status_pembayaran: null,
+        },
+        {
+          id: 12,
+          tahun_akademik: 2025,
+          semester: 'Spring',
+          jenjang: 'S2',
+          total_invoice: null,
+          invoice_link: 'master_invoice.pdf',
+          transcript_link: null,
+          status_pembayaran: null,
+        },
+      ],
+      rincian: {
+        12: {
+          tersedia: true,
+          jenis: 'charges',
+          total: 9000,
+          total_invoice: 9000,
+          currency: 'USD',
+        },
+      },
+    });
+    renderHalaman();
+
+    await userEvent.click(
+      await screen.findByRole('tab', { name: 'Transkrip & Invoice' }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('ringkasan-jenjang')).toHaveLength(2);
+    });
+
+    const [s1, s2] = screen.getAllByTestId('ringkasan-jenjang');
+
+    // Kepala kelompok menjelaskan jenjang, program, periode, dan jumlah.
+    expect(s1.textContent).toContain('S1');
+    expect(s1.textContent).toContain('Bachelor');
+    expect(s1.textContent).toContain('Universitas Cenderawasih · Teknik Informatika');
+    expect(s1.textContent).toContain('Periode beasiswa 2024–2028');
+    expect(s1.textContent).toContain('1 semester');
+    expect(s1.textContent).toContain('12.000');
+
+    expect(s2.textContent).toContain('S2');
+    expect(s2.textContent).toContain('1 semester');
+    // Nominal S2 tidak ada di database → dibaca dari teks invoice PDF.
+    expect(s2.textContent).toContain('9.000');
+    expect(s2.textContent).toContain('1 dari 1 semester');
+  });
+
+  it('menandai transaksi yang nama berkasnya menyebut jenjang lain (F40)', async () => {
+    pasangFetch({
+      pembayaran: [
+        {
+          id: 21,
+          tahun_akademik: 2020,
+          semester: 'Summer',
+          jenjang: 'S2',
+          total_invoice: null,
+          invoice_link: 'Rumadas_A_Papuan Undergrad Jayapura W24 T&F.pdf',
+          transcript_link: null,
+          status_pembayaran: null,
+        },
+      ],
+    });
+    renderHalaman();
+
+    await userEvent.click(
+      await screen.findByRole('tab', { name: 'Transkrip & Invoice' }),
+    );
+
+    await waitFor(() => {
+      const catatan = screen.getAllByRole('note').map((n) => n.textContent).join(' ');
+      expect(catatan).toContain('Undergraduate');
+      expect(catatan).toContain('(S1)');
+    });
+
+    const catatan = screen.getAllByRole('note').map((n) => n.textContent).join(' ');
+    expect(catatan.toLowerCase()).toContain('nama berkas invoice menyebut');
+    expect(catatan).toContain('S2');
+  });
+
+  it('tab Arsip & Dokumen mengelompokkan dokumen per jenjang (F40)', async () => {
+    pasangFetch({
+      dokumen: [
+        {
+          id: 1,
+          ktp: 'KTP-001',
+          ferpa: null,
+          i20: null,
+          passport: null,
+          visa: null,
+          surat_sponsor: null,
+          panduan_kurikulum: null,
+          tahun_akademik: '2024/2025',
+          transkrip: null,
+          link_transkrip: null,
+          tanggal_transkrip: null,
+          status_transkrip: null,
+          invoice: null,
+          link_invoice: null,
+          tanggal_invoice: null,
+          status_invoice: null,
+          keterangan: null,
+          jenjang: 'S1',
+        },
+      ],
+    });
+    renderHalaman();
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Arsip & Dokumen' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ringkasan-jenjang')).toBeInTheDocument();
+    });
+
+    const kepala = screen.getByTestId('ringkasan-jenjang');
+    expect(kepala.textContent).toContain('S1');
+    expect(kepala.textContent).toContain('1 dokumen');
+    expect(screen.getByText('KTP-001')).toBeInTheDocument();
   });
 });
