@@ -21,6 +21,7 @@ import { ProfilSiswaPage } from './features/portal/ProfilSiswaPage';
 import { ProfilUniversitasPage } from './features/universitas/ProfilUniversitasPage';
 import { JurusanPage } from './features/jurusan/JurusanPage';
 import { SebaranPage } from './features/sebaran/SebaranPage';
+import { AlumniListPage } from './features/alumni/AlumniListPage';
 import { DataEntryPage } from './features/data-entry/DataEntryPage';
 import { AnalysisPage } from './features/analysis/AnalysisPage';
 import { SnackbarProvider } from './components/SnackbarHost';
@@ -126,6 +127,9 @@ export function App() {
           {/* Halaman "Sebaran Siswa" — peta kepadatan per provinsi sekaligus
               pintu masuk ke profil kampus & jurusan tiap wilayah. */}
           <Route path="/sebaran" element={<SebaranPage />} />
+          {/* Halaman "Alumni" (R20) — menu legacy di navbar kanan
+              (`Menu::$navbartopright`). READ-ONLY: list, rincian, filter. */}
+          <Route path="/alumni" element={<AlumniListPage />} />
           {/* Path lain → beranda sesuai role, bukan halaman kosong. */}
           <Route path="*" element={<Navigate to={siswa ? '/portal' : '/'} replace />} />
         </Routes>

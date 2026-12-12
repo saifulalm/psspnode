@@ -5,6 +5,7 @@ import {
   jurusanRouter,
   universitasRouter,
 } from './akademik.routes';
+import { alumniRouter } from './alumni.routes';
 import { beasiswaRouter } from './beasiswa.routes';
 import { dashboardRouter } from './dashboard.routes';
 import { dokumenRouter } from './dokumen.routes';
@@ -34,6 +35,9 @@ router.use('/portal', portalRouter);
 
 // Arsip & Dokumen (READ-ONLY) — path sama dengan nama tabel legacy.
 router.use('/', dokumenRouter);
+
+// Modul Alumni (READ-ONLY) — path sama dengan nama tabel legacy.
+router.use('/', alumniRouter);
 
 // Alias tanpa prefiks `/users` supaya kontrak endpoint di spec §6.1
 // (`GET /api/permissions/me`) terpenuhi.

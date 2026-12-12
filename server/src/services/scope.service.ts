@@ -156,6 +156,59 @@ export function buildSelfScopePredicate<T = Prisma.SiswaWhereInput>(
 }
 
 /**
+ * Row-scope untuk tabel `alumni`.
+ *
+ * Tabel `alumni` TIDAK punya relasi ke `siswa` — berdiri sendiri, dan
+ * satu-satunya kuncinya yang menghubungkan ke identitas orang adalah
+ * `Email`. Karena itu predicate-nya memakai kolom miliknya sendiri
+ * (`asal_provinsi`, `kab_kota`), bukan `buildRelationScopePredicate()`
+ * (yang JOIN lewat relasi `siswa`) dan bukan `buildSiswaScopePredicate()`
+ * (yang memakai kolom tabel `siswa`).
+ *
+ * CATATAN PENTING — ini **deviasi sadar** dari legacy.
+ * `AlumniController` legacy TIDAK punya row-scope sama sekali: setiap role
+ * yang punya aksi `list` melihat SELURUH baris alumni, meski tabelnya punya
+ * kolom `AsalProvinsi` dan `KabKota`. Modul lain (`siswa`, `beasiswa`,
+ * `dokumen`, `pembayaran`) sudah fail-closed; tabel alumni memuat data
+ * pribadi (alamat domisili, perusahaan, jabatan, profil sosial) yang tak
+ * boleh bocor lintas wilayah, jadi modul ini ikut fail-closed.
+ *
+ * Keputusan pemilik data: D1 di
+ * `docs/superpowers/specs/2026-12-13-pssp-modul-alumni-design.md`.
+ *
+ * @param user User yang sedang login.
+ */
+export function buildAlumniScopePredicate<T = Prisma.AlumniWhereInput>(
+  user: Pick<CurrentUser, 'roles' | 'provinsi' | 'kabkota'>,
+): T {
+  const role = user.roles.trim().toLowerCase();
+
+  if (role === 'provinsi') {
+    const value = user.provinsi?.trim();
+    // Wilayah kosong -> 0 baris, bukan crash.
+    return {
+      asal_provinsi: value ? { equals: value } : { in: [] },
+    } as unknown as T;
+  }
+
+  if (role === 'kabkota') {
+    const value = user.kabkota?.trim();
+    return {
+      kab_kota: value ? { equals: value } : { in: [] },
+    } as unknown as T;
+  }
+
+  // Administrator & Kemendagri -> semua baris (1=1 di legacy CASE).
+  if (role === 'administrator' || role === 'kemendagri') {
+    return {} as T;
+  }
+
+  // Role lain (siswa, gubernur, kemenlu) -> TIDAK tercakup CASE legacy
+  // -> NULL -> 0 baris (fail-closed).
+  return { id: { in: [] } } as unknown as T;
+}
+
+/**
  * Gabungkan predicate row-scope dengan filter lain (search/filter per-field).
  * Sifatnya AND — filter pengguna dan scoping tidak boleh saling menimpa.
  */

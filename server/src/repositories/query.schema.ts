@@ -187,6 +187,29 @@ export const dokumenUploadQuerySchema = z.object({
 });
 
 /**
+ * Skema query list Alumni.
+ *
+ * `tahun_wisuda` berupa INTEGER di database — nilainya divalidasi ketat
+ * supaya string non-angka tidak diteruskan ke Prisma (HTTP 500).
+ */
+export const alumniQuerySchema = z.object({
+  search: searchSchema,
+  page: pageSchema,
+  limit: limitSchema,
+  orderby: orderBySchema,
+  ordertype: orderTypeSchema,
+  status_pekerjaan: filterTextSchema,
+  asal_provinsi: filterTextSchema,
+  nama_program_beasiswa: filterTextSchema,
+  tahun_wisuda: z.coerce
+    .number({ error: 'Tahun wisuda harus berupa angka' })
+    .int('Tahun wisuda harus bilangan bulat')
+    .min(1900, 'Tahun wisuda minimal 1900')
+    .max(3000, 'Tahun wisuda terlalu besar')
+    .optional(),
+});
+
+/**
  * Skema query list log aplikasi / jejak audit.
  *
  * `action` dibatasi 32 karakter (nilai `INSERT`/`UPDATE`/`DELETE`),
