@@ -283,10 +283,12 @@ bagian 6.0 dan tidak perlu 다시 ditanyakan.
    (usul bawaan) atau ada yang boleh ditulis? Kandidat pembuatan satu: boleh dibuat atau
    ditahan?
 5. **Bentuk berkas keputusan.** Usul bawaan: `server/data/keputusan-impor.json` dengan
-   isi `{"sumberSha256":"...","disetujui":[{"baris":219,"alasan":"..."}]}`.
+   isi `{"sumberSha256":"...","disetujuiOleh":"...","disetujuiPada":"YYYY-MM-DD","disetujui":[{"baris":219,"alasan":"..."}]}`.
    Perlu disetujui agar jalur tulis dapat membedakan "ditahan" dari "boleh ditulis".
    Identitas mentah (nama/NIK) tidak masuk berkas ini, hanya nomor baris dan alasan.
    Berkas ini **tidak** masuk Git: `.gitignore` diberi entri untuk `server/data/`.
+   `disetujuiOleh` dan `disetujuiPada` membuat keputusan bisa ditelusuri ke pihak yang
+   menanggung jawabannya, tanpa mencatat identitas peserta.
 
 Tidak ada tenggal yang mengunci keputusan di atas; bagian yang tidak bergantung
 keputusan (perencana murni, pelapor, jalur audit, unit test) bisa dikerjakan lebih dulu.
