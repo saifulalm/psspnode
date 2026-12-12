@@ -231,7 +231,7 @@ ditanyakan ke pemilik. Putusan ini mengunci perilaku implementasi.
 | Perencana impor | `server/scripts/lib/impor-pssp.mjs` (baru) | Fungsi murni: baris CSV + state DB yang sudah dibaca -> rencana `{ aksi, alasan, target }` per baris. Tanpa database, bisa diuji |
 | Audit impor | `server/scripts/lib/audit-impor.mjs` (baru) | Tulis `app_logs` + `audit_log` dalam transaksi yang sama dengan mutasi; serialisasi aman untuk JSON |
 | Pelapor | `server/scripts/laporan-rekonsiliasi.mjs` (baru) | Jalankan perencana, tulis JSON + ringkasan Markdown, bandingkan SHA-256 sumber dengan berkas keputusan |
-| Pelindung eksekusi | `server/scripts/import-pssp.mjs` (modifikasi) | Jalur tulis baru: baca semua -> rencana -> filter keputusan pemilik -> satu transaksi tulis. `--dry-run` jadi default; `--allow-held` menerima daftar nomor baris yang disetujui |
+| Pelindung eksekusi | `server/scripts/import-pssp.mjs` (modifikasi) | Jalur tulis baru: baca semua -> rencana -> baca berkas keputusan -> satu transaksi tulis. `--dry-run` jadi default; `--jalankan` mensyaratkan nama database yang diizinkan dan berkas keputusan yang SHA-256 sumbernya cocok |
 | Berkas keputusan | `server/data/keputusan-impor.json` (baru, di luar repo lewat `.gitignore`) | Berisi SHA-256 sumber, daftar nomor baris yang diizinkan, alasan, dan penanda persetujuan |
 | Uji | `server/tests/unit/impor-pssp.test.ts` (baru) | Menguji aturan identitas dan target dengan fixture CSV kecil |
 
@@ -272,8 +272,10 @@ bagian 6.0 dan tidak perlu 다시 ditanyakan.
 
 1. **12 baris bertentangan.** Untuk masing-masing: nama yang benar, NIK yang benar, atau
    "baris ini bukan peserta".
-2. **1.327 baris yang hanya cocok via nama.** Boleh diproses, atau perlu bukti kedua
-   (misalnya NIK dari sumber lain)?
+2. **1.327 baris yang hanya cocok via nama.** Boleh diproses dengan aturan "hanya isi
+   kolom kosong" (putusan 6.0 butir 17), atau perlu bukti kedua (misalnya NIK dari
+   sumber lain) sebelum diproses sama sekali? Perbedaan ini menentukan apakah aturan
+   17 berlaku bagi 73% baris sumber.
 3. **13 baris fallback jenjang** (kombinasi siswa + jenjang + kampus tidak ketemu, lalu
    jatuh ke "satu beasiswa dengan jenjang sama"). Digabung ke satu baris, ditahan, atau
    dipetakan ke beasiswa tertentu?
@@ -281,12 +283,16 @@ bagian 6.0 dan tidak perlu 다시 ditanyakan.
    (usul bawaan) atau ada yang boleh ditulis? Kandidat pembuatan satu: boleh dibuat atau
    ditahan?
 5. **Bentuk berkas keputusan.** Usul bawaan: `server/data/keputusan-impor.json` dengan
-   isi `{" sumberSha256": "...", "disetujui": [{ "baris": 219, "alasan": "..." }] }`.
+   isi `{"sumberSha256":"...","disetujui":[{"baris":219,"alasan":"..."}]}`.
    Perlu disetujui agar jalur tulis dapat membedakan "ditahan" dari "boleh ditulis".
    Identitas mentah (nama/NIK) tidak masuk berkas ini, hanya nomor baris dan alasan.
+   Berkas ini **tidak** masuk Git: `.gitignore` diberi entri untuk `server/data/`.
 
 Tidak ada tenggal yang mengunci keputusan di atas; bagian yang tidak bergantung
 keputusan (perencana murni, pelapor, jalur audit, unit test) bisa dikerjakan lebih dulu.
+
+Catatan: keputusan pemilik terikat pada SHA-256 sumber. Bila workbook berubah,
+keputusan lama tidak berlaku pada data baru dan laporan harus diulang.
 
 ## 11. Yang sudah dikerjakan dan tidak akan diulang
 
