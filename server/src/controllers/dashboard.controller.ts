@@ -69,6 +69,12 @@ export async function dashboardAnalyticsDetailHandler(req: Request, res: Respons
     jenjang_pendidikan?: string;
     negara?: string;
     limit?: string;
+    offset?: string;
+    q?: string;
+    f_jenjang?: string;
+    f_status_siswa?: string;
+    f_status_beasiswa?: string;
+    f_tahun?: string;
   };
 
   const detail = await getDashboardDetail(
@@ -81,6 +87,12 @@ export async function dashboardAnalyticsDetailHandler(req: Request, res: Respons
       jenjang: query.jenjang_pendidikan,
       negara: query.negara,
       limit: query.limit ? Number(query.limit) : undefined,
+      offset: query.offset ? Number(query.offset) : undefined,
+      q: query.q,
+      fJenjang: query.f_jenjang,
+      fStatusSiswa: query.f_status_siswa,
+      fStatusBeasiswa: query.f_status_beasiswa,
+      fTahun: query.f_tahun,
     },
     currentUser(req),
   );

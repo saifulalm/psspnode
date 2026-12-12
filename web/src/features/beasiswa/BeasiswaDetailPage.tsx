@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, Grid, Tab, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Grid, LinearProgress, Tab, Tabs, Typography } from '@mui/material';
 import { ModernPage } from '../../components/modern/ModernPage';
 import { ModernPageHeader } from '../../components/modern/ModernPageHeader';
 import { ModernCard } from '../../components/modern/ModernCard';
@@ -23,6 +23,13 @@ import {
   rentangTahun,
   tahunAkademik,
 } from './riwayatJenjang';
+import {
+  gabungIdentitas,
+  hitungKelengkapan,
+  ringkasAkademik,
+  type NilaiBersumber,
+} from './profilLengkap';
+import { tautanBerkas } from '../../lib/tautanBerkas';
 import type { BeasiswaBaris } from './BeasiswaDetailDrawer';
 import { gelarRingkas, kodeJenjang } from '../../lib/jenjang';
 import { RUTE } from '../../lib/rute';
@@ -83,6 +90,26 @@ interface PembayaranSiswa {
   berkas?: { invoice: boolean; transcript: boolean; bukti: boolean } | null;
 }
 
+/** Bentuk baris unggahan dari `GET /api/siswa/:id/unggahan`. */
+interface UnggahanSiswa {
+  id: number;
+  tipe: string;
+  jenjang: string | null;
+  tahun_akademik: number | null;
+  semester: string | null;
+  nama_berkas: string;
+  nama_asli: string | null;
+  tipe_berkas: string | null;
+  ukuran_berkas: number | null;
+  tanggal_terbit: string | null;
+  tanggal_kadaluarsa: string | null;
+  status: string | null;
+  catatan: string | null;
+  ip: number | null;
+  ipk: number | null;
+  diunggah_pada: string | null;
+}
+
 /** Props BeasiswaDetailPage. */
 export interface BeasiswaDetailPageProps {
   /** Id peserta yang profilnya dibuka. */
@@ -103,6 +130,16 @@ function sebagaiArray<T>(data: unknown): T[] {
   }
 
   return [];
+}
+
+/**
+ * Keterangan asal nilai untuk baris info: "dari data beasiswa", "dari berkas
+ * transkrip", atau null bila nilai kosong (tidak ada yang perlu dijelaskan).
+ *
+ * @param nilai Nilai bersumber hasil gabungan tabel.
+ */
+function asal(nilai: NilaiBersumber): string | null {
+  return nilai.sumber ? `dari ${nilai.sumber}` : null;
 }
 
 /**
@@ -288,11 +325,27 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
   const utama = baris[baris.length - 1] ?? baris[0];
   const siswa = utama?.siswa;
 
+  // Berkas yang benar-benar diunggah (dokumen_upload) — dipakai untuk
+  // ringkasan akademik (IPK/periode dari transkrip) dan tab Arsip & Dokumen.
+  const unggahanQuery = useQuery({
+    queryKey: ['siswa-unggahan', siswaId],
+    queryFn: async () => {
+      const response = await apiGet<unknown>(`/api/siswa/${siswaId}/unggahan`);
+      return sebagaiArray<UnggahanSiswa>(response.data);
+    },
+    enabled: siswaId > 0,
+  });
+
+  const unggahan = unggahanQuery.data ?? [];
+  const identitas = gabungIdentitas(siswa ?? null, utama ?? null);
+  const kelengkapan = hitungKelengkapan(identitas);
+  const akademik = ringkasAkademik(utama ?? null, unggahan);
+
   const nama = utama?.nama_siswa ?? siswa?.nama ?? null;
   const foto = siswa?.profilephoto ?? null;
 
-  const galat = beasiswaQuery.error ?? dokumenQuery.error ?? pembayaranQuery.error;
-  const memuat = beasiswaQuery.isLoading || dokumenQuery.isLoading || pembayaranQuery.isLoading;
+  const galat = beasiswaQuery.error ?? unggahanQuery.error ?? dokumenQuery.error ?? pembayaranQuery.error;
+  const memuat = beasiswaQuery.isLoading || unggahanQuery.isLoading || dokumenQuery.isLoading || pembayaranQuery.isLoading;
 
   return (
     <ModernPage>
@@ -360,13 +413,55 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
             </Box>
 
             <Box sx={{ mt: '16px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <ModernInfoRow label="NIK" value={siswa?.nik ?? utama?.nik ?? null} />
-              <ModernInfoRow label="Jenis Kelamin" value={siswa?.jkelamin ?? null} />
-              <ModernInfoRow label="Provinsi" value={siswa?.provinsi ?? utama?.provinsi ?? null} />
-              <ModernInfoRow label="Kab/Kota" value={siswa?.kabkota ?? null} />
-              <ModernInfoRow label="Email" value={siswa?.email ?? null} />
-              <ModernInfoRow label="No. Telp" value={siswa?.notelp ?? null} />
-              <ModernInfoRow label="Alamat" value={siswa?.alamat ?? null} />
+              <ModernInfoRow label="NIK" value={identitas.nik.nilai} hint={asal(identitas.nik)} />
+              <ModernInfoRow label="Jenis Kelamin" value={identitas.jenisKelamin.nilai} hint={asal(identitas.jenisKelamin)} />
+              <ModernInfoRow label="Provinsi" value={identitas.provinsi.nilai} hint={asal(identitas.provinsi)} />
+              <ModernInfoRow label="Kab/Kota" value={identitas.kabKota.nilai} hint={asal(identitas.kabKota)} />
+              <ModernInfoRow label="Email" value={identitas.email.nilai} hint={asal(identitas.email)} />
+              <ModernInfoRow label="No. Telp" value={identitas.telepon.nilai} hint={asal(identitas.telepon)} />
+              <ModernInfoRow label="Alamat" value={identitas.alamat.nilai} hint={asal(identitas.alamat)} />
+            </Box>
+
+            {/* Panel kelengkapan: berapa field identitas terisi dan ke mana
+                masing-masing field kosong harus diisi. Tanpa ini user hanya
+                melihat deretan "—" tanpa tahu cara memperbaikinya. */}
+            <Box
+              data-testid="kelengkapan-profil"
+              sx={{ mt: '14px', pt: '10px', borderTop: `1px dashed ${MODERN.border}` }}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: '6px' }}>
+                <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text }}>
+                  Kelengkapan Profil
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    color: kelengkapan.persen >= 70 ? MODERN.success : kelengkapan.persen > 0 ? MODERN.warning : MODERN.danger,
+                  }}
+                >
+                  {kelengkapan.terisi}/{kelengkapan.total} terisi
+                </Typography>
+              </Box>
+              <LinearProgress
+                variant="determinate"
+                value={kelengkapan.persen}
+                aria-label={`Kelengkapan profil ${kelengkapan.persen} persen`}
+                sx={{ height: 6, borderRadius: 3, mb: '8px' }}
+              />
+              {kelengkapan.kosong.length === 0 ? (
+                <Typography sx={{ fontSize: '0.6875rem', color: MODERN.success, lineHeight: 1.5 }}>
+                  Semua field identitas terisi.
+                </Typography>
+              ) : (
+                <Box component="ul" sx={{ m: 0, pl: '16px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  {kelengkapan.kosong.map((field) => (
+                    <Typography component="li" key={field.kunci} sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, lineHeight: 1.5 }}>
+                      <strong>{field.label}</strong> — {field.tempatPengisian}
+                    </Typography>
+                  ))}
+                </Box>
+              )}
             </Box>
           </ModernCard>
         </Grid>
@@ -420,6 +515,38 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
 
             {tab === 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* Ringkasan akademik lintas sumber: IPK dari data beasiswa,
+                    atau dari berkas transkrip terbaru bila kolom beasiswa
+                    kosong. Muncul hanya bila ada nilai yang bisa ditampilkan. */}
+                {akademik.ipk.nilai !== null ||
+                akademik.periode.nilai !== null ||
+                akademik.sksDitempuh.nilai !== null ||
+                akademik.statusAkademik.nilai !== null ? (
+                  <Box
+                    data-testid="ringkasan-akademik"
+                    sx={{
+                      border: `1px solid ${MODERN.border}`,
+                      borderRadius: `${MODERN.radius.card}px`,
+                      p: '14px',
+                    }}
+                  >
+                    <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text, mb: '6px' }}>
+                      Ringkasan Akademik
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <ModernInfoRow label="IPK Terakhir" value={akademik.ipk.nilai} hint={asal(akademik.ipk)} />
+                      <ModernInfoRow label="Periode IPK" value={akademik.periode.nilai} hint={asal(akademik.periode)} />
+                      <ModernInfoRow label="SKS Ditempuh" value={akademik.sksDitempuh.nilai} hint={asal(akademik.sksDitempuh)} />
+                      <ModernInfoRow label="SKS Lulus" value={akademik.sksLulus.nilai} hint={asal(akademik.sksLulus)} />
+                      <ModernInfoRow label="Status Akademik" value={akademik.statusAkademik.nilai} hint={asal(akademik.statusAkademik)} />
+                    </Box>
+                    {akademik.ipk.sumber === 'berkas transkrip' ? (
+                      <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '6px', lineHeight: 1.5 }}>
+                        Kolom IPK pada data beasiswa kosong — nilai di atas dibaca otomatis dari berkas transkrip terbaru yang diunggah.
+                      </Typography>
+                    ) : null}
+                  </Box>
+                ) : null}
                 {baris.length === 0 ? (
                   <Typography variant="body2" sx={{ color: MODERN.textMuted }}>
                     Belum ada data beasiswa
@@ -574,7 +701,78 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
 
             {tab === 1 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {(dokumenQuery.data ?? []).length === 0 ? (
+                {/* Berkas yang benar-benar diunggah lewat aplikasi
+                    (dokumen_upload): KTP, transkrip per jenjang/tahun, invoice,
+                    lengkap dengan status dan IP/IPK transkrip. */}
+                {unggahan.length > 0 ? (
+                  <Box>
+                    <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text, mb: '8px' }}>
+                      Berkas Terunggah ({unggahan.length})
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {unggahan.map((unggah) => (
+                        <Box
+                          key={unggah.id}
+                          data-testid="kartu-unggahan"
+                          sx={{
+                            border: `1px solid ${MODERN.border}`,
+                            borderRadius: `${MODERN.radius.card}px`,
+                            p: '12px 14px',
+                          }}
+                        >
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                            <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text }}>
+                              {unggah.tipe}
+                              {unggah.jenjang ? ` · ${unggah.jenjang}` : ''}
+                              {unggah.tahun_akademik !== null ? ` · ${unggah.tahun_akademik}/${unggah.tahun_akademik + 1}` : ''}
+                              {unggah.semester ? ` · ${unggah.semester}` : ''}
+                            </Typography>
+                            {unggah.status ? (
+                              <ModernStatusChip value={unggah.status} />
+                            ) : null}
+                          </Box>
+                          <Typography sx={{ fontSize: '0.75rem', color: MODERN.textMuted, mt: '4px', wordBreak: 'break-all' }}>
+                            {unggah.nama_asli ?? unggah.nama_berkas}
+                            {unggah.ukuran_berkas !== null
+                              ? ` · ${(unggah.ukuran_berkas / 1024).toFixed(0)} KB`
+                              : ''}
+                          </Typography>
+                          {tautanBerkas(unggah.nama_berkas) ? (
+                            <Button
+                              component="a"
+                              href={tautanBerkas(unggah.nama_berkas) ?? '#'}
+                              target="_blank"
+                              rel="noreferrer"
+                              size="small"
+                              variant="outlined"
+                              sx={{ mt: '6px', textTransform: 'none', fontSize: '0.75rem', alignSelf: 'flex-start' }}
+                            >
+                              Buka berkas
+                            </Button>
+                          ) : null}
+                          <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '2px' }}>
+                            {[
+                              unggah.diunggah_pada ? `Diunggah ${formatTanggal(unggah.diunggah_pada)}` : null,
+                              unggah.tanggal_terbit ? `Terbit ${formatTanggal(unggah.tanggal_terbit)}` : null,
+                              unggah.tanggal_kadaluarsa ? `Kadaluarsa ${formatTanggal(unggah.tanggal_kadaluarsa)}` : null,
+                              unggah.ip !== null ? `IP ${unggah.ip.toLocaleString('id-ID')}` : null,
+                              unggah.ipk !== null ? `IPK ${unggah.ipk.toLocaleString('id-ID')}` : null,
+                            ]
+                              .filter((bagian) => bagian !== null)
+                              .join(' · ') || 'Tanpa rincian tanggal'}
+                          </Typography>
+                          {unggah.catatan ? (
+                            <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '4px', fontStyle: 'italic' }}>
+                              {unggah.catatan}
+                            </Typography>
+                          ) : null}
+                        </Box>
+                      ))}
+                    </Box>
+                  </Box>
+                ) : null}
+
+                {(dokumenQuery.data ?? []).length === 0 && unggahan.length === 0 ? (
                   <Typography variant="body2" sx={{ color: MODERN.textMuted }}>
                     Belum ada dokumen
                   </Typography>

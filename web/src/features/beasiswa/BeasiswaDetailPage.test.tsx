@@ -22,15 +22,17 @@ interface MockBaris {
   jenjang_pendidikan: string;
   status_siswa: string;
   status_beasiswa: string;
-  ipk: number;
+  ipk: number | null;
   tahun_dimulai_beasiswa: number;
   tahun_akhir_beasiswa: number;
   universitas: string;
   jurusan: string;
+  /** Kolom snapshot asal daerah — sumber cadangan Kab/Kota. */
+  asal_daerah?: string | null;
   siswa: {
     nama: string;
     provinsi: string;
-    kabkota: string;
+    kabkota: string | null;
     nik: string;
     email: string;
     notelp: string;
@@ -65,18 +67,26 @@ const BARIS: MockBaris = {
   },
 };
 
-/** Pasang mock fetch untuk ketiga endpoint. */
+/** Pasang mock fetch untuk endpoint halaman profil. */
 function pasangFetch(
   opsi: {
     foto?: string | null;
     dokumen?: unknown[];
     pembayaran?: unknown[];
+    unggahan?: unknown[];
     rincian?: Record<number, unknown>;
+    baris?: Partial<Omit<MockBaris, 'siswa'>>;
+    siswa?: Partial<MockBaris['siswa']>;
   } = {},
 ) {
   const baris: MockBaris = {
     ...BARIS,
-    siswa: { ...BARIS.siswa, profilephoto: opsi.foto ?? null },
+    ...opsi.baris,
+    siswa: {
+      ...BARIS.siswa,
+      profilephoto: opsi.foto ?? null,
+      ...opsi.siswa,
+    },
   };
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -88,6 +98,13 @@ function pasangFetch(
           JSON.stringify({ data: opsi.rincian?.[Number(cocokRincian[1])] ?? { tersedia: false } }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );
+      }
+
+      if (url.includes('/unggahan')) {
+        return new Response(JSON.stringify({ data: opsi.unggahan ?? [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }
 
       if (url.includes('/dokumen')) {
@@ -552,5 +569,112 @@ describe('BeasiswaDetailPage (R15)', () => {
     expect(kepala.textContent).toContain('S1');
     expect(kepala.textContent).toContain('1 dokumen');
     expect(screen.getByText('KTP-001')).toBeInTheDocument();
+  });
+});
+
+describe('BeasiswaDetailPage — data lintas tabel', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('mengisi Kab/Kota dari asal_daerah beasiswa dan menandai sumbernya', async () => {
+    pasangFetch({
+      siswa: { kabkota: null },
+      baris: { asal_daerah: 'Kabupaten Mamberamo Raya' },
+    });
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByText('Kabupaten Mamberamo Raya')).toBeInTheDocument();
+    });
+
+    // Nilai tetap diberi keterangan asalnya, bukan tampil seolah dari siswa.
+    expect(screen.getAllByText('dari data beasiswa', { exact: false }).length).toBeGreaterThan(0);
+  });
+
+  it('menampilkan panel kelengkapan profil beserta arahan pengisian field kosong', async () => {
+    pasangFetch({
+      siswa: { nik: '', jkelamin: '', email: '', notelp: '', alamat: '' },
+      baris: { nik: '', asal_daerah: null },
+    });
+    renderHalaman();
+
+    const panel = await screen.findByTestId('kelengkapan-profil');
+    // Hanya provinsi & kab/kota (dari siswa) yang terisi → 2/7.
+    await waitFor(() => {
+      expect(panel.textContent).toContain('2/7 terisi');
+    });
+    expect(panel.textContent).toContain('No. Telp');
+    expect(panel.textContent).toContain('Form peserta');
+    expect(panel.textContent).toContain('Jenis Kelamin');
+  });
+
+  it('membaca IPK dari berkas transkrip saat kolom IPK beasiswa kosong', async () => {
+    pasangFetch({
+      baris: { ipk: null },
+      unggahan: [
+        {
+          id: 7,
+          tipe: 'Transkrip Nilai',
+          jenjang: 'S1',
+          tahun_akademik: 2024,
+          semester: 'Genap',
+          nama_berkas: 'transkrip-2024.pdf',
+          nama_asli: 'Transkrip 2024.pdf',
+          tipe_berkas: 'application/pdf',
+          ukuran_berkas: 204800,
+          tanggal_terbit: null,
+          tanggal_kadaluarsa: null,
+          status: 'Terverifikasi',
+          catatan: null,
+          ip: 3.5,
+          ipk: 3.4,
+          diunggah_pada: '2025-01-10T08:00:00.000Z',
+        },
+      ],
+    });
+    renderHalaman();
+
+    const panel = await screen.findByTestId('ringkasan-akademik');
+    expect(panel.textContent).toContain('3,40');
+    expect(panel.textContent).toContain('dari berkas transkrip');
+    expect(panel.textContent).toContain('2024/2025 · Genap');
+  });
+
+  it('tab Arsip & Dokumen menampilkan berkas terunggah beserta rinciannya', async () => {
+    pasangFetch({
+      unggahan: [
+        {
+          id: 9,
+          tipe: 'Transkrip Nilai',
+          jenjang: 'S2',
+          tahun_akademik: 2024,
+          semester: 'Ganjil',
+          nama_berkas: 'transkrip-s2.pdf',
+          nama_asli: 'Transkrip S2.pdf',
+          tipe_berkas: 'application/pdf',
+          ukuran_berkas: 512000,
+          tanggal_terbit: null,
+          tanggal_kadaluarsa: null,
+          status: null,
+          catatan: null,
+          ip: null,
+          ipk: 3.8,
+          diunggah_pada: '2025-02-01T08:00:00.000Z',
+        },
+      ],
+    });
+    renderHalaman();
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Arsip & Dokumen' }));
+
+    const kartu = await screen.findByTestId('kartu-unggahan');
+    expect(kartu.textContent).toContain('Transkrip Nilai');
+    expect(kartu.textContent).toContain('S2');
+    expect(kartu.textContent).toContain('2024/2025');
+    expect(kartu.textContent).toContain('Transkrip S2.pdf');
+    expect(kartu.textContent).toContain('IPK 3,8');
+    // Tidak lagi menampilkan "Belum ada dokumen" saat berkas ada.
+    expect(screen.queryByText('Belum ada dokumen')).not.toBeInTheDocument();
   });
 });

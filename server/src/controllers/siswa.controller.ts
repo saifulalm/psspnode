@@ -6,7 +6,7 @@ import {
   type SiswaListParams,
 } from '../services/siswa.service';
 import { listBeasiswaBySiswa } from '../services/beasiswa.service';
-import { listDokumenSiswa } from '../services/dokumen.service';
+import { listDokumenSiswa, listUnggahanSiswa } from '../services/dokumen.service';
 import {
   bulkDeleteSiswa,
   createSiswa,
@@ -169,6 +169,24 @@ export async function listSiswaBeasiswaHandler(req: Request, res: Response): Pro
 export async function listSiswaDokumenHandler(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const result = await listDokumenSiswa(id, currentUser(req));
+
+  if (!result) {
+    throw notFound(`Siswa dengan id ${id} tidak ditemukan`);
+  }
+
+  res.json({ data: serialize(result) });
+}
+
+/**
+ * GET /api/siswa/:id/unggahan
+ *
+ * Berkas yang benar-benar diunggah (`dokumen_upload`) beserta jenjang, tahun
+ * akademik, dan IP/IPK transkrip. Melengkapi `GET /api/siswa/:id/dokumen`
+ * yang hanya memuat tautan administratif lama.
+ */
+export async function listSiswaUnggahanHandler(req: Request, res: Response): Promise<void> {
+  const id = Number(req.params.id);
+  const result = await listUnggahanSiswa(id, currentUser(req));
 
   if (!result) {
     throw notFound(`Siswa dengan id ${id} tidak ditemukan`);

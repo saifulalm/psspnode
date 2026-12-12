@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ACCOUNT_NAV, NAV_ITEMS, NAV_TOP_RIGHT, type NavItem } from '@pssp/shared';
 import { App } from './App';
+import { RUTE, ruteBeasiswaDetail } from './lib/rute';
 
 /**
  * Kontrak routing aplikasi.
@@ -194,5 +196,58 @@ describe('App routing', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: /Lengkapi profil/i }),
     ).toBeInTheDocument();
+  });
+
+  /**
+   * Setiap path yang dipakai menu (sidebar, menu akun, navbar kanan) harus
+   * mendarat di halamannya sendiri, bukan dipantulkan ke beranda. Catch-all
+   * `path="*"` mengganti URL, jadi URL sesudah render adalah bukti bahwa
+   * rutenya benar-benar terdaftar. Daftar ini dibaca dari definisi menu yang
+   * sama dengan yang dirender `AppShell`, jadi menambah menu tanpa rute
+   * langsung menggagalkan tes.
+   */
+  function pathMenu(items: NavItem[]): string[] {
+    return items.flatMap((item) => [
+      `/${item.path}`,
+      ...(item.children ?? []).map((anak) => `/${anak.path}`),
+    ]);
+  }
+
+  const DAFTAR_RUTE: string[] = [
+    ...new Set([
+      ...pathMenu([...NAV_ITEMS, ...ACCOUNT_NAV, ...NAV_TOP_RIGHT]),
+      // Rute yang bukan item menu: detail peserta dan alur portal siswa.
+      RUTE.siswa,
+      RUTE.portal,
+      RUTE.portalProfil,
+      ruteBeasiswaDetail(151),
+    ]),
+  ];
+
+  it.each(DAFTAR_RUTE)('rute %s memuat halamannya sendiri', (path) => {
+    authState.user = { id: 1, name: 'Admin PSSP' };
+    authState.loading = false;
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    let lokasiAkhir = '';
+    function PengintaiLokasi() {
+      lokasiAkhir = useLocation().pathname;
+      return null;
+    }
+
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+          <PengintaiLokasi />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(lokasiAkhir).toBe(path);
+    expect(screen.getAllByRole('heading').length).toBeGreaterThan(0);
+    expect(container.textContent?.trim().length ?? 0).toBeGreaterThan(40);
   });
 });

@@ -17,7 +17,8 @@
  */
 import { readFile } from 'node:fs/promises';
 import { PrismaClient } from '@prisma/client';
-import { kunciNama, parseAngka, parseCsv, parseTanggal } from './lib/csv.mjs';
+import { parseAngka, parseCsv, parseTanggal } from './lib/csv.mjs';
+import { PETA_PSSP, petaIndeks } from './lib/peta-kolom.mjs';
 
 const prisma = new PrismaClient();
 
@@ -37,20 +38,6 @@ if (!opt.file) {
   console.error('pemakaian: node scripts/import-pssp.mjs --file <dataset_PSSP.csv> [--dry-run]');
   process.exit(2);
 }
-
-const HEADER_WAJIB = ['Nama Siswa', 'NIK', 'Jenjang Pendidikan', 'Universitas', 'Jurusan'];
-const KOLOM = {
-  nama: 2, nik: 3, tanggalLahir: 4, jenisKelamin: 5, provinsi: 6, asalDaerah: 7,
-  jenjang: 8, degreeEn: 9, universitas: 10, negaraBagian: 11, statusSiswa: 12, negara: 13,
-  email: 14, emailAkademik: 15, jurusan: 16, jurusanIndo: 17, catatanStatus: 18,
-  tanggalTranskrip: 19, periodeTranskrip: 20, ipSemester: 21, ipk: 22,
-  tahunMulai: 23, tahunAkhir: 24, estimasiKelulusan: 25, tanggalLulus: 26,
-  tepatWaktu: 27, invoice: 28, invoiceTerbaru: 29, programBeasiswa: 30,
-  hasilEvaluasi: 31, rekomendasi: 32, website: 33, mataUang: 34,
-  biayaHidup: 35, biayaPendidikan: 36, norekSiswa: 37, alamatUniversitas: 38,
-  norekUniversitas: 39, statusBeasiswa: 40, sksDitempuh: 41, sksLulus: 42,
-  statusAkademik: 43, finalTranscript: 44, ijazah: 45, panduanKurikulum: 46,
-};
 
 const DEGREE_EN = {
   S1: "Bachelor's Degree",
@@ -124,9 +111,9 @@ async function main() {
   const csv = await readFile(opt.file, 'utf8');
   const semua = parseCsv(csv);
   const header = semua.shift() ?? [];
-  for (const nama of HEADER_WAJIB) {
-    if (!header.includes(nama)) throw new Error(`kolom "${nama}" tidak ada di header CSV`);
-  }
+  const { indeks: KOLOM, hilang, dariPosisi } = petaIndeks(header, PETA_PSSP);
+  if (hilang.length) console.warn(`kolom tidak ditemukan di header: ${hilang.join(', ')}`);
+  if (dariPosisi.length) console.warn(`kolom dipetakan lewat posisi: ${dariPosisi.join(', ')}`);
   const data = semua.filter((r) => r.some((v) => String(v).trim() !== ''));
 
   const universitasCache = new Map();

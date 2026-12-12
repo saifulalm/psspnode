@@ -18,6 +18,8 @@ export interface ModernInfoRowProps {
   value: string | number | null | undefined;
   /** Lebar kolom label (px). */
   labelWidth?: number;
+  /** Catatan asal nilai opsional (mis. "dari data beasiswa"). */
+  hint?: string | null;
 }
 
 /**
@@ -37,7 +39,7 @@ function tampil(nilai: string | number | null | undefined): string {
  *
  * @param props Props baris.
  */
-export function ModernInfoRow({ label, value, labelWidth = 132 }: ModernInfoRowProps) {
+export function ModernInfoRow({ label, value, labelWidth = 132, hint }: ModernInfoRowProps) {
   return (
     <Box
       sx={{
@@ -55,12 +57,19 @@ export function ModernInfoRow({ label, value, labelWidth = 132 }: ModernInfoRowP
       <Typography component="dt" sx={{ fontSize: '0.8125rem', color: MODERN.textMuted, lineHeight: 1.5 }}>
         {label}
       </Typography>
-      <Typography
-        component="dd"
-        sx={{ m: 0, fontSize: '0.8125rem', color: MODERN.text, wordBreak: 'break-word', lineHeight: 1.5 }}
-      >
-        {tampil(value)}
-      </Typography>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography
+          component="dd"
+          sx={{ m: 0, fontSize: '0.8125rem', color: MODERN.text, wordBreak: 'break-word', lineHeight: 1.5 }}
+        >
+          {tampil(value)}
+        </Typography>
+        {hint ? (
+          <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, lineHeight: 1.4 }}>
+            {hint}
+          </Typography>
+        ) : null}
+      </Box>
     </Box>
   );
 }

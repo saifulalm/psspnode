@@ -293,4 +293,94 @@ describe('Dashboard analytics API', () => {
     // 3 * 20jt + 2 * 30jt = 120jt
     expect(response.body.data.totalRealisasi).toBe(120000000);
   });
+
+  describe('drill-down detail (panel provinsi)', () => {
+    it('mengembalikan baris + facet irisan yang sama dengan angka grafik', async () => {
+      const { agent } = await loginAgent(app, adminEmail, PASS);
+
+      const response = await agent.get(
+        '/api/dashboard/analytics/detail?dimensi=provinsi&nilai=Papua',
+      );
+
+      expect(response.status).toBe(200);
+      const data = response.body.data;
+      expect(data.total).toBe(3);
+      expect(data.tersaring).toBe(3);
+      expect(data.baris).toHaveLength(3);
+      expect(data.dibatasi).toBe(false);
+      expect(data.facet.jenjang).toEqual([{ nilai: 'S1', total: 3 }]);
+      expect(data.facet.statusBeasiswa).toEqual([{ nilai: 'Aktif', total: 3 }]);
+      const statusSiswa = Object.fromEntries(
+        data.facet.statusSiswa.map((f: { nilai: string; total: number }) => [f.nilai, f.total]),
+      );
+      expect(statusSiswa).toEqual({ Aktif: 2, Wisuda: 1 });
+    });
+
+    it('mencari nama tanpa mengubah facet irisan', async () => {
+      const { agent } = await loginAgent(app, adminEmail, PASS);
+
+      const response = await agent.get(
+        '/api/dashboard/analytics/detail?dimensi=provinsi&nilai=Papua&q=Papua%203',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.total).toBe(3);
+      expect(response.body.data.tersaring).toBe(1);
+      expect(response.body.data.baris).toHaveLength(1);
+      expect(response.body.data.baris[0].nama).toBe('Siswa Papua 3');
+      // Facet tetap dihitung dari irisan penuh (bukan hasil pencarian).
+      expect(response.body.data.facet.jenjang[0].total).toBe(3);
+    });
+
+    it('pencarian tanpa hasil membalas daftar kosong, bukan error', async () => {
+      const { agent } = await loginAgent(app, adminEmail, PASS);
+
+      const response = await agent.get(
+        '/api/dashboard/analytics/detail?dimensi=provinsi&nilai=Papua&q=tidakadayangcocok',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.tersaring).toBe(0);
+      expect(response.body.data.baris).toEqual([]);
+      expect(response.body.data.dibatasi).toBe(false);
+    });
+
+    it('offset + limit memotong halaman dan menandai sisa baris', async () => {
+      const { agent } = await loginAgent(app, adminEmail, PASS);
+
+      const response = await agent.get(
+        '/api/dashboard/analytics/detail?dimensi=provinsi&nilai=Papua&limit=1&offset=1',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.baris).toHaveLength(1);
+      expect(response.body.data.baris[0].nama).toBe('Siswa Papua 2');
+      expect(response.body.data.dibatasi).toBe(true);
+    });
+
+    it('chip facet menyaring baris tanpa mengubah total irisan', async () => {
+      const { agent } = await loginAgent(app, adminEmail, PASS);
+
+      const response = await agent.get(
+        '/api/dashboard/analytics/detail?dimensi=provinsi&nilai=Papua&f_status_siswa=Wisuda',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.total).toBe(3);
+      expect(response.body.data.tersaring).toBe(1);
+      expect(response.body.data.baris[0].statusSiswa).toBe('Wisuda');
+    });
+
+    it('row-scope tetap berlaku pada drill-down role provinsi', async () => {
+      const { agent } = await loginAgent(app, provEmail, PASS);
+
+      const response = await agent.get(
+        '/api/dashboard/analytics/detail?dimensi=provinsi&nilai=Jawa%20Barat',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.total).toBe(0);
+      expect(response.body.data.baris).toEqual([]);
+    });
+  });
 });

@@ -11,17 +11,39 @@ import {
 } from '@mui/material';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
 import { STATUS_SISWA } from '@pssp/shared';
 import { apiGet } from '../../api/client';
 import { useI18n } from '../../i18n/I18nProvider';
 import { RUTE } from '../../lib/rute';
+import { unduhCsv, unduhPdf } from '../../lib/unduh';
 import { formatUang } from '../beasiswa/RincianBiaya';
 import {
   AnalisisDetailPanel,
   type DetailTarget,
   type DimensiDetail,
 } from './AnalisisDetailPanel';
+import {
+  bandingkanIrisan,
+  momentumTren,
+  susunWawasan,
+  type BarisBanding,
+  type IdMetrik,
+  type Wawasan,
+} from './analisisMendalam';
+import { buatPdfLaporan, type BagianLaporan, type IsiLaporan } from './laporanPdf';
+
+const selTabel = {
+  textAlign: 'right' as const,
+  fontSize: 13,
+  color: PETA.text,
+  py: 1.1,
+  pl: 1.5,
+  borderBottom: `1px solid ${PETA.border}`,
+  whiteSpace: 'nowrap' as const,
+};
 import {
   PETA,
   PETA_DISPLAY_FONT,
@@ -61,6 +83,14 @@ interface DashboardAnalytics {
   perJenjang: { jenjang: string; total: number }[];
   perNegara: { negara: string; total: number }[];
   trenBulanan: { bulan: string; total: number }[];
+  /** Analisis kelanjutan studi antar jenjang (S1 → S2, dst.). */
+  kelanjutanJenjang?: {
+    totalMahasiswa: number;
+    totalLanjut: number;
+    persenLanjut: number;
+    transisi: { dari: string; ke: string; total: number }[];
+    perJenjang: { jenjang: string; total: number; lanjut: number }[];
+  };
 }
 
 interface Filter {
@@ -78,6 +108,14 @@ const FILTER_AWAL: Filter = {
   jenjang_pendidikan: '',
   negara: '',
 };
+
+const BUTIR_LAPORAN = [
+  'analisis.laporanButir1',
+  'analisis.laporanButir2',
+  'analisis.laporanButir3',
+  'analisis.laporanButir4',
+  'analisis.laporanButir5',
+] as const;
 
 const angka = new Intl.NumberFormat('id-ID');
 
@@ -151,6 +189,13 @@ export function AnalysisPage() {
 
   const data = analitikQuery.data;
   const dasar = dasarQuery.data;
+  const filterAktif = kunciFilter(filter) !== '';
+  const banding = useMemo(
+    () => (data && dasar ? bandingkanIrisan(data, dasar) : []),
+    [data, dasar],
+  );
+  const wawasan = useMemo(() => (data ? susunWawasan(data) : []), [data]);
+  const momentum = useMemo(() => (data ? momentumTren(data.trenBulanan) : null), [data]);
   const provinsiOpsi = useMemo(
     () => [...new Set([...provinsiPilihan, ...(dasar?.perProvinsi ?? []).map((r) => r.provinsi)])],
     [provinsiPilihan, dasar?.perProvinsi],
@@ -212,6 +257,215 @@ export function AnalysisPage() {
     tautan.click();
     document.body.removeChild(tautan);
     URL.revokeObjectURL(tautan.href);
+  };
+
+  const labelFilter = useMemo(() => {
+    const bagian: string[] = [];
+    if (filter.provinsi) bagian.push(`${t('analisis.filterProvinsi')}: ${filter.provinsi}`);
+    if (filter.status_siswa) bagian.push(`${t('analisis.filterStatusSiswa')}: ${filter.status_siswa}`);
+    if (filter.status_beasiswa)
+      bagian.push(`${t('analisis.filterStatusBeasiswa')}: ${filter.status_beasiswa}`);
+    if (filter.jenjang_pendidikan)
+      bagian.push(`${t('analisis.filterJenjang')}: ${filter.jenjang_pendidikan}`);
+    if (filter.negara) bagian.push(`${t('analisis.filterNegara')}: ${filter.negara}`);
+    return bagian.length > 0 ? bagian.join(' · ') : t('analisis.bandingKolomDasar');
+  }, [filter, t]);
+
+  const formatMetrik = (id: IdMetrik, nilai: number | null): string => {
+    if (nilai === null || !Number.isFinite(nilai)) return '—';
+    if (id === 'ipk') return nilai.toFixed(2);
+    if (id === 'biaya' || id === 'realisasi') {
+      return formatUang(nilai, data?.mataUangBiaya ?? 'USD') ?? angka.format(nilai);
+    }
+    return angka.format(nilai);
+  };
+
+  const isiLaporan = useMemo<IsiLaporan | null>(() => {
+    if (!data) return null;
+
+    const porsi = (bagian: number, total: number) =>
+      total > 0 ? `${(Math.round((bagian / total) * 1000) / 10).toLocaleString('id-ID')}%` : '—';
+
+    const tabelSebaran = <T extends { total: number }>(
+      daftar: T[],
+      ambil: (row: T) => string,
+      judulKolom: string,
+    ): BagianLaporan['tabel'] => {
+      const jumlah = daftar.reduce((n, row) => n + row.total, 0);
+      return {
+        kolom: [
+          { judul: judulKolom, lebar: 3 },
+          { judul: t('analisis.kolomBeasiswa'), lebar: 1.2, rata: 'kanan' },
+          { judul: t('analisis.laporanKolomPorsi'), lebar: 0.8, rata: 'kanan' },
+        ],
+        baris: daftar.map((row) => [ambil(row), angka.format(row.total), porsi(row.total, jumlah)]),
+      };
+    };
+
+    const bagian: BagianLaporan[] = [
+      {
+        judul: t('analisis.laporanBagianProvinsi'),
+        tabel: tabelSebaran(provinsiUrut, (row) => row.provinsi, t('analisis.kolomProvinsi')),
+      },
+      {
+        judul: t('analisis.laporanBagianJenjang'),
+        tabel: tabelSebaran(data.perJenjang, (row) => row.jenjang, t('analisis.filterJenjang')),
+      },
+      {
+        judul: t('analisis.laporanBagianNegara'),
+        tabel: tabelSebaran(data.perNegara, (row) => row.negara, t('analisis.filterNegara')),
+      },
+      {
+        judul: t('analisis.laporanBagianStatusSiswa'),
+        tabel: tabelSebaran(
+          data.perStatusSiswa,
+          (row) => row.status_siswa,
+          t('analisis.filterStatusSiswa'),
+        ),
+      },
+      {
+        judul: t('analisis.laporanBagianStatusBeasiswa'),
+        tabel: tabelSebaran(
+          data.perStatusBeasiswa,
+          (row) => row.status_beasiswa,
+          t('analisis.filterStatusBeasiswa'),
+        ),
+      },
+    ];
+
+    if (banding.length > 0) {
+      bagian.push({
+        judul: t('analisis.laporanBagianBanding'),
+        paragraf: [t('analisis.bandingCatatan')],
+        tabel: {
+          kolom: [
+            { judul: t('analisis.bandingKolomMetrik'), lebar: 2 },
+            { judul: t('analisis.bandingKolomIrisan'), lebar: 1.1, rata: 'kanan' },
+            { judul: t('analisis.bandingKolomDasar'), lebar: 1.1, rata: 'kanan' },
+            { judul: t('analisis.bandingKolomSelisih'), lebar: 1, rata: 'kanan' },
+            { judul: t('analisis.laporanKolomPorsi'), lebar: 0.8, rata: 'kanan' },
+          ],
+          baris: banding.map((row: BarisBanding) => [
+            t(`analisis.metrik.${row.id}` as 'analisis.metrik.siswa'),
+            formatMetrik(row.id, row.sekarang),
+            formatMetrik(row.id, row.dasar),
+            row.selisih === null
+              ? '—'
+              : `${row.selisih > 0 ? '+' : ''}${formatMetrik(row.id, row.selisih)}`,
+            row.porsi === null ? '—' : `${row.porsi.toLocaleString('id-ID')}%`,
+          ]),
+        },
+      });
+    }
+
+    return {
+      judul: t('analisis.laporanJudulPdf'),
+      subjudul: t('analisis.laporanSubjudulPdf'),
+      meta: [
+        t('analisis.laporanMetaFilter', { ringkas: labelFilter }),
+        t('analisis.laporanMetaWaktu', {
+          waktu: new Date().toLocaleString(bahasa === 'en' ? 'en-GB' : 'id-ID', {
+            dateStyle: 'long',
+            timeStyle: 'short',
+          }),
+        }),
+      ],
+      judulRingkasan: t('analisis.laporanRingkasan'),
+      judulWawasan: t('analisis.insightJudul'),
+      judulCatatan: t('analisis.laporanBagianCatatan'),
+      labelRekomendasi: t('analisis.insight.saranLabel'),
+      ringkasan: [
+        { label: t('analisis.metrik.siswa'), nilai: angka.format(data.totalSiswa) },
+        { label: t('analisis.metrik.beasiswa'), nilai: angka.format(data.totalBeasiswa) },
+        { label: t('analisis.metrik.universitas'), nilai: angka.format(data.totalUniversitas) },
+        {
+          label: t('analisis.metrik.ipk'),
+          nilai: data.rerataIpk === null ? '—' : data.rerataIpk.toFixed(2),
+        },
+        {
+          label: t('analisis.metrik.biaya'),
+          nilai:
+            formatUang(data.totalBiaya, data.mataUangBiaya ?? 'USD') ?? angka.format(data.totalBiaya),
+        },
+        {
+          label: t('analisis.metrik.realisasi'),
+          nilai:
+            formatUang(data.totalRealisasi, data.mataUangBiaya ?? 'USD') ??
+            angka.format(data.totalRealisasi),
+        },
+      ],
+      bagian,
+      wawasan: wawasan.map((w: Wawasan) => ({
+        tingkat: w.tingkat,
+        judul: t(w.judul.kunci, w.judul.vars),
+        uraian: t(w.uraian.kunci, w.uraian.vars),
+        rekomendasi: t(w.rekomendasi.kunci, w.rekomendasi.vars),
+      })),
+      catatan: [
+        t('analisis.laporanCatatan1'),
+        t('analisis.laporanCatatan2'),
+        t('analisis.laporanCatatan3'),
+      ],
+      kaki: t('analisis.laporanKaki'),
+    };
+  }, [data, banding, wawasan, provinsiUrut, labelFilter, t, bahasa]);
+
+  const unduhLaporanPdf = () => {
+    if (!isiLaporan) return;
+    unduhPdf(
+      `laporan-analisis-${new Date().toISOString().slice(0, 10)}.pdf`,
+      buatPdfLaporan(isiLaporan),
+    );
+  };
+
+  const unduhLaporanCsv = () => {
+    if (!data) return;
+    const baris: string[][] = [];
+    const tambahSebaran = <T extends { total: number }>(
+      bagian: string,
+      daftar: T[],
+      ambil: (row: T) => string,
+    ) => {
+      const jumlah = daftar.reduce((n, row) => n + row.total, 0);
+      for (const row of daftar) {
+        baris.push([
+          bagian,
+          ambil(row),
+          String(row.total),
+          '',
+          '',
+          jumlah > 0 ? String(Math.round((row.total / jumlah) * 1000) / 10) : '',
+        ]);
+      }
+    };
+    tambahSebaran(t('analisis.laporanBagianProvinsi'), provinsiUrut, (row) => row.provinsi);
+    tambahSebaran(t('analisis.laporanBagianJenjang'), data.perJenjang, (row) => row.jenjang);
+    tambahSebaran(t('analisis.laporanBagianNegara'), data.perNegara, (row) => row.negara);
+    tambahSebaran(
+      t('analisis.laporanBagianStatusSiswa'),
+      data.perStatusSiswa,
+      (row) => row.status_siswa,
+    );
+    tambahSebaran(
+      t('analisis.laporanBagianStatusBeasiswa'),
+      data.perStatusBeasiswa,
+      (row) => row.status_beasiswa,
+    );
+    for (const row of banding) {
+      baris.push([
+        t('analisis.laporanBagianBanding'),
+        t(`analisis.metrik.${row.id}` as 'analisis.metrik.siswa'),
+        formatMetrik(row.id, row.sekarang),
+        formatMetrik(row.id, row.dasar),
+        row.selisih === null ? '' : formatMetrik(row.id, row.selisih),
+        row.porsi === null ? '' : String(row.porsi),
+      ]);
+    }
+    unduhCsv(
+      `laporan-analisis-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['bagian', 'label', 'irisan', 'seluruh_data', 'selisih', 'persen'],
+      baris,
+    );
   };
 
   const ubahFilter = (bidang: keyof Filter, isi: string) => {
@@ -401,6 +655,226 @@ export function AnalysisPage() {
                   <Typography sx={{ fontSize: 13, lineHeight: 1.55, color: PETA.text }}>{baris}</Typography>
                 </Box>
               ))}
+          </Box>
+        </Panel>
+      ) : null}
+
+      {data ? (
+        <Panel judul={t('analisis.bandingJudul')} catatan={t('analisis.bandingCatatan')} mt={2.5}>
+          {!filterAktif ? (
+            <Typography sx={{ fontSize: 13, color: PETA.muted, mb: 1.5, lineHeight: 1.6 }}>
+              {t('analisis.bandingKosong')}
+            </Typography>
+          ) : null}
+          <Box sx={{ overflowX: 'auto' }}>
+            <Box
+              component="table"
+              aria-label={t('analisis.bandingJudul')}
+              sx={{ width: '100%', borderCollapse: 'collapse', minWidth: 520 }}
+            >
+              <Box component="thead">
+                <Box component="tr">
+                  {[
+                    t('analisis.bandingKolomMetrik'),
+                    t('analisis.bandingKolomIrisan'),
+                    t('analisis.bandingKolomDasar'),
+                    t('analisis.bandingKolomSelisih'),
+                    t('analisis.bandingKolomPorsi'),
+                  ].map((label, i) => (
+                    <Box
+                      component="th"
+                      key={label}
+                      scope="col"
+                      sx={{
+                        textAlign: i === 0 ? 'left' : 'right',
+                        fontSize: 10.5,
+                        letterSpacing: '0.07em',
+                        textTransform: 'uppercase',
+                        color: PETA.faint,
+                        fontWeight: 700,
+                        py: 1,
+                        borderBottom: `1px solid ${PETA.border}`,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {label}
+                    </Box>
+                  ))}
+                </Box>
+              </Box>
+              <Box component="tbody">
+                {banding.map((baris) => {
+                  const labelMetrik: Record<string, string> = {
+                    siswa: t('analisis.metrik.siswa'),
+                    beasiswa: t('analisis.metrik.beasiswa'),
+                    universitas: t('analisis.metrik.universitas'),
+                    ipk: t('analisis.metrik.ipk'),
+                    biaya: t('analisis.metrik.biaya'),
+                    realisasi: t('analisis.metrik.realisasi'),
+                  };
+                  const format = (nilai: number | null) => {
+                    if (nilai === null) return t('analisis.bandingTanpaNilai');
+                    if (baris.id === 'ipk') return nilai.toFixed(2);
+                    if (baris.id === 'biaya' || baris.id === 'realisasi') {
+                      return formatUang(nilai, data.mataUangBiaya ?? 'USD') ?? '—';
+                    }
+                    return angka.format(nilai);
+                  };
+                  const tanda = baris.selisih === null ? '' : baris.selisih > 0 ? '+' : '−';
+                  const selisihTeks =
+                    baris.selisih === null ? '—' : `${tanda}${format(Math.abs(baris.selisih))}`;
+                  const porsi = baris.porsi === null ? 0 : Math.max(0, Math.min(100, baris.porsi));
+                  return (
+                    <Box component="tr" key={baris.id}>
+                      <Box
+                        component="th"
+                        scope="row"
+                        sx={{
+                          textAlign: 'left',
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: PETA.text,
+                          py: 1.1,
+                          pr: 2,
+                          borderBottom: `1px solid ${PETA.border}`,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {labelMetrik[baris.id] ?? baris.id}
+                      </Box>
+                      <Box component="td" sx={selTabel}>
+                        {format(baris.sekarang)}
+                      </Box>
+                      <Box component="td" sx={selTabel}>
+                        {format(baris.dasar)}
+                      </Box>
+                      <Box
+                        component="td"
+                        sx={{
+                          ...selTabel,
+                          fontVariantNumeric: 'tabular-nums',
+                          color: baris.selisih === 0 ? PETA.muted : PETA.text,
+                        }}
+                      >
+                        {selisihTeks}
+                        {baris.persen === null ? '' : ` (${baris.persen > 0 ? '+' : ''}${baris.persen}%)`}
+                      </Box>
+                      <Box component="td" sx={{ ...selTabel, minWidth: 120 }}>
+                        <Box
+                          sx={{
+                            height: 6,
+                            borderRadius: '999px',
+                            bgcolor: PETA.surfaceMuted,
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <Box
+                            sx={{
+                              width: `${porsi}%`,
+                              height: '100%',
+                              bgcolor: PETA.accent,
+                              borderRadius: '999px',
+                            }}
+                          />
+                        </Box>
+                        <Typography
+                          component="span"
+                          sx={{
+                            display: 'block',
+                            fontSize: 11.5,
+                            color: PETA.muted,
+                            mt: 0.5,
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {baris.porsi === null ? '—' : `${baris.porsi}%`}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Box>
+          </Box>
+          <Typography sx={{ fontSize: 12.5, color: PETA.muted, mt: 1.5, lineHeight: 1.6 }}>
+            {momentum && momentum.persen !== null
+              ? t('analisis.momentum', {
+                  sekarang: angka.format(momentum.sekarang),
+                  sebelumnya: angka.format(momentum.sebelumnya),
+                  persen: momentum.persen,
+                })
+              : t('analisis.momentumKosong')}
+          </Typography>
+        </Panel>
+      ) : null}
+
+      {data && wawasan.length > 0 ? (
+        <Panel judul={t('analisis.insightJudul')} catatan={t('analisis.insightCatatan')} mt={2.5}>
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 1.5,
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+            }}
+          >
+            {wawasan.map((w) => {
+              const nada =
+                w.tingkat === 'risiko'
+                  ? { teks: PETA.danger, latar: PETA.dangerSoft }
+                  : w.tingkat === 'perhatian'
+                    ? { teks: PETA.warning, latar: PETA.warningSoft }
+                    : { teks: PETA.success, latar: PETA.successSoft };
+              const labelTingkat =
+                w.tingkat === 'risiko'
+                  ? t('analisis.insight.tingkat.risiko')
+                  : w.tingkat === 'perhatian'
+                    ? t('analisis.insight.tingkat.perhatian')
+                    : t('analisis.insight.tingkat.kuat');
+              return (
+                <Box
+                  key={w.id}
+                  sx={{
+                    p: 2,
+                    border: `1px solid ${PETA.border}`,
+                    borderRadius: `${PETA_RADIUS.card}px`,
+                    bgcolor: PETA.surface,
+                    display: 'grid',
+                    gap: 0.75,
+                    alignContent: 'start',
+                  }}
+                >
+                  <Box
+                    component="span"
+                    sx={{
+                      justifySelf: 'start',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      color: nada.teks,
+                      bgcolor: nada.latar,
+                      px: 0.9,
+                      py: 0.25,
+                      borderRadius: `${PETA_RADIUS.pill}px`,
+                    }}
+                  >
+                    {labelTingkat}
+                  </Box>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600, color: PETA.text }}>
+                    {t(w.judul.kunci, w.judul.vars)}
+                  </Typography>
+                  <Typography sx={{ fontSize: 13, color: PETA.muted, lineHeight: 1.6 }}>
+                    {t(w.uraian.kunci, w.uraian.vars)}
+                  </Typography>
+                  <Typography sx={{ fontSize: 12.5, color: PETA.text, lineHeight: 1.6 }}>
+                    <Box component="span" sx={{ fontWeight: 700, color: nada.teks }}>
+                      {t('analisis.insight.saranLabel')}:
+                    </Box>{' '}
+                    {t(w.rekomendasi.kunci, w.rekomendasi.vars)}
+                  </Typography>
+                </Box>
+              );
+            })}
           </Box>
         </Panel>
       ) : null}
@@ -671,6 +1145,140 @@ export function AnalysisPage() {
           )}
         </Panel>
 
+        <Panel judul={t('analisis.kelanjutan')} catatan={t('analisis.kelanjutanCatatan')}>
+          {analitikQuery.isLoading || !data ? (
+            <SkeletonBaris baris={4} />
+          ) : !data.kelanjutanJenjang || data.kelanjutanJenjang.transisi.length === 0 ? (
+            <Kosong teks={t('analisis.kelanjutanKosong')} />
+          ) : (
+            (() => {
+              const kelanjutan = data.kelanjutanJenjang;
+              const maksTransisi = Math.max(...kelanjutan.transisi.map((item) => item.total), 1);
+
+              return (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.25, flexWrap: 'wrap' }}>
+                    <Typography sx={{ ...PETA_NUMERIC, fontSize: 28, lineHeight: 1 }}>
+                      {angka.format(kelanjutan.totalLanjut)}
+                    </Typography>
+                    <Typography sx={{ fontSize: 13, color: PETA.muted, lineHeight: 1.5 }}>
+                      {t('analisis.kelanjutanRingkas', {
+                        total: angka.format(kelanjutan.totalMahasiswa),
+                        persen: kelanjutan.persenLanjut.toLocaleString('id-ID', {
+                          maximumFractionDigits: 1,
+                        }),
+                      })}
+                    </Typography>
+                  </Box>
+
+                  <Typography
+                    sx={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: PETA.muted,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {t('analisis.kelanjutanTransisi')}
+                  </Typography>
+
+                  {kelanjutan.transisi.map((item) => {
+                    const kunci = `${item.dari}→${item.ke}`;
+                    const buka = () => setDetail({ dimensi: 'kelanjutan', nilai: kunci });
+
+                    return (
+                      <Box
+                        key={kunci}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('analisis.bukaDetail', { nilai: kunci })}
+                        onClick={buka}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            buka();
+                          }
+                        }}
+                        sx={{
+                          display: 'grid',
+                          gridTemplateColumns: '104px minmax(0, 1fr) 48px',
+                          alignItems: 'center',
+                          gap: 1.5,
+                          cursor: 'pointer',
+                          borderRadius: `${PETA_RADIUS.control}px`,
+                          px: 0.75,
+                          py: 0.5,
+                          mx: -0.75,
+                          transition: 'background-color 140ms ease',
+                          '&:hover': { bgcolor: PETA.accentSoft },
+                          '&:focus-visible': { outline: `2px solid ${PETA.accent}`, outlineOffset: 2 },
+                        }}
+                      >
+                        <Typography sx={{ fontSize: 13, color: PETA.text, whiteSpace: 'nowrap' }}>
+                          {item.dari} → {item.ke}
+                        </Typography>
+                        <Box sx={{ height: 8, bgcolor: PETA.surfaceMuted, borderRadius: '999px' }}>
+                          <Box
+                            sx={{
+                              width: `${Math.max(4, (item.total / maksTransisi) * 100)}%`,
+                              height: '100%',
+                              bgcolor: PETA_MAP_RAMP[4],
+                              borderRadius: '999px',
+                            }}
+                          />
+                        </Box>
+                        <Typography sx={{ ...PETA_NUMERIC, fontSize: 13, textAlign: 'right' }}>
+                          {angka.format(item.total)}
+                        </Typography>
+                      </Box>
+                    );
+                  })}
+
+                  <Typography
+                    sx={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: PETA.muted,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {t('analisis.kelanjutanPerJenjang')}
+                  </Typography>
+
+                  <Box sx={{ display: 'grid', gap: 0.5 }}>
+                    {kelanjutan.perJenjang.map((item) => (
+                      <Box
+                        key={item.jenjang}
+                        sx={{
+                          display: 'grid',
+                          gridTemplateColumns: '64px minmax(0, 1fr) auto',
+                          alignItems: 'center',
+                          gap: 1.5,
+                          fontSize: 12.5,
+                          color: PETA.muted,
+                        }}
+                      >
+                        <Typography sx={{ fontSize: 13, color: PETA.text }}>{item.jenjang}</Typography>
+                        <Typography sx={{ fontSize: 12.5, color: PETA.muted }}>
+                          {t('analisis.kelanjutanPerJenjangCatatan', {
+                            total: angka.format(item.total),
+                            lanjut: angka.format(item.lanjut),
+                          })}
+                        </Typography>
+                        <Typography sx={{ ...PETA_NUMERIC, fontSize: 12.5, textAlign: 'right' }}>
+                          {item.total === 0 ? '—' : `${Math.round((item.lanjut / item.total) * 100)}%`}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              );
+            })()
+          )}
+        </Panel>
+
         <Panel judul={t('analisis.tren')} catatan={t('analisis.trenCatatan')}>
           {analitikQuery.isLoading || !data ? (
             <Skeleton variant="rounded" height={150} />
@@ -843,6 +1451,99 @@ export function AnalysisPage() {
           </Box>
           </Box>
         )}
+      </Panel>
+
+      <Panel
+        judul={t('analisis.laporan')}
+        catatan={t('analisis.laporanCatatan')}
+        mt={2.5}
+      >
+        <Box
+          sx={{
+            display: 'grid',
+            gap: { xs: 2, md: 2.5 },
+            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.4fr) minmax(0, 1fr)' },
+            alignItems: 'start',
+          }}
+        >
+          <Box>
+            <Typography
+              sx={{
+                fontSize: 11,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                fontWeight: 700,
+                color: PETA.faint,
+              }}
+            >
+              {t('analisis.laporanIsi')}
+            </Typography>
+            <Box component="ul" sx={{ m: 0, mt: 1, p: 0, listStyle: 'none', display: 'grid', gap: 0.75 }}>
+              {BUTIR_LAPORAN.map((kunci) => (
+                <Box
+                  component="li"
+                  key={kunci}
+                  sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}
+                >
+                  <CheckCircleOutlinedIcon
+                    aria-hidden="true"
+                    sx={{ fontSize: 17, color: PETA.accent, mt: '1px', flexShrink: 0 }}
+                  />
+                  <Typography sx={{ fontSize: 13, color: PETA.text, lineHeight: 1.55 }}>
+                    {t(kunci)}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+          <Box sx={{ display: 'grid', gap: 1 }}>
+            <Button
+              variant="contained"
+              onClick={unduhLaporanPdf}
+              disabled={!isiLaporan}
+              startIcon={<PictureAsPdfOutlinedIcon sx={{ fontSize: 18 }} />}
+              sx={{
+                bgcolor: PETA.accent,
+                color: '#FFFFFF',
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: 13.5,
+                minHeight: 44,
+                borderRadius: `${PETA_RADIUS.control}px`,
+                boxShadow: 'none',
+                '&:hover': { bgcolor: PETA.accentDark, boxShadow: 'none' },
+              }}
+            >
+              {t('analisis.laporanUnduhPdf')}
+            </Button>
+            <Button
+              onClick={unduhLaporanCsv}
+              disabled={!data}
+              startIcon={<FileDownloadOutlinedIcon sx={{ fontSize: 18 }} />}
+              sx={{
+                color: PETA.accentDark,
+                bgcolor: PETA.accentSoft,
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: 13,
+                minHeight: 44,
+                borderRadius: `${PETA_RADIUS.control}px`,
+                '&:hover': { bgcolor: PETA.accentLine },
+              }}
+            >
+              {t('analisis.laporanUnduhCsv')}
+            </Button>
+            <Typography sx={{ fontSize: 12, color: PETA.muted, lineHeight: 1.55 }}>
+              {data
+                ? t('analisis.laporanSiap', {
+                    wawasan: angka.format(wawasan.length),
+                    provinsi: angka.format(data.perProvinsi.length),
+                    universitas: angka.format(data.totalUniversitas),
+                  })
+                : t('analisis.laporanKosong')}
+            </Typography>
+          </Box>
+        </Box>
       </Panel>
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2.5 }}>

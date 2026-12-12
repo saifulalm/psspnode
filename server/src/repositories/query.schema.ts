@@ -228,7 +228,7 @@ export const dashboardAnalyticsQuerySchema = z.object({
  * endpoint analytics supaya jumlah detail selalu cocok dengan angka grafik.
  */
 export const dashboardAnalyticsDetailQuerySchema = z.object({
-  dimensi: z.enum(['provinsi', 'status_siswa', 'status_beasiswa', 'jenjang', 'negara']),
+  dimensi: z.enum(['provinsi', 'status_siswa', 'status_beasiswa', 'jenjang', 'negara', 'kelanjutan']),
   nilai: z.string().min(1).max(255),
   provinsi: wilayahSchema,
   status_siswa: statusSiswaAnalyticsSchema,
@@ -236,6 +236,17 @@ export const dashboardAnalyticsDetailQuerySchema = z.object({
   jenjang_pendidikan: filterTextSchema,
   negara: filterTextSchema,
   limit: z.coerce.number().int().min(1).max(500).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+  q: z.string().max(120).optional(),
+  f_jenjang: z.string().max(120).optional(),
+  f_status_siswa: z.string().max(120).optional(),
+  f_status_beasiswa: z.string().max(120).optional(),
+  // Tahun masuk: angka 4 digit, atau "__kosong" untuk baris tanpa tahun.
+  f_tahun: z
+    .string()
+    .max(20)
+    .regex(/^(\d{4}|__kosong)$/, 'Tahun masuk harus 4 digit atau __kosong')
+    .optional(),
 });
 
 

@@ -6,6 +6,7 @@ import {
   getSiswaHandler,
   listSiswaBeasiswaHandler,
   listSiswaDokumenHandler,
+  listSiswaUnggahanHandler,
   listSiswaHandler,
   optionsSiswaHandler,
   updateSiswaHandler,
@@ -72,6 +73,15 @@ siswaRouter.get(
   requireAuth,
   requirePermission('dokumen', 'view'),
   listSiswaDokumenHandler,
+);
+
+// Berkas yang diunggah lewat aplikasi (`dokumen_upload`), termasuk jenjang
+// dan IP/IPK transkrip. Juga harus SEBELUM `/:id`.
+siswaRouter.get(
+  '/:id/unggahan',
+  requireAuth,
+  requirePermission('dokumen', 'view'),
+  listSiswaUnggahanHandler,
 );
 
 siswaRouter.post(

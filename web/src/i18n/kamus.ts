@@ -165,7 +165,8 @@ const id = {
   'analisis.csvProvinsi': 'provinsi',
   'analisis.csvBeasiswa': 'beasiswa',
   'analisis.csvPorsi': 'porsi_persen',
-  'analisis.klikDetail': 'Klik angka atau porsi untuk melihat peserta di baliknya.',
+  'analisis.klikDetail':
+    'Klik angka mana pun untuk membuka daftar nama di panel kanan. Cari nama atau kampus, saring jenjang dan tahun masuk, lalu ekspor PDF atau CSV daftar yang sedang tampil.',
   'analisis.detailProvinsi': 'Rincian provinsi',
   'analisis.detailTotal': '{jumlah} peserta cocok dengan irisan ini.',
   'analisis.detailDibatasi': 'Menampilkan {tampil} baris pertama dari {total}.',
@@ -179,6 +180,66 @@ const id = {
   'analisis.dimensi.jenjang': 'Jenjang',
   'analisis.dimensi.negara': 'Negara',
   'analisis.bukaDetail': 'Lihat rincian {nilai}',
+  'analisis.detailCariPlaceholder': 'Cari nama, kampus, atau jurusan…',
+  'analisis.detailCariLabel': 'Cari peserta pada irisan ini',
+  'analisis.detailHapusCari': 'Hapus kata kunci',
+  'analisis.detailCocok': '{jumlah} dari {total} peserta cocok dengan saringan.',
+  'analisis.detailMenampilkan': 'Menampilkan {tampil} dari {total} baris',
+  'analisis.detailMuatLagi': 'Muat {jumlah} baris lagi',
+  'analisis.detailUnduhCsv': 'CSV daftar ini',
+  'analisis.detailHapusSaringan': 'Hapus saringan',
+  'analisis.detailFacetJenjang': 'Jenjang',
+  'analisis.detailFacetStatusSiswa': 'Status',
+  'analisis.detailFacetStatusBeasiswa': 'Beasiswa',
+  'analisis.detailFacetTahun': 'Tahun masuk',
+  'analisis.rincianDimensi': 'Rincian {dimensi}',
+  'analisis.detailJumlahPenerima': '{jumlah} penerima',
+  'analisis.detailUnduhPdf': 'PDF daftar ini',
+  'analisis.detailEksporGalat': 'Berkas gagal dibuat. Coba lagi.',
+  'analisis.detailTotalIrisan': 'Total pada irisan',
+  'analisis.detailCocokSaringan': 'Cocok dengan saringan',
+  'analisis.csvTahun': 'tahun_masuk',
+  'analisis.pdfDaftarJudul': 'Daftar penerima beasiswa',
+  'analisis.pdfDaftarBagian': 'Penerima pada irisan ini',
+  'analisis.pdfDaftarRingkasan': 'Ringkasan daftar',
+  'analisis.pdfDaftarMetaBaris': '{tampil} baris di berkas · {total} pada irisan',
+  'analisis.pdfDaftarBarisBerkas': 'Baris di berkas',
+  'analisis.pdfDaftarCatatan1':
+    'Daftar mengikuti pencarian dan chip yang aktif, bukan seluruh baris irisan.',
+  'analisis.pdfDaftarCatatan2':
+    'Nilai kosong dicetak "—"; barisnya tetap dihitung pada irisan.',
+  'analisis.pdfDaftarCatatan3':
+    'Sumber: /api/dashboard/analytics/detail dengan filter halaman dan row-scope akun yang sedang masuk.',
+  'analisis.pdfDaftarKaki': 'PSSP · Rincian penerima · {dimensi}',
+  'analisis.pdfSaringKata': 'Cari: {kata}',
+  'analisis.pdfSaringJenjang': 'Jenjang: {nilai}',
+  'analisis.pdfSaringTahun': 'Tahun masuk: {nilai}',
+  'analisis.pdfSaringStatusSiswa': 'Status siswa: {nilai}',
+  'analisis.pdfSaringStatusBeasiswa': 'Status beasiswa: {nilai}',
+  'analisis.pdfTanpaSaring': 'Tanpa saringan: seluruh {jumlah} baris irisan ikut.',
+  'analisis.detailKosongSaringan': 'Tidak ada yang cocok',
+  'analisis.detailKosongSaringanCatatan':
+    'Coba kata kunci lain, atau hapus saringan untuk melihat seluruh irisan.',
+  'analisis.csvNama': 'nama',
+  'analisis.csvUniversitas': 'universitas',
+  'analisis.csvJurusan': 'jurusan',
+  'analisis.csvJenjang': 'jenjang',
+  'analisis.csvStatusSiswa': 'status_siswa',
+  'analisis.csvStatusBeasiswa': 'status_beasiswa',
+  'analisis.csvNegara': 'negara',
+  'analisis.csvIpk': 'ipk',
+  'analisis.kelanjutan': 'Kelanjutan jenjang',
+  'analisis.kelanjutanCatatan':
+    'Mahasiswa yang menempuh lebih dari satu jenjang pada irisan ini. Klik baris transisi untuk melihat nama-namanya.',
+  'analisis.kelanjutanKosong': 'Belum ada mahasiswa yang melanjutkan ke jenjang lebih tinggi pada irisan ini.',
+  'analisis.kelanjutanRingkas':
+    'dari {total} mahasiswa melanjutkan ke jenjang lebih tinggi ({persen}%).',
+  'analisis.kelanjutanTransisi': 'Transisi jenjang',
+  'analisis.kelanjutanPerJenjang': 'Per jenjang',
+  'analisis.kelanjutanPerJenjangCatatan': '{total} mahasiswa · {lanjut} lanjut',
+  'analisis.dimensi.kelanjutan': 'Kelanjutan jenjang',
+  'analisis.detailJenjangAwal': 'Dari {jenjang}',
+  'analisis.csvJenjangAwal': 'jenjang_awal',
 
   'dasbor.eyebrow': 'Ringkasan program',
   'dasbor.judul': 'Gambaran beasiswa hari ini.',
@@ -264,6 +325,127 @@ const id = {
   'portal.dokumen': 'Dokumen',
   'portal.dokumenSub': 'Transkrip, sponsor, dan berkas pendukung',
   'portal.tanpaDokumen': 'Belum ada dokumen',
+  'analisis.bandingJudul': 'Sebelum & sesudah filter',
+  'analisis.bandingCatatan':
+    'Irisan aktif dibandingkan dengan seluruh data. Porsi menjawab berapa bagian dari keseluruhan; selisih menjawab berapa yang bertambah atau hilang.',
+  'analisis.bandingKolomMetrik': 'Metrik',
+  'analisis.bandingKolomIrisan': 'Irisan aktif',
+  'analisis.bandingKolomDasar': 'Seluruh data',
+  'analisis.bandingKolomSelisih': 'Selisih',
+  'analisis.bandingKolomPorsi': 'Porsi',
+  'analisis.bandingKosong':
+    'Belum ada filter aktif, jadi irisan sama dengan seluruh data. Pilih provinsi, jenjang, negara, atau status untuk melihat dampak sebelum/sesudahnya.',
+  'analisis.bandingTanpaNilai': 'Belum ada nilai',
+  'analisis.metrik.siswa': 'Siswa unik',
+  'analisis.metrik.beasiswa': 'Baris beasiswa',
+  'analisis.metrik.universitas': 'Universitas',
+  'analisis.metrik.ipk': 'Rata-rata IPK',
+  'analisis.metrik.biaya': 'Biaya tercatat',
+  'analisis.metrik.realisasi': 'Realisasi',
+  'analisis.momentum':
+    'Momentum tiga bulan terakhir: {sekarang} baris, sebelumnya {sebelumnya} ({persen}%).',
+  'analisis.momentumKosong': 'Momentum belum bisa dihitung karena periode pembanding kosong.',
+  'analisis.insightJudul': 'Wawasan & rekomendasi',
+  'analisis.insightCatatan':
+    'Disusun dari kelengkapan data, konsentrasi sebaran, invoice, mutu akademik, dan momentum bulanan.',
+  'analisis.insight.saranLabel': 'Rekomendasi',
+  'analisis.insight.tingkat.risiko': 'Risiko',
+  'analisis.insight.tingkat.perhatian': 'Perhatian',
+  'analisis.insight.tingkat.kuat': 'Kuat',
+  'analisis.insight.statusBeasiswa.judul': 'Status beasiswa banyak yang kosong',
+  'analisis.insight.statusBeasiswa.uraian':
+    '{persen}% baris belum punya status Aktif/Arsip, sehingga rekap aktif versus arsip belum bisa dipercaya.',
+  'analisis.insight.statusBeasiswa.saran':
+    'Saring Status beasiswa = (Tidak Diisi), lalu lengkapi lewat Data Entry sebelum rekap kuartalan.',
+  'analisis.insight.statusSiswa.judul': 'Status siswa belum lengkap',
+  'analisis.insight.statusSiswa.uraian':
+    '{persen}% baris belum punya status siswa, sehingga angka aktif, wisuda, dan tidak aktif bercampur.',
+  'analisis.insight.statusSiswa.saran':
+    'Saring Status siswa = (Tidak Diisi) dan lengkapi dari data akademik terakhir.',
+  'analisis.insight.ipkKosong.judul': 'IPK belum tercatat sama sekali',
+  'analisis.insight.ipkKosong.uraian':
+    'Rata-rata IPK tidak bisa dihitung karena belum ada satu pun nilai IPK pada irisan ini.',
+  'analisis.insight.ipkKosong.saran':
+    'Minta transkrip terbaru penerima dan unggah lewat Unggah Dokumen agar mutu akademik terukur.',
+  'analisis.insight.ipkRendah.judul': 'Mutu akademik di bawah target',
+  'analisis.insight.ipkRendah.uraian':
+    'Rata-rata IPK {ipk} masih di bawah target program {target}.',
+  'analisis.insight.ipkRendah.saran':
+    'Tinjau penerima berIPK terendah dan pertimbangkan pendampingan akademik.',
+  'analisis.insight.konsentrasi.judul': 'Sebaran terkonsentrasi di dua provinsi',
+  'analisis.insight.konsentrasi.uraian':
+    '{pertama} dan {kedua} menampung {persen}% seluruh penerima.',
+  'analisis.insight.konsentrasi.saran':
+    'Perluas jangkauan ke provinsi lain agar program tidak bergantung pada dua wilayah.',
+  'analisis.insight.invoiceTerbaca.judul': 'Sebagian invoice belum terbaca',
+  'analisis.insight.invoiceTerbaca.uraian':
+    'Hanya {persen}% dari {jumlah} invoice yang berhasil dibaca sistem.',
+  'analisis.insight.invoiceTerbaca.saran':
+    'Periksa format PDF invoice yang gagal dan unggah ulang agar angka biaya akurat.',
+  'analisis.insight.invoiceLunas.judul': 'Tingkat pelunasan invoice rendah',
+  'analisis.insight.invoiceLunas.uraian':
+    'Baru {persen}% dari {jumlah} invoice berstatus lunas.',
+  'analisis.insight.invoiceLunas.saran':
+    'Kirim pengingat ke penerima dengan invoice terbuka dan pantau jatuh temponya.',
+  'analisis.insight.biayaKosong.judul': 'Kolom biaya pendidikan kosong',
+  'analisis.insight.biayaKosong.uraian':
+    'Total biaya tercatat nol padahal ada baris beasiswa, sehingga anggaran belum terukur.',
+  'analisis.insight.biayaKosong.saran':
+    'Isi biaya pendidikan per baris atau andalkan invoice yang terbaca sebagai sumber angka.',
+  'analisis.insight.jenjangKosong.judul': 'Jenjang pendidikan belum diisi',
+  'analisis.insight.jenjangKosong.uraian':
+    '{persen}% baris belum punya jenjang, sehingga rekap S1/S2/S3 tidak utuh.',
+  'analisis.insight.jenjangKosong.saran': 'Lengkapi jenjang pada baris tersebut lewat Data Entry.',
+  'analisis.insight.negaraKosong.judul': 'Negara tujuan belum diisi',
+  'analisis.insight.negaraKosong.uraian':
+    '{persen}% baris belum punya negara tujuan, sehingga peta tujuan tidak lengkap.',
+  'analisis.insight.negaraKosong.saran': 'Lengkapi negara tujuan agar sebaran studi akurat.',
+  'analisis.insight.momentumNaik.judul': 'Arus data naik',
+  'analisis.insight.momentumNaik.uraian':
+    'Tiga bulan terakhir {sekarang} baris, naik {persen}% dari {sebelumnya} baris sebelumnya.',
+  'analisis.insight.momentumTurun.judul': 'Arus data melambat',
+  'analisis.insight.momentumTurun.uraian':
+    'Tiga bulan terakhir {sekarang} baris, turun {persen}% dari {sebelumnya} baris sebelumnya.',
+  'analisis.insight.momentum.saran':
+    'Cek jadwal pemasukan data agar laju pencatatan tetap stabil antarperiode.',
+  'analisis.insight.lengkap.judul': 'Data inti lengkap',
+  'analisis.insight.lengkap.uraian':
+    'Tidak ada kolom kunci yang kosong di atas ambang dan sebaran provinsi cukup merata ({jumlah} baris).',
+  'analisis.insight.lengkap.saran': 'Pertahankan ritme pembaruan data dan tinjau ulang tiap kuartal.',
+  'analisis.laporan': 'Paket laporan',
+  'analisis.laporanCatatan':
+    'Satu PDF siap kirim: ringkasan angka kunci, sebaran provinsi/jenjang/negara, status, perbandingan filter, dan rekomendasi.',
+  'analisis.laporanIsi': 'Isi laporan',
+  'analisis.laporanButir1': 'Ringkasan enam angka kunci dan porsi irisan filter',
+  'analisis.laporanButir2': 'Tabel sebaran provinsi, jenjang, negara tujuan, dan status',
+  'analisis.laporanButir3': 'Perbandingan sebelum & sesudah filter per metrik',
+  'analisis.laporanButir4': 'Wawasan berjenjang beserta rekomendasi tindak lanjut',
+  'analisis.laporanButir5': 'Catatan metodologi dan waktu pembuatan berkas',
+  'analisis.laporanUnduhPdf': 'Unduh PDF',
+  'analisis.laporanUnduhCsv': 'Unduh CSV laporan',
+  'analisis.laporanSiap': '{wawasan} wawasan · {provinsi} provinsi · {universitas} universitas',
+  'analisis.laporanKosong': 'Laporan bisa disusun setelah data analitik termuat.',
+  'analisis.laporanJudulPdf': 'Laporan Analisis Beasiswa PSSP',
+  'analisis.laporanSubjudulPdf':
+    'Sebaran penerima, perbandingan irisan filter, dan rekomendasi tindak lanjut.',
+  'analisis.laporanMetaFilter': 'Filter aktif: {ringkas}',
+  'analisis.laporanMetaWaktu': 'Dibuat {waktu}',
+  'analisis.laporanRingkasan': 'Ringkasan',
+  'analisis.laporanBagianProvinsi': 'Sebaran per provinsi',
+  'analisis.laporanBagianJenjang': 'Sebaran per jenjang',
+  'analisis.laporanBagianNegara': 'Sebaran per negara tujuan',
+  'analisis.laporanBagianStatusSiswa': 'Status siswa',
+  'analisis.laporanBagianStatusBeasiswa': 'Status beasiswa',
+  'analisis.laporanBagianBanding': 'Sebelum & sesudah filter',
+  'analisis.laporanBagianCatatan': 'Catatan metodologi',
+  'analisis.laporanCatatan1':
+    'Sumber data: /api/dashboard/analytics dengan filter dan row-scope akun yang sedang masuk.',
+  'analisis.laporanCatatan2':
+    '(Tidak Diisi) berarti kolom sumber kosong; barisnya tetap dihitung dalam total.',
+  'analisis.laporanCatatan3':
+    'Rata-rata IPK hanya memakai baris berisi IPK; biaya memakai kolom biaya atau invoice bila kolom kosong.',
+  'analisis.laporanKaki': 'PSSP · Laporan analisis beasiswa',
+  'analisis.laporanKolomPorsi': 'Porsi',
 } as const;
 
 export type KunciTerjemah = keyof typeof id;
@@ -424,7 +606,8 @@ const en: Record<KunciTerjemah, string> = {
   'analisis.csvProvinsi': 'province',
   'analisis.csvBeasiswa': 'scholarships',
   'analisis.csvPorsi': 'share_percent',
-  'analisis.klikDetail': 'Click a number or share to see the students behind it.',
+  'analisis.klikDetail':
+    'Click any number to open the list of names in the right panel. Search by name or campus, filter by degree and entry year, then export the list as PDF or CSV.',
   'analisis.detailProvinsi': 'Province detail',
   'analisis.detailTotal': '{jumlah} students match this slice.',
   'analisis.detailDibatasi': 'Showing the first {tampil} rows of {total}.',
@@ -438,6 +621,66 @@ const en: Record<KunciTerjemah, string> = {
   'analisis.dimensi.jenjang': 'Study level',
   'analisis.dimensi.negara': 'Country',
   'analisis.bukaDetail': 'View detail for {nilai}',
+  'analisis.detailCariPlaceholder': 'Search name, campus, or major…',
+  'analisis.detailCariLabel': 'Search students in this slice',
+  'analisis.detailHapusCari': 'Clear keyword',
+  'analisis.detailCocok': '{jumlah} of {total} students match the filters.',
+  'analisis.detailMenampilkan': 'Showing {tampil} of {total} rows',
+  'analisis.detailMuatLagi': 'Load {jumlah} more rows',
+  'analisis.detailUnduhCsv': 'CSV of this list',
+  'analisis.detailHapusSaringan': 'Clear filters',
+  'analisis.detailFacetJenjang': 'Level',
+  'analisis.detailFacetStatusSiswa': 'Status',
+  'analisis.detailFacetStatusBeasiswa': 'Scholarship',
+  'analisis.detailFacetTahun': 'Entry year',
+  'analisis.rincianDimensi': '{dimensi} detail',
+  'analisis.detailJumlahPenerima': '{jumlah} recipients',
+  'analisis.detailUnduhPdf': 'PDF of this list',
+  'analisis.detailEksporGalat': 'The file could not be created. Try again.',
+  'analisis.detailTotalIrisan': 'Total in this slice',
+  'analisis.detailCocokSaringan': 'Matching the filters',
+  'analisis.csvTahun': 'entry_year',
+  'analisis.pdfDaftarJudul': 'Scholarship recipient list',
+  'analisis.pdfDaftarBagian': 'Recipients in this slice',
+  'analisis.pdfDaftarRingkasan': 'List summary',
+  'analisis.pdfDaftarMetaBaris': '{tampil} rows in file · {total} in slice',
+  'analisis.pdfDaftarBarisBerkas': 'Rows in file',
+  'analisis.pdfDaftarCatatan1':
+    'The list follows the active search and chips, not the whole slice.',
+  'analisis.pdfDaftarCatatan2':
+    'Empty values print as "—"; those rows still count in the slice.',
+  'analisis.pdfDaftarCatatan3':
+    'Source: /api/dashboard/analytics/detail with the page filters and the account row scope.',
+  'analisis.pdfDaftarKaki': 'PSSP · Recipient detail · {dimensi}',
+  'analisis.pdfSaringKata': 'Search: {kata}',
+  'analisis.pdfSaringJenjang': 'Degree: {nilai}',
+  'analisis.pdfSaringTahun': 'Entry year: {nilai}',
+  'analisis.pdfSaringStatusSiswa': 'Student status: {nilai}',
+  'analisis.pdfSaringStatusBeasiswa': 'Scholarship status: {nilai}',
+  'analisis.pdfTanpaSaring': 'No filters: all {jumlah} rows of the slice are included.',
+  'analisis.detailKosongSaringan': 'Nothing matches',
+  'analisis.detailKosongSaringanCatatan':
+    'Try another keyword, or clear the filters to see the whole slice.',
+  'analisis.csvNama': 'name',
+  'analisis.csvUniversitas': 'university',
+  'analisis.csvJurusan': 'major',
+  'analisis.csvJenjang': 'level',
+  'analisis.csvStatusSiswa': 'student_status',
+  'analisis.csvStatusBeasiswa': 'scholarship_status',
+  'analisis.csvNegara': 'country',
+  'analisis.csvIpk': 'gpa',
+  'analisis.kelanjutan': 'Degree progression',
+  'analisis.kelanjutanCatatan':
+    'Students who studied more than one degree level in this slice. Click a transition row to see their names.',
+  'analisis.kelanjutanKosong': 'No student continued to a higher degree level in this slice.',
+  'analisis.kelanjutanRingkas':
+    'of {total} students continued to a higher degree level ({persen}%).',
+  'analisis.kelanjutanTransisi': 'Degree transitions',
+  'analisis.kelanjutanPerJenjang': 'Per degree level',
+  'analisis.kelanjutanPerJenjangCatatan': '{total} students · {lanjut} continued',
+  'analisis.dimensi.kelanjutan': 'Degree progression',
+  'analisis.detailJenjangAwal': 'From {jenjang}',
+  'analisis.csvJenjangAwal': 'starting_degree',
 
   'dasbor.eyebrow': 'Program summary',
   'dasbor.judul': 'The scholarship picture, today.',
@@ -523,6 +766,122 @@ const en: Record<KunciTerjemah, string> = {
   'portal.dokumen': 'Documents',
   'portal.dokumenSub': 'Transcripts, sponsor letters, and supporting files',
   'portal.tanpaDokumen': 'No document yet',
+  'analisis.bandingJudul': 'Before & after filtering',
+  'analisis.bandingCatatan':
+    'The active slice is compared with the full dataset. Share answers how much of the whole it is; difference answers how much is added or missing.',
+  'analisis.bandingKolomMetrik': 'Metric',
+  'analisis.bandingKolomIrisan': 'Active slice',
+  'analisis.bandingKolomDasar': 'Full dataset',
+  'analisis.bandingKolomSelisih': 'Difference',
+  'analisis.bandingKolomPorsi': 'Share',
+  'analisis.bandingKosong':
+    'No filter is active, so the slice equals the full dataset. Pick a province, study level, country, or status to see the before/after effect.',
+  'analisis.bandingTanpaNilai': 'No value yet',
+  'analisis.metrik.siswa': 'Unique students',
+  'analisis.metrik.beasiswa': 'Scholarship rows',
+  'analisis.metrik.universitas': 'Universities',
+  'analisis.metrik.ipk': 'Average GPA',
+  'analisis.metrik.biaya': 'Recorded cost',
+  'analisis.metrik.realisasi': 'Disbursed',
+  'analisis.momentum': 'Last three months: {sekarang} rows versus {sebelumnya} before ({persen}%).',
+  'analisis.momentumKosong': 'Momentum cannot be computed while the comparison period is empty.',
+  'analisis.insightJudul': 'Insights & recommendations',
+  'analisis.insightCatatan':
+    'Built from data completeness, geographic concentration, invoices, academic quality, and monthly momentum.',
+  'analisis.insight.saranLabel': 'Recommendation',
+  'analisis.insight.tingkat.risiko': 'Risk',
+  'analisis.insight.tingkat.perhatian': 'Watch',
+  'analisis.insight.tingkat.kuat': 'Strength',
+  'analisis.insight.statusBeasiswa.judul': 'Scholarship status is mostly empty',
+  'analisis.insight.statusBeasiswa.uraian':
+    '{persen}% of rows have no Active/Archived status, so the active-versus-archive split cannot be trusted.',
+  'analisis.insight.statusBeasiswa.saran':
+    'Filter Status beasiswa = (Tidak Diisi) and complete it in Data Entry before the quarterly recap.',
+  'analisis.insight.statusSiswa.judul': 'Student status is incomplete',
+  'analisis.insight.statusSiswa.uraian':
+    '{persen}% of rows have no student status, so active, graduated, and inactive figures are mixed together.',
+  'analisis.insight.statusSiswa.saran':
+    'Filter Status siswa = (Tidak Diisi) and fill it from the latest academic record.',
+  'analisis.insight.ipkKosong.judul': 'No GPA recorded at all',
+  'analisis.insight.ipkKosong.uraian':
+    'Average GPA cannot be computed because this slice has no GPA values yet.',
+  'analisis.insight.ipkKosong.saran':
+    'Request the latest transcripts and upload them via Upload Documents so academic quality is measurable.',
+  'analisis.insight.ipkRendah.judul': 'Academic quality below target',
+  'analisis.insight.ipkRendah.uraian': 'Average GPA {ipk} is still below the programme target {target}.',
+  'analisis.insight.ipkRendah.saran':
+    'Review recipients with the lowest GPA and consider academic mentoring.',
+  'analisis.insight.konsentrasi.judul': 'Distribution concentrated in two provinces',
+  'analisis.insight.konsentrasi.uraian': '{pertama} and {kedua} hold {persen}% of all recipients.',
+  'analisis.insight.konsentrasi.saran':
+    'Extend reach to other provinces so the programme does not depend on two regions.',
+  'analisis.insight.invoiceTerbaca.judul': 'Some invoices could not be read',
+  'analisis.insight.invoiceTerbaca.uraian': 'Only {persen}% of {jumlah} invoices were parsed by the system.',
+  'analisis.insight.invoiceTerbaca.saran':
+    'Check the PDF format of failed invoices and re-upload so cost figures stay accurate.',
+  'analisis.insight.invoiceLunas.judul': 'Invoice settlement rate is low',
+  'analisis.insight.invoiceLunas.uraian': 'Only {persen}% of {jumlah} invoices are marked paid.',
+  'analisis.insight.invoiceLunas.saran':
+    'Remind recipients with open invoices and track their due dates.',
+  'analisis.insight.biayaKosong.judul': 'Education cost column is empty',
+  'analisis.insight.biayaKosong.uraian':
+    'Total recorded cost is zero even though scholarship rows exist, so the budget is unmeasured.',
+  'analisis.insight.biayaKosong.saran':
+    'Fill education cost per row or rely on parsed invoices as the source of the figure.',
+  'analisis.insight.jenjangKosong.judul': 'Study level is not filled in',
+  'analisis.insight.jenjangKosong.uraian':
+    '{persen}% of rows have no study level, so the S1/S2/S3 recap is incomplete.',
+  'analisis.insight.jenjangKosong.saran': 'Complete the study level for those rows in Data Entry.',
+  'analisis.insight.negaraKosong.judul': 'Destination country is not filled in',
+  'analisis.insight.negaraKosong.uraian':
+    '{persen}% of rows have no destination country, so the destination map is incomplete.',
+  'analisis.insight.negaraKosong.saran': 'Complete the destination country so study distribution is accurate.',
+  'analisis.insight.momentumNaik.judul': 'Data inflow is rising',
+  'analisis.insight.momentumNaik.uraian':
+    'The last three months hold {sekarang} rows, up {persen}% from {sebelumnya} before.',
+  'analisis.insight.momentumTurun.judul': 'Data inflow is slowing',
+  'analisis.insight.momentumTurun.uraian':
+    'The last three months hold {sekarang} rows, down {persen}% from {sebelumnya} before.',
+  'analisis.insight.momentum.saran':
+    'Check the data-entry schedule so the recording pace stays stable across periods.',
+  'analisis.insight.lengkap.judul': 'Core data is complete',
+  'analisis.insight.lengkap.uraian':
+    'No key column is empty above the threshold and the provincial spread is even ({jumlah} rows).',
+  'analisis.insight.lengkap.saran': 'Keep the update cadence and review it every quarter.',
+  'analisis.laporan': 'Report pack',
+  'analisis.laporanCatatan':
+    'One share-ready PDF: key figures, province/level/country breakdowns, status, filter comparison, and recommendations.',
+  'analisis.laporanIsi': 'What is inside',
+  'analisis.laporanButir1': 'Six key figures and the share of the filtered slice',
+  'analisis.laporanButir2': 'Breakdown tables for province, level, country, and status',
+  'analisis.laporanButir3': 'Before & after filter comparison per metric',
+  'analisis.laporanButir4': 'Tiered insights with follow-up recommendations',
+  'analisis.laporanButir5': 'Method notes and the generation timestamp',
+  'analisis.laporanUnduhPdf': 'Download PDF',
+  'analisis.laporanUnduhCsv': 'Download report CSV',
+  'analisis.laporanSiap': '{wawasan} insights · {provinsi} provinces · {universitas} universities',
+  'analisis.laporanKosong': 'The report can be built once analytics data is loaded.',
+  'analisis.laporanJudulPdf': 'PSSP Scholarship Analysis Report',
+  'analisis.laporanSubjudulPdf':
+    'Recipient distribution, filtered-slice comparison, and follow-up recommendations.',
+  'analisis.laporanMetaFilter': 'Active filter: {ringkas}',
+  'analisis.laporanMetaWaktu': 'Generated {waktu}',
+  'analisis.laporanRingkasan': 'Summary',
+  'analisis.laporanBagianProvinsi': 'Distribution by province',
+  'analisis.laporanBagianJenjang': 'Distribution by study level',
+  'analisis.laporanBagianNegara': 'Distribution by destination country',
+  'analisis.laporanBagianStatusSiswa': 'Student status',
+  'analisis.laporanBagianStatusBeasiswa': 'Scholarship status',
+  'analisis.laporanBagianBanding': 'Before & after filter',
+  'analisis.laporanBagianCatatan': 'Method notes',
+  'analisis.laporanCatatan1':
+    'Data source: /api/dashboard/analytics with the signed-in account filter and row scope.',
+  'analisis.laporanCatatan2':
+    '(Not filled) means the source column is empty; those rows still count in the total.',
+  'analisis.laporanCatatan3':
+    'Average GPA uses rows with a GPA; cost uses the cost column or invoices when it is empty.',
+  'analisis.laporanKaki': 'PSSP · Scholarship analysis report',
+  'analisis.laporanKolomPorsi': 'Share',
 };
 
 export const KAMUS: Record<Bahasa, Record<KunciTerjemah, string>> = { id, en };

@@ -41,10 +41,16 @@ export const NAV_ITEMS: NavItem[] = [
   { path: 'analysis', label: 'Analysis', icon: 'beenhere', page: 'v_analysis' },
 ];
 
-/** Menu navbar kanan — paritas dengan `Menu::$navbartopright`. */
-export const NAV_TOP_RIGHT: NavItem[] = [
-  { path: 'alumni', label: 'Alumni', icon: 'people', page: 'alumni' },
-];
+/**
+ * Menu navbar kanan — paritas dengan `Menu::$navbartopright`.
+ *
+ * Kosong: menu legacy "Alumni" (`page: 'alumni'`) belum punya halaman maupun
+ * endpoint di aplikasi ini (tabel `Alumni` ada di Prisma, tetapi belum ada
+ * API yang membacanya). Selama halaman itu belum dibangun, menautkannya ke
+ * sidebar hanya memantulkan pengguna ke dashboard, jadi entri itu tidak
+ * dirender. Isi kembali array ini bersama rutenya di `App.tsx`.
+ */
+export const NAV_TOP_RIGHT: NavItem[] = [];
 
 /** Halaman yang hanya boleh diakses administrator (menu "Account"). */
 export const ACCOUNT_NAV: NavItem[] = [

@@ -346,15 +346,17 @@ export function AppShell({ children }: { children?: ReactNode }) {
             </Box>
           ))}
 
-          <Box
-            sx={{
-              width: 1,
-              height: 24,
-              background: MODERN.border,
-              mx: '4px',
-              display: { xs: 'none', md: 'block' },
-            }}
-          />
+          {terjemahMenu.atas.length > 0 && (
+            <Box
+              sx={{
+                width: 1,
+                height: 24,
+                background: MODERN.border,
+                mx: '4px',
+                display: { xs: 'none', md: 'block' },
+              }}
+            />
+          )}
           </Box>
 
           <LanguageSwitcher />
