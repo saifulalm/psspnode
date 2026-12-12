@@ -19,3 +19,6 @@ server/uploads/
 # dan berukuran GB; disimpan di server, bukan di repo. Lihat docs/BACKUP-RESTORE.md
 server/backups/
 server/backups.rar
+# Berkas keputusan impor staging — memuat tanda tangan pemilik data & alasan
+# persetujuan per baris. Tidak boleh masuk repo.
+server/data/keputusan-impor.json

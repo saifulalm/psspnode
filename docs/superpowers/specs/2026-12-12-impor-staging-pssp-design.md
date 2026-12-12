@@ -1,12 +1,17 @@
 # Rancangan Impor Data Staging PSSP (spesifikasi desain)
 
-Status: **menunggu tinjauan pemilik data**. Belum ada perubahan aplikasi, belum ada
-impor tulis, belum ada perubahan database.
+Status: **Tahap 2 (jalur tulis) selesai & terverifikasi** pada database uji
+`pssp_v2_import_test`. Impor ke `pssp_v2` (produksi) **belum** dijalankan dan
+masih butuh persetujuan terpisah. 40 baris tertahan menunggu keputusan
+pemilik data (§10).
 
 Tanggal: 2026-12-12
 Sumber data: workbook Google Sheets *staging data* (dipanggil "staging data" pada pesan
 pemilik), 10 tab, 5 di antaranya terlihat di menu.
 Target data: PostgreSQL `pssp_v2` (skema `public`, 28 tabel) di `127.0.0.1`.
+
+Ledger implementasi + bukti verifikasi:
+`.superpowers/sdd/2026-12-12-impor-staging-tahap-2/progress.md`.
 
 ---
 
@@ -47,6 +52,10 @@ batas bukti.
 
 ## 3. Hasil rekonsiliasi (ringkas, angka agregat)
 
+> **Angka di bawah ini adalah hitungan AUDIT AWAL (aturan lama), bukan angka
+> final.** Hitungan final dihitung ulang oleh perencana baru dan terkunci di
+> §3.1. Perbedaan dijelaskan di §3.2.
+
 | Pemeriksaan | Hasil |
 |---|---|
 | Masukan `dataset_PSSP` | 91 kolom, 1.813 baris nonkosong; 123 baris hanya berisi `id` + `siswa_id` (tanpa nama, dilewati importer) |
@@ -54,6 +63,53 @@ batas bukti.
 | Identitas bertentangan | 12 baris: nama sheet berbeda dari nama pemilik NIK di DB. 10 di antaranya memakai penanda `-` pada NIK, 2 memakai NIK 16 digit yang duplikat di sumber. Ketujuh konflik email ada di dalam 12 ini, bukan 7 kasus tambahan |
 | Kandidat beasiswa | 1.689 baris → pembaruan, 1 baris → pembuatan. Dari pembaruan: 1.676 cocok (siswa+jenjang+kampus), 13 memakai fallback "satu beasiswa dengan jenjang sama". 1.674 ID beasiswa unik jadi target; 15 target dipakai lebih dari sekali |
 | Kemiringan database | `jenjang IS NULL` = 0 pada `pembayaran`, `dokumen`, `dokumen_upload` — tidak ada alasan menjalankan `backfillJenjang()` |
+
+### 3.1 Angka final (terkunci, dihitung perencana baru)
+
+Sumber: SHA-256 `e2d77b18e1bb0ebbd4eda702d6a18db244bdfa902e6ef382e786d958cab6f1c4`,
+1.813 baris nonkosong.
+
+| Kategori | Jumlah |
+|---|---:|
+| Diproses | **1.650** |
+| Ditahan | **40** |
+| Dilewati | **123** |
+| **Total** | **1.813** |
+
+| Alasan | Jumlah |
+|---|---:|
+| `tanpa-nama` | 123 |
+| `fallback-jenjang` | 15 |
+| `target-berulang` | 15 |
+| `master-belum-ada` | 5 |
+| `konflik-tulis-siswa` | 4 |
+| `nik-duplikat-sumber` | 2 |
+| `jenjang-berbeda-kampus-sama` | 1 |
+
+Ledger rinci + bukti verifikasi:
+`.superpowers/sdd/2026-12-12-impor-staging-tahap-2/progress.md`.
+
+### 3.2 Mengapa angka audit awal tidak berlaku lagi
+
+Empat aturan baru mengubah pengelompokan baris:
+
+1. **NIK placeholder `-` dikeluarkan dari peta pencocokan.** Di database ada
+   siswa dengan NIK persis `-` (id 168) dan sumber memuat 11 baris bertanda `-`.
+   Semuanya menunjuk satu orang yang sama, dan 10 di antaranya salah ditahan
+   sebagai `nik-beda-nama`. Sekarang penanda itu berarti "tidak ada NIK" dan
+   baris dicocokkan lewat nama.
+2. **Perbandingan jenjang dibuat peka huruf besar-kecil.** Sumber `PROFESI` vs
+   database `Profesi`. Tanpa normalisasi, 2 baris kehilangan targetnya dan
+   salah dilaporkan `kandidat-baru` padahal baris itu sudah ada.
+3. **Bentrok nilai UNIQUE dideteksi.** 209 baris (email) + 333 baris (NIK)
+   pada hitungan awal menulis nilai milik siswa lain; itu akan menggagalkan
+   SELURUH transaksi impor.
+4. **Konflik tulis antar baris untuk satu siswa dideteksi.** 2 siswa punya
+   2 baris sumber masing-masing yang menulis `kabkota` berbeda.
+
+Konsekuensinya: hitungan "363 cocok via NIK / 1.327 via nama" pada tabel di atas
+tidak lagi berlaku sebagai hitungan perencana — perencana baru menghitung
+sendiri, dan yang mengikat adalah angka §3.1.
 
 Konsekuensi penting dari kode, bukan dari tebakan: pada
 `server/scripts/import-pssp.mjs:206-232` konflik email hanya membuat **nilai email**

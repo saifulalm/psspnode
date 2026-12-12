@@ -93,8 +93,13 @@ export function normalKepalaHeader(nilai) {
  *
  * Label dicocokkan per nama (termasuk alias); bila tidak ketemu dan entri punya
  * `indeks`, posisi itu dipakai sebagai cadangan dan dicatat di `dariPosisi`.
+ *
+ * Opsi `pakaiPosisi: false` mematikan fallback posisi. Jalur impor `dataset_PSSP`
+ * memakainya supaya label berulang di blok dokumen tidak pernah mengambil alih
+ * kolom yang sudah terpetakan lewat nama.
  */
-export function petaIndeks(header, peta) {
+export function petaIndeks(header, peta, opsi = {}) {
+  const { pakaiPosisi = true } = opsi;
   const posisi = new Map();
   header.forEach((h, i) => {
     const k = normalKepalaHeader(h);
@@ -109,7 +114,7 @@ export function petaIndeks(header, peta) {
     const kandidat = [e.kolom, ...(e.alias ?? [])].map(normalKepalaHeader);
     let i = kandidat.map((k) => posisi.get(k)).find((v) => v !== undefined);
 
-    if (i === undefined && Number.isInteger(e.indeks)) {
+    if (i === undefined && pakaiPosisi && Number.isInteger(e.indeks)) {
       i = e.indeks;
       dariPosisi.push(e.kolom);
     }

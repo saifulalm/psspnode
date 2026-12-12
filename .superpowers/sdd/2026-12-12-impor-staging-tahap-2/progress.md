@@ -1,0 +1,262 @@
+# Ledger — Impor Staging PSSP Tahap 2 (jalur tulis)
+
+Tugas: mengimplementasikan jalur tulis impor `dataset_PSSP` ke PostgreSQL
+`pssp_v2` sesuai
+`docs/superpowers/specs/2026-12-12-impor-staging-pssp-design.md`.
+
+Tanggal: 2026-12-12
+Status: **selesai — terverifikasi pada database uji `pssp_v2_import_test`**
+
+---
+
+## R1 — Putusan yang diambil di sesi ini
+
+### R1.1 — Perencana wajib membedakan ID siswa dan ID beasiswa
+
+Baris rencana sekarang membawa **dua id terpisah**:
+
+| Field | Arti | Dipakai untuk |
+|---|---|---|
+| `siswaId` | id baris `siswa` | pembaruan tabel `siswa` |
+| `target.id` | id baris `beasiswa` | pembaruan tabel `beasiswa` |
+
+**Ruling:** kedua id tidak boleh pernah dicampur. `beasiswa.id` dan `siswa.id`
+adalah dua baris tabel yang berbeda, tidak ada hubungannya.
+
+### R1.2 — Bug yang ditemukan & diperbaiki
+
+Audit jalur tulis menemukan **empat** kelas kesalahan, semuanya would've
+menimpa orang yang salah atau menggagalkan seluruh impor:
+
+| # | Bug | Dampak | Perbaikan |
+|---|---|---|---|
+| 1 | `jalur-tulis.mjs` memakai `item.target.id` (id **beasiswa**) untuk `tx.siswa.update()` | menulis ke siswa yang salah | pakai `item.siswaId` |
+| 2 | Perencana tidak pernah menyertakan `siswaId` pada baris `diproses` (0 dari 1.642 baris) | `siswaId` undefined → `BigInt(undefined)` → crash | `siswaId` diisi di semua baris |
+| 3 | NIK placeholder `-` dipakai sebagai kunci pencocokan | 11 baris sumber semuanya menunjuk satu siswa (id 168); 10 di antaranya salah ditahan `nik-beda-nama` | placeholder dikeluarkan dari peta NIK (`prepareState` + `nikPencocok`) |
+| 4 | Bentrok nilai UNIQUE (`siswa.nik`, `siswa.email`) tidak dideteksi | menulis email milik siswa lain → error constraint → **seluruh 1.648 baris** gagal | deteksi di perencana, alasan `nik-bentrok-unik` / `email-bentrok-unik` |
+
+### R1.3 — Konflik tulis pada kolom siswa ditahan, bukan "yang terakhir menang"
+
+Satu siswa boleh punya beberapa baris sumber (jenjang S1 + S2 + Profesi). Kalau
+dua baris menulis kolom yang sama dengan nilai berbeda, hanya satu yang bisa
+menang, dan "terakhir menang" berarti urutan file menentukan isi database.
+
+**Ruling:** SEMUA baris yang bertabrakan ditahan dengan alasan
+`konflik-tulis-siswa`. Patch `beasiswa` baris tersebut tetap ditulis (target
+beasiswa unik per baris, jadi tidak bertabrakan).
+
+### R1.4 — Pencocokan jenjang dibuat peka huruf besar-kecil
+
+Sumber memakai `PROFESI`, database memakai `Profesi` untuk jenjang yang sama.
+Tanpa normalisasi, baris tersebut kehilangan targetnya dan salah dilaporkan
+sebagai `kandidat-baru` padahal baris itu sudah ada.
+
+**Ruling:** perbandingan jenjang untuk pencocokan target memakai
+`toLowerCase()`. `jenjangKanonik` **tetap tidak** dipakai untuk pencocokan
+(ia memetakan banyak jenjang berbeda ke "Lainnya" → bisa collide pada satu
+target, kelas kesalahan paling berbahaya).
+
+### R1.5 — `degree_en` tidak lagi disalin dari sumber
+
+Kolom `Degree (English)` di sumber memakai tanda kutip tipografis
+(`Bachelor’s Degree`) dan memuat salah ketik (`Llicense`, 3 baris). Database
+memakai kutip ASCII. Menyalinnya berarti menyimpan nilai yang berbeda dari
+seluruh baris lain dan bergerak terus-menerus.
+
+**Ruling:** `degree_en` SELALU diturunkan dari `DEGREE_EN[jenjangKanonik(...)]`.
+Nilai `Lisensi` juga dikoreksi dari `Licensure` → `License` (nilai yang sudah
+dipakai 6 baris di database).
+
+### R1.6 — Jejak audit harus bisa dicari
+
+Sebelumnya `penyimpan` dihitung lalu dibuang (`changed_by: null`,
+`user_id: null`, `request_url: null`) — jejak impor tak bisa dibedakan dari
+mutasi aplikasi biasa.
+
+**Ruling:** penanda proses `import-staging` (nilai yang sudah dipakai
+`import-staging.mjs` dan sudah ada di 363 baris `siswa`) ditulis ke
+`audit_log.changed_by`, `app_logs.user_id`, dan `app_logs.request_url`
+(`import:<tabel>`). Kolom `dientry_oleh` pada `siswa` & `beasiswa` juga
+diisi nilai yang sama.
+
+### R1.7 — `jenjang-berbeda-kampus-sama` sebagai alasan tersendiri
+
+Baris yang punya beasiswa di kampus yang sama tapi jenjang berbeda (mis.
+sumber `Associate Degree`, database `D3`) ditahan dengan alasan baru, bukan
+`kandidat-baru` — supaya pemilik data bisa membedakannya dari peserta yang
+benar-benar belum ada.
+
+### R1.8 — Flag `--backfill` dihapus
+
+Flag itu hanya mencetak peringatan tanpa melakukan apa pun (no-op yang
+menipu). `backfillJenjang()` memang tak perlu dijalankan (audit menunjukkan
+`jenjang IS NULL` = 0 pada `pembayaran`/`dokumen`/`dokumen_upload`), jadi
+flag-nya dihapus daripada dipertahankan sebagai hiasan.
+
+### R1.9 — Angka rekonsiliasi dikunci ulang
+
+Aturan R1.2–R1.4 mengubah pengelompokan baris. Angka lama (diproses 1.642 /
+ditahan 48) tidak berlaku lagi. Angka final (§R2) dihitung ulang oleh
+perencana dan mengikat spec §3.
+
+---
+
+## R2 — Angka rekonsiliasi final (SHA-256 `e2d77b18…`)
+
+Sumber: `dataset_PSSP`, 1.813 baris nonkosong, 91 kolom.
+
+| Kategori | Jumlah |
+|---|---:|
+| Diproses | **1.650** |
+| Ditahan | **40** |
+| Dilewati | **123** |
+| **Total** | **1.813** |
+
+| Alasan | Jumlah |
+|---|---:|
+| `tanpa-nama` | 123 |
+| `fallback-jenjang` | 15 |
+| `target-berulang` | 15 |
+| `master-belum-ada` | 5 |
+| `konflik-tulis-siswa` | 4 |
+| `nik-duplikat-sumber` | 2 |
+| `jenjang-berbeda-kampus-sama` | 1 |
+
+Perubahan terhadap hitungan pertama (diproses 1.642 / ditahan 48):
+
+- **+10** baris `nik-beda-nama` palsu hilang (akibat R1.2 placeholder).
+- **+1** baris `kandidat-baru` → kini `jenjang-berbeda-kampus-sama`.
+- **+2** baris `kandidat-baru` → kini `diproses` (baris 417 & 1193; keduanya
+  memang ada di DB —{id 358} & {id 17693} — dan sebelumnya salah hilang
+  targetnya karena perbandingan jenjang peka huruf besar-kecil).
+- **−4** baris `konflik-tulis-siswa` (baris 1182 & 1662 → 4 baris karena
+  masing-masing siswa punya 2 baris sumber yang bertabrakan).
+
+---
+
+## R3 — Bukti verifikasi
+
+Semua dijalankan terhadap `pssp_v2_import_test` (salinan dari bundel backup
+`pssp-20261210-104817`), bukan terhadap `pssp_v2`.
+
+| Kriteria | Perintah | Hasil |
+|---|---|---|
+| Rekonsiliasi utuh | `laporan-rekonsiliasi.mjs` | 1.650 + 40 + 123 = **1.813** ✓ |
+| Uji unit | `vitest run tests/unit/impor-pssp.test.ts` | **27/27** ✓ |
+| Suite server | `vitest run` | **340/340** ✓ (42 file) |
+| Lint | `npm run lint` | 0 error ✓ |
+| Build | `npm run build` | LOLOS ✓ |
+| Impor nyata | `import-pssp.mjs --jalankan` (DB uji) | 1.648 baris ditulis, 3.292 jejak audit ✓ |
+| Pasangan audit | hitung `audit_log` vs `app_logs` | 3.292 : 3.292 = **1:1** ✓ |
+| Baris tak bertambah | `count(*)` | siswa 1.612 → 1.612 · beasiswa 1.691 → 1.691 ✓ |
+| Produksi tak tersentuh | hitung pada `pssp_v2` | `audit_log` 3.107 · `app_logs` 3.651 · 0 baris `import-staging` ✓ |
+| Idempotensi | impor kedua, bandingkan SHA-256 isi `siswa`+`beasiswa` (abaikan `updated_at`/`created_at`) | hash **identik** ✓ |
+| Pemulihan | stub `audit-impor.mjs` melempar | importer gagal · checksum **identik** · 0 baris tersisa ✓ |
+
+### R3.1 — Detail idempotensi
+
+Impor pertama menulis 1.644 baris `siswa` + 1.648 baris `beasiswa`.
+Impor kedua menulis 338 baris `siswa` + 1.648 baris `beasiswa` (baris `siswa`
+menurun karena aturan "hanya isi kolom kosong" sudah terpenuhi pada impor
+pertama). Hash isi tetap sama:
+
+```
+siswaHash    7368922321f4a76ab8e473a5a29725d50ba1f99d3e9b89daa0434ef6cda72493
+beasiswaHash 5baba664ca6dc747000edb61118e036db7b629e4c373dd59fec1cade389fa743
+```
+
+Ditambah baris `audit_log`/`app_logs` dan menyentuh `updated_at` — itu
+diizinkan oleh spec §6.0 butir 11. Yang diukur adalah nilai substantif.
+
+### R3.2 — Detail pemulihan
+
+Stub `audit-impor.mjs` yang melempar membuat importer berhenti dengan
+`Impor gagal: STUB UJI: pencatatan audit gagal`. Snapshot sebelum/sesudah
+identik pada keenam metrik (jumlah `siswa`, `beasiswa`, `audit_log`,
+`app_logs`, checksum isi `siswa`, checksum isi `beasiswa`). Tidak ada baris
+yang tersisa tertulis — seluruh transaksi terbatalkan.
+
+---
+
+## R4 — Jebakan yang ditemukan ( transferable )
+
+- **ID berbeda tabel tak boleh dicampur dalam satu rencana.** `siswa.id` dan
+  `beasiswa.id` sama-sama `BigInt` dan sama-sama "id baris" — kode yang
+  memakai satu untuk keduanya lolos review mata. Perencana harus selalu
+  membawa KEDUA id secara eksplisit.
+- **Nilai UNIQUE di database harus dideteksi di lapisan sebelum tulis.**
+  `siswa.nik` dan `siswa.email` punya index unik; menulis nilai milik orang
+  lain menggagalkan SELURUH transaksi (bukan baris itu saja), karena impor
+  sengaja satu transaksi.
+- **Penanda bukan identitas.** NIK berupa `-` (dan nilai kosong) harus
+  dikeluarkan dari peta pencocokan, bukan cuma dari validasi tulis.
+  Database bisa saja punya baris dengan NIK persis `-`, dan itu berubah
+  semua baris sumber bertanda `-` jadi menunjuk satu orang.
+- **Perbandingan label sumber vs database harus disamakan normalisasinya.**
+  Sumber `PROFESI` vs database `Profesi` → target hilang → baris dilaporkan
+  sebagai "kandidat baru" padahal sudah ada. Gejalanya: jumlah
+  `kandidat-baru` naik tanpa sebab.
+- **`degree_en` jangan disalin dari sumber.** Sumber memuat tanda kutip
+  tipografis & salah ketik; menyalinnya membuat baris bergerak terus.
+  Nilai harus diturunkan dari kanonik yang sudah dipakai database.
+- **Jejak audit tanpa penanda proses tak bisa dicari.** `changed_by: null`
+  membuat baris impor indistinguishable dari mutasi aplikasi biasa.
+- **Uji idempotensi harus mengukur ISI, bukan jumlah baris.** `updated_at`
+  selalu berubah dan `audit_log` selalu bertambah; yang penting adalah
+  checksum nilai substantif sebelum vs sesudah.
+- **Uji pemulihan harus mengganti modul, bukan hanya hope.** Menempel stub
+  yang melempar pada `audit-impor.mjs` membuktikan rollback tanpa perlu
+ access ke database produksi.
+
+---
+
+## R5 — Yang TIDAK dikerjakan di sesi ini
+
+- **Tidak ada impor ke `pssp_v2` (produksi).** Tahap itu di luar rencana ini
+  dan butuh persetujuan terpisah: backup pra-impor, kunci sumber
+  diverifikasi ulang, kriteria rollback yang disepakati.
+- **Tidak ada baris `ditahan` yang ditulis.** 40 baris tertahan menunggu
+  keputusan pemilik data (§10 spec). Berkas keputusan
+  `server/data/keputusan-impor.json` (tidak masuk Git) mengizinkan
+  nomor baris + alasan saja.
+- **Tab selain `dataset_PSSP` tidak diimpor.** `dataset_beasiswa` memang
+  ditolak importer generik; memperbaikinya adalah pekerjaan terpisah.
+- **Master `universitas`/`jurusan` tidak dibuat baru.** 5 baris tertahan
+  dengan alasan `master-belum-ada`.
+- **Tidak ada perubahan Prisma schema, API, atau `web/`.**
+
+---
+
+## R6 — Perintah verifikasi
+
+```bash
+# Rekonsiliasi baca-saja (tidak menulis)
+node server/scripts/laporan-rekonsiliasi.mjs --file <csv> --out <dir>
+
+# Dry-run (tidak menulis)
+cd server && node scripts/import-pssp.mjs --file <csv>
+
+# Jalur tulis — hanya ke `pssp_v2` atau `pssp_v2_import_test`
+cd server && DATABASE_URL="postgresql://…@127.0.0.1:5432/pssp_v2_import_test" \
+  node scripts/import-pssp.mjs --file <csv> --jalankan
+
+# Uji
+cd server && npx vitest run tests/unit/impor-pssp.test.ts
+cd server && npm run lint && npm run build
+```
+
+---
+
+## R7 — Berkas yang disentuh
+
+| Berkas | Status | Isi |
+|---|---|---|
+| `server/scripts/lib/impor-pssp.mjs` | baru | perencana murni (tanpa database) |
+| `server/scripts/lib/audit-impor.mjs` | baru | `app_logs` + `audit_log` dalam transaksi mutasi |
+| `server/scripts/lib/jalur-tulis.mjs` | baru | penerapan rencana dalam satu transaksi |
+| `server/scripts/lib/keputusan-impor.mjs` | baru | berkas keputusan pemilik + penyaring baris |
+| `server/scripts/laporan-rekonsiliasi.mjs` | baru | pelapor baca-saja (JSON + Markdown) |
+| `server/scripts/import-pssp.mjs` | diubah | jalur tulis baru (dry-run bawaan) |
+| `server/scripts/lib/peta-kolom.mjs` | diubah | opsi `pakaiPosisi` |
+| `server/tests/unit/impor-pssp.test.ts` | baru | 27 uji aturan identitas & target |
+| `.gitignore` | diubah | `server/data/keputusan-impor.json` |
