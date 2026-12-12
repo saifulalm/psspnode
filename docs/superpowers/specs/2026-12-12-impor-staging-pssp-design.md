@@ -1,9 +1,8 @@
 # Rancangan Impor Data Staging PSSP (spesifikasi desain)
 
-Status: **Tahap 2 (jalur tulis) selesai & terverifikasi** pada database uji
-`pssp_v2_import_test`. Impor ke `pssp_v2` (produksi) **belum** dijalankan dan
-masih butuh persetujuan terpisah. 40 baris tertahan menunggu keputusan
-pemilik data (§10).
+Status: **Tahap 2 (jalur tulis) selesai & terverifikasi**, dan **impor ke
+`pssp_v2` (produksi) sudah dijalankan** pada 2026-12-12. 40 baris tertahan
+menunggu keputusan pemilik data (§10).
 
 Tanggal: 2026-12-12
 Sumber data: workbook Google Sheets *staging data* (dipanggil "staging data" pada pesan

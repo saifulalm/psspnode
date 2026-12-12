@@ -5,7 +5,8 @@ Tugas: mengimplementasikan jalur tulis impor `dataset_PSSP` ke PostgreSQL
 `docs/superpowers/specs/2026-12-12-impor-staging-pssp-design.md`.
 
 Tanggal: 2026-12-12
-Status: **selesai — terverifikasi pada database uji `pssp_v2_import_test`**
+Status: **selesai — terverifikasi pada database uji `pssp_v2_import_test`, lalu
+dijalankan ke `pssp_v2` (produksi) pada 2026-12-12**
 
 ---
 
@@ -216,6 +217,124 @@ berbeda) → angka berbeda sesuai penjelasan R3.3.
 
 ---
 
+## R8 — Impor ke produksi (`pssp_v2`), 2026-12-12
+
+Tahap 2 yang tadinya hanya terverifikasi di database uji dijalankan ke
+`pssp_v2` (produksi) setelah prasyarat berikut terpenuhi:
+
+### R8.1 — Prasyarat & urutannya
+
+| # | Prasyarat | Bukti |
+|---|---|---|
+| 1 | Backup pra-impor | `server/backups/pssp-preimport-20261212/` — 28 tabel, 16.109 baris, `database.json` + `schema.sql` + `manifest.json` |
+| 2 | Kunci sumber terverifikasi | SHA-256 sumber `e2d77b18…` cocok dengan `sumberSha256` di berkas keputusan |
+| 3 | Dry-run terhadap produksi | 1.650 diproses · 40 ditahan · 123 dilewati (1.813 total) |
+| 4 | Berkas keputusan | `server/data/keputusan-impor.json` — daftar `disetujui` **kosong**, jadi hanya baris yang tak dipertanyakan yang ditulis |
+| 5 | Eksekusi | `node scripts/import-pssp.mjs --file <csv> --jalankan` → 1.650 baris ditulis, 3.222 jejak audit, **satu transaksi** |
+
+Backup pra-impor disimpan di luar Git (`server/backups/` sudah ada di
+`.gitignore`) dan menjadi kriteria rollback: bila verifikasi pasca-impor
+gagal, `restore.mjs` dengan bundel itu mengembalikan `pssp_v2` ke state
+sebelum impor.
+
+### R8.2 — Hasil impor produksi
+
+```
+baris ditulis      : 1650
+baris ditolak      : 40
+siswa diperbarui   : 1572
+beasiswa diperbarui: 1650
+baris audit        : 3222
+```
+
+### R8.3 — Verifikasi pasca-impor (produksi)
+
+| Kriteria | Hasil |
+|---|---|
+| Pasangan audit 1:1 | `audit_log` 3.222 = `app_logs` 3.222 (siswa 1.572 · beasiswa 1.650) ✓ |
+| Jumlah baris tabel tak berubah | siswa 1.612 → 1.612 · beasiswa 1.691 → 1.691 ✓ |
+| Penanda jejak | `dientry_oleh='import-staging'`: siswa 1.596 · beasiswa 1.650 ✓ |
+| **Isi per-baris cocok dengan sumber** | **18.719 perbandingan (1.662 siswa + 17.057 beasiswa) — 0 tidak cocok** ✓ |
+| Struktur database utuh | 28 tabel · pembayaran 2.317 · dokumen 362 · users 4 ✓ |
+| Aplikasi sehat | `GET /api/health` → 200 `{"status":"ok"}` ✓ |
+| Idempotensi | impor kedua pada DB uji menghasilkan hash isi identik ✓ |
+
+Verifikasi isi per-baris (`scripts/verifikasi-isi-impor.mjs`) adalah bukti
+paling kuat: ia membandingkan nilai yang **seharusnya** tertulis dengan nilai
+yang **nyata** tertulis, per baris per kolom — bukan sekadar "terjadi
+perubahan".
+
+### R8.4 — Alat verifikasi yang dibuat jadi permanen
+
+Semula skrip verifikasi ditulis sekali-pakai (di-`_probe-*.mjs`) lalu
+dihapus. Sekarang keduanya alat permanen di repo:
+
+| Skrip | Fungsi |
+|---|---|
+| `scripts/verifikasi-impor.mjs` | snapshot sebelum/sesudah + uji kriteria penerimaan (pasangan audit, jumlah baris, jejak). `--simpan <file>` untuk menyimpan snapshot |
+| `scripts/verifikasi-isi-impor.mjs` | bandingkan nilai yang tertulis vs yang seharusnya tertulis, per baris per kolom. Kode keluar 1 bila ada yang tidak cocok |
+| `scripts/laporan-tertahan.mjs` | laporan Markdown + JSON per kategori penahanan, dengan penjelasan masalah & keputusan yang dibutuhkan — untuk pemilik data |
+
+Ditambahkan juga skrip npm: `impor:pssp`, `impor:pssp:rekonsiliasi`,
+`impor:pssp:tertahan`, `impor:pssp:verifikasi`, `impor:pssp:verifikasi-isi`.
+
+### R8.5 — 40 baris yang tertahan
+
+Laporan: `scripts/laporan-tertahan.mjs` → `baris-tertahan-<sha>.md`.
+
+| Kategori | Jumlah |
+|---|---:|
+| `fallback-jenjang` | 15 |
+| `target-berulang` | 15 |
+| `master-belum-ada` | 5 |
+| `nik-duplikat-sumber` | 2 |
+| `konflik-tulis-siswa` | 2 |
+| `jenjang-berbeda-kampus-sama` | 1 |
+
+Baris-baris ini **tidak ditulis** dan menunggu keputusan pemilik data. Untuk
+memprosesnya: perbaiki sumber atau master, catat nomor baris + alasan di
+`server/data/keputusan-impor.json`, lalu jalankan impor ulang (berkas
+keputusan terikat pada SHA-256 sumber — sumber berubah ⇒ keputusan lama tak
+berlaku).
+
+### R8.6 — Catatan: `parity-check.mjs` gagal di mesin ini
+
+`npm run parity:check` gagal dengan `spawn mysql ENOENT` — MySQL tidak
+terpasang di mesin ini. Itu tidak terkait perubahan impor (parity membandingkan
+PostgreSQL dengan MySQL legacy). Tidak ada migrations/backend yang diubah,
+jadi parity tidak bisa bergeser.
+
+### R8.7 — Verifikasi ulang pada sesi lanjutan (2026-12-13)
+
+Sesi sebelumnya berakhir sebelum commit terpasang. Verifikasi diulang dari nol
+terhadap `pssp_v2` (produksi) untuk memastikan state yang diklaim benar-benar
+ada, bukan sekadar catatan:
+
+| Kriteria | Perintah | Hasil |
+|---|---|---|
+| Isi per-baris cocok dengan sumber | `verifikasi-isi-impor.mjs` | 1.650 baris · 1.662 + 17.057 = **18.719 perbandingan — 0 tidak cocok** ✓ |
+| Pasangan audit 1:1 | `verifikasi-impor.mjs --simpan` | `audit_log` 3.222 · `app_logs` 3.222 (siswa 1.572 · beasiswa 1.650) ✓ |
+| Jejak proses | query `audit_log.changed_by` | `import-staging` = **3.222** ✓ |
+| Penanda baris | `dientry_oleh='import-staging'` | siswa 1.596 · beasiswa 1.650 ✓ |
+| Jumlah baris tabel | `count(*)` | siswa 1.612 · beasiswa 1.691 ✓ |
+| Struktur database | `information_schema.tables` | **28 tabel** ✓ |
+| Baris lain utuh | `count(*)` | pembayaran 2.317 · dokumen 362 · users 4 ✓ |
+| Laporan tertahan | `laporan-tertahan.mjs` | 40 baris: fallback-jenjang 15 · target-berulang 15 · master-belum-ada 5 · nik-duplikat-sumber 2 · konflik-tulis-siswa 2 · jenjang-berbeda-kampus-sama 1 ✓ |
+| Unit test | `vitest run tests/unit/impor-pssp.test.ts` | **27/27** ✓ |
+| Suite server | `vitest run` | **340/340** (42 file) ✓ |
+| Suite web + shared | `npm run test` | web **454/454** (58 file) · shared **13/13** ✓ |
+| Lint | `npm run lint` | 0 error (1 warning lama `upload.service.ts`) ✓ |
+| Build | `npm run build` | LOLOS ✓ |
+| Aplikasi sehat | `GET /api/health` | 200 `{"status":"ok"}` ✓ |
+
+**Jebakan baru (terpindahkan):** server dev repo ini bind ke port **4010**,
+bukan 4000 — port 4000 dipakai proses lain di mesin ini. Health check ke 4000
+mengembalikan kosong (connection refused) dan terlihat seperti server mati,
+padahal server berjalan normal di 4010. Always baca baris `"port"` dari log
+startup sebelum concluding server tak jalan.
+
+---
+
 ## R4 — Jebakan yang ditemukan (transferable)
 
 - **ID berbeda tabel tak boleh dicampur dalam satu rencana.** `siswa.id` dan
@@ -254,20 +373,21 @@ berbeda) → angka berbeda sesuai penjelasan R3.3.
 
 ---
 
-## R5 — Yang TIDAK dikerjakan di sesi ini
+## R5 — Yang TIDAK dikerjakan
 
-- **Tidak ada impor ke `pssp_v2` (produksi).** Tahap itu di luar rencana ini
-  dan butuh persetujuan terpisah: backup pra-impor, kunci sumber
-  diverifikasi ulang, kriteria rollback yang disepakati.
+> Catatan: butir "impor ke `pssp_v2`" di versi ledger sebelumnya sudah
+> **selesai** — lihat §R8.
+
 - **Tidak ada baris `ditahan` yang ditulis.** 40 baris tertahan menunggu
-  keputusan pemilik data (§10 spec). Berkas keputusan
+  keputusan pemilik data (§R8.5). Berkas keputusan
   `server/data/keputusan-impor.json` (tidak masuk Git) mengizinkan
   nomor baris + alasan saja.
 - **Tab selain `dataset_PSSP` tidak diimpor.** `dataset_beasiswa` memang
   ditolak importer generik; memperbaikinya adalah pekerjaan terpisah.
 - **Master `universitas`/`jurusan` tidak dibuat baru.** 5 baris tertahan
   dengan alasan `master-belum-ada`.
-- **Tidak ada perubahan Prisma schema, API, atau `web/`.**
+- **Tidak ada perubahan Prisma schema, API, atau `web/`.** Impor hanya
+  menulis ke tabel `siswa` & `beasiswa` yang sudah ada.
 
 ---
 
@@ -302,5 +422,9 @@ cd server && npm run lint && npm run build
 | `server/scripts/laporan-rekonsiliasi.mjs` | baru | pelapor baca-saja (JSON + Markdown) |
 | `server/scripts/import-pssp.mjs` | diubah | jalur tulis baru (dry-run bawaan) |
 | `server/scripts/lib/peta-kolom.mjs` | diubah | opsi `pakaiPosisi` |
+| `server/scripts/verifikasi-impor.mjs` | baru | snapshot + uji kriteria penerimaan impor |
+| `server/scripts/verifikasi-isi-impor.mjs` | baru | bandingkan isi tertulis vs yang seharusnya (per baris/kolom) |
+| `server/scripts/laporan-tertahan.mjs` | baru | laporan penahanan + keputusan yang dibutuhkan |
 | `server/tests/unit/impor-pssp.test.ts` | baru | 27 uji aturan identitas & target |
+| `server/package.json` | diubah | 5 skrip npm `impor:pssp:*` |
 | `.gitignore` | diubah | `server/data/keputusan-impor.json` |
