@@ -176,9 +176,47 @@ identik pada keenam metrik (jumlah `siswa`, `beasiswa`, `audit_log`,
 `app_logs`, checksum isi `siswa`, checksum isi `beasiswa`). Tidak ada baris
 yang tersisa tertulis — seluruh transaksi terbatalkan.
 
+### R3.3 — Jumlah `konflik-tulis-siswa` BERBEDA antar database: itu benar
+
+Konflik `konflik-tulis-siswa` muncul **2 baris** saat dry-run terhadap
+`pssp_v2` (produksi) tapi **4 baris** terhadap `pssp_v2_import_test` (salinan
+bundel 10 Des). Itu bukan bug — itu konsekuensi aturan "baris beridentitas
+lemah hanya boleh mengisi kolom yang masih kosong".
+
+Siswa id 180 (`Stevinus Tabuni`) punya dua baris sumber:
+
+| Baris | Bukti | Sumber `kabkota` | Perilaku |
+|---|---|---|---|
+| 212 | NIK | `Kabupaten Jayapura` | boleh menimpa |
+| 1106 | nama | `Kota Jayapura` | hanya boleh mengisi kolom kosong |
+
+- Di **produksi**, `kabkota` siswa 180 sudah terisi `Kabupaten Jayapura`.
+  Baris 212 menulis nilai yang sama (aman); baris 1106 menemukan kolom sudah
+  terisi jadi patch-nya kosong → **tidak ada bentrok** → 2 baris konflik.
+- Di **salinan uji** (bundel 10 Des), `kabkota` siswa 180 masih `NULL`.
+  Baris 212 mengisi `Kabupaten Jayapura`; baris 1106 juga mengisi kolom
+  (masih kosong saat kedua baris dihitung) dengan `Kota Jayapura` → dua nilai
+  berbeda untuk kolom yang sama → **kedua baris ditahan** → 4 baris konflik.
+
+Konsekuensinya: **hasil dry-run bergantung pada state database**, bukan
+sekadar pada file sumber. Ini memang perilaku yang diinginkan — bentrok
+harus terlihat dan ditahan, bukan "yang terakhir menang". Yang penting
+adalah perilaku tersebut **deterministik untuk state yang sama**: dua kali
+dry-run pada database yang sama menghasilkan angka yang sama.
+
+> Catatan: dataset `current-pssp.csv` memuat baris 212 dan 1106 dengan
+> `kabkota` yang saling berbeda untuk orang yang sama. Ini pertanyaan untuk
+> pemilik data (§10) — bukan sesuatu yang boleh diputuskan importer.
+
+### R3.4 — Verifikasi determinisme
+
+Dry-run dijalankan dua kali terhadap `pssp_v2_import_test` (state sama,
+setelah impor) → jumlah & kategori identik. Terhadap `pssp_v2` (state
+berbeda) → angka berbeda sesuai penjelasan R3.3.
+
 ---
 
-## R4 — Jebakan yang ditemukan ( transferable )
+## R4 — Jebakan yang ditemukan (transferable)
 
 - **ID berbeda tabel tak boleh dicampur dalam satu rencana.** `siswa.id` dan
   `beasiswa.id` sama-sama `BigInt` dan sama-sama "id baris" — kode yang
@@ -206,7 +244,13 @@ yang tersisa tertulis — seluruh transaksi terbatalkan.
   checksum nilai substantif sebelum vs sesudah.
 - **Uji pemulihan harus mengganti modul, bukan hanya hope.** Menempel stub
   yang melempar pada `audit-impor.mjs` membuktikan rollback tanpa perlu
- access ke database produksi.
+  access ke database produksi.
+- **Hasil dry-run bergantung pada state database, bukan hanya file sumber.**
+  Aturan "hanya isi kolom kosong" membuat patch berbeda tergantung isi
+  kolom di DB. Dua database dengan state berbeda bisa memberi jumlah baris
+  tertahan berbeda untuk file sumber yang sama. Itu bukan bug — tapi
+  laporan harus menyebut state yang dipakai, dan angkanya hanya boleh
+  dibandingkan antar database dengan state yang sama.
 
 ---
 
