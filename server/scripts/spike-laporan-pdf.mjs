@@ -5,6 +5,11 @@
  *   node server/scripts/spike-laporan-pdf.mjs
  *
  * Output: <tmpdir>/spike/payload.json
+ *
+ * Env:
+ *   API_BASE   — basis URL API dev (default http://127.0.0.1:4010)
+ *   MODE       — `semua` (default) atau `provinsi`
+ *   PROVINSI   — nama provinsi untuk mode `provinsi` (default Papua)
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +17,10 @@ import { tmpdir } from 'node:os';
 
 /** Basis URL API dev (port 4010 pada checkout ini). */
 const API = process.env.API_BASE ?? 'http://127.0.0.1:4010';
+/** Mode lembar: `semua` (lintas provinsi) atau `provinsi`. */
+const MODE = process.env.MODE ?? 'semua';
+/** Nama provinsi untuk mode `provinsi`. */
+const PROVINSI = process.env.PROVINSI ?? 'Papua';
 const OUT = join(tmpdir(), 'spike');
 mkdirSync(OUT, { recursive: true });
 
@@ -28,9 +37,14 @@ const cookie = login.headers
   .getSetCookie()
   .map((c) => c.split(';')[0])
   .join('; ');
-console.log('cookie:', cookie.slice(0, 40), '...');
 
-const res = await fetch(`${API}/api/dashboard/analytics/provinsi?mode=semua`, {
+/** Susun query mode lembar. */
+const query =
+  MODE === 'semua'
+    ? 'mode=semua'
+    : `mode=provinsi&provinsi=${encodeURIComponent(PROVINSI)}`;
+
+const res = await fetch(`${API}/api/dashboard/analytics/provinsi?${query}`, {
   headers: { Cookie: cookie },
 });
 if (!res.ok) throw new Error(`analytics gagal: ${res.status}`);

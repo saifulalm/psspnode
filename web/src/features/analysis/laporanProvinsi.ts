@@ -225,13 +225,14 @@ export function susunIsiLaporanProvinsi(lembar: LembarProvinsi, t: Terjemah): Is
           tampil: `${formatAngka(baris.barisBeasiswa)} (${formatPersen(baris.porsi)}%)`,
           nada: nadaUntuk(i, lembar.perProvinsi.length),
         })),
+        // Grafik & tabel memakai angka yang sama: jumlah BARIS beasiswa.
         catatan: t('analisis.provinsi.laporanCatatanGrafik'),
       },
       tabel: {
         kolom: kolomSebaran(t, 'analisis.provinsi.laporanKolomProvinsi'),
         baris: lembar.perProvinsi.slice(0, BARIS_TABEL).map((baris) => [
           baris.provinsi,
-          formatAngka(baris.peserta),
+          formatAngka(baris.barisBeasiswa),
           `${formatPersen(baris.porsi)}%`,
         ]),
       },
