@@ -117,7 +117,12 @@ try {
   );
 
   const barisProv = (await api(sesi.provinsi.sid, '/api/siswa?limit=100')).body.data;
-  const semuaPapua = barisProv.every((row) => row.provinsi === 'Papua');
+  // Data impor menyimpan "Provinsi Papua" dan baris seed "Papua" — keduanya
+  // wilayah yang sama. Perbandingan harus toleran prefiks, persis seperti
+  // row-scope di service layer.
+  const semuaPapua = barisProv.every((row) =>
+    ['Papua', 'Provinsi Papua'].includes(row.provinsi),
+  );
   catat('Semua baris user provinsi berada di wilayahnya', semuaPapua, `${barisProv.length} baris`);
 
   // --- 4. Mutasi lintas wilayah ditolak ---
@@ -236,8 +241,13 @@ try {
   catat('Print preview tersedia', print.status === 200, `status=${print.status} id=${idTerlihat ?? '-'}`);
 
   // Baris beasiswa di luar row-scope tidak boleh bisa di-print.
+  // Baris di luar row-scope: provinsi selain Papua (ejaan polos maupun
+  // berprefiks — keduanya di luar wilayah user Papua).
   const semuaBeasiswa = await prisma.beasiswa.findFirst({
-    where: { deleted_at: null, siswa: { NOT: { provinsi: 'Papua' } } },
+    where: {
+      deleted_at: null,
+      siswa: { NOT: { provinsi: { in: ['Papua', 'Provinsi Papua'] } } },
+    },
     select: { id: true },
   });
   if (semuaBeasiswa) {

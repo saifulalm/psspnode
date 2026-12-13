@@ -1,7 +1,8 @@
 import type { Prisma } from '@prisma/client';
-import { type CurrentUser } from '@pssp/shared';
+import { type CurrentUser, normalisasiProvinsi, varianProvinsi } from '@pssp/shared';
 import { prisma } from '../lib/prisma';
 import { getRincianInvoice, namaBerkasLink } from './invoice-rincian.service';
+import { predikatKabkotaDetail } from './analysis.provinsi.service';
 import { applyRowScope, buildRelationScopePredicate } from './scope.service';
 
 /**
@@ -25,6 +26,16 @@ export interface DashboardAnalyticsParams {
   jenjang?: string;
   /** Filter negara studi (mis. Australia). */
   negara?: string;
+  /** Filter kabupaten/kota (label kanonik dari UI). */
+  kabkota?: string;
+  /** Filter kampus (nama universitas). */
+  kampus?: string;
+  /** Filter jurusan. */
+  jurusan?: string;
+  /** Filter gender ("Pria"/"Wanita") — dibaca dari relasi `siswa`. */
+  gender?: string;
+  /** Filter program beasiswa. */
+  program?: string;
 }
 
 /** Hasil agregasi analytics dashboard. */
@@ -237,11 +248,6 @@ function keNumber(nilai: unknown): number {
   return Number.isFinite(angka) ? angka : 0;
 }
 
-/** Nama provinsi tanpa awalan "Provinsi " (mis. "Provinsi Papua" → "Papua"). */
-function provinsiTanpaPrefiks(nama: string): string {
-  return nama.trim().replace(/^provinsi\s+/i, '');
-}
-
 /**
  * Predikat filter provinsi yang toleran terhadap awalan "Provinsi ".
  *
@@ -253,13 +259,11 @@ function provinsiTanpaPrefiks(nama: string): string {
  * @param nama Nama provinsi dari filter (dengan atau tanpa awalan).
  */
 function filterNamaProvinsi(nama: string): Prisma.SiswaWhereInput {
-  const polos = provinsiTanpaPrefiks(nama);
+  const varian = varianProvinsi(nama);
+  if (varian.length === 0) return { id: { in: [] } };
   return {
-    OR: [
-      { provinsi: { equals: nama, mode: 'insensitive' } },
-      { provinsi: { equals: `Provinsi ${polos}`, mode: 'insensitive' } },
-    ],
-  };
+    OR: varian.map((v) => ({ provinsi: { equals: v, mode: 'insensitive' } })),
+  } as Prisma.SiswaWhereInput;
 }
 
 /**
@@ -299,6 +303,17 @@ export function buildBeasiswaAnalyticsFilter(
         ? [{ jenjang_pendidikan: { equals: params.jenjang, mode: 'insensitive' } }]
         : []),
       ...(params.negara ? [{ negara: { equals: params.negara, mode: 'insensitive' } }] : []),
+      ...(params.kabkota ? [{ siswa: predikatKabkotaDetail(params.kabkota) }] : []),
+      ...(params.kampus
+        ? [{ universitas: { equals: params.kampus, mode: 'insensitive' } }]
+        : []),
+      ...(params.jurusan ? [{ jurusan: { equals: params.jurusan, mode: 'insensitive' } }] : []),
+      ...(params.gender
+        ? [{ siswa: { jkelamin: { equals: params.gender as never } } }]
+        : []),
+      ...(params.program
+        ? [{ program_beasiswa: { equals: params.program, mode: 'insensitive' } }]
+        : []),
     ],
   } as Prisma.BeasiswaWhereInput;
 }
@@ -320,11 +335,16 @@ function jumlahBaris(count: unknown): number {
 }
 
 /**
- * Agregasi jumlah beasiswa per provinsi.
+ * Agregasi jumlah beasiswa per provinsi menjadi satu label per wilayah.
  *
  * Sumbernya baris `beasiswa` beserta `siswa.provinsi` (relasi), bukan kolom
  * `beasiswa.provinsi` — kolom itu diisi dari input klien dan bisa stale,
  * sehingga label chart bisa tak cocok dengan row-scope.
+ *
+ * Label dinormalisasi: data impor menyimpan "Provinsi Papua" sementara baris
+ * seed & user role `provinsi` memakai "Papua". Tanpa normalisasi satu wilayah
+ * terpecah jadi dua label dan role provinsi kehilangan 99% baris miliknya
+ * sendiri (4 dari 547).
  *
  * @param baris Baris beasiswa dengan provinsi siswa.
  */
@@ -334,7 +354,7 @@ function agregasiProvinsi(
   const peta = new Map<string, number>();
 
   for (const row of baris) {
-    const nama = row.siswa.provinsi ?? '(Tidak Diisi)';
+    const nama = normalisasiProvinsi(row.siswa.provinsi) || '(Tidak Diisi)';
     peta.set(nama, (peta.get(nama) ?? 0) + 1);
   }
 
@@ -462,6 +482,11 @@ export async function getDashboardAnalytics(
     AND: [
       siswaWhere,
       ...(params.provinsi ? [filterNamaProvinsi(params.provinsi)] : []),
+      // FilterKabupaten/kota & gender ada di tabel `siswa` sendiri.
+      ...(params.kabkota ? [predikatKabkotaDetail(params.kabkota)] : []),
+      ...(params.gender
+        ? [{ jkelamin: { equals: params.gender as never } }]
+        : []),
       // Filter negara hanya ada di `beasiswa`; siswa ikut dipersempit lewat
       // relasi supaya KPI totalSiswa konsisten dengan agregasi lain.
       ...(params.negara
@@ -662,7 +687,13 @@ export type DashboardDetailDimensi =
   | 'status_beasiswa'
   | 'jenjang'
   | 'negara'
-  | 'kelanjutan';
+  | 'kelanjutan'
+  // Dimensi baru R21 — panel detail per provinsi.
+  | 'kabkota'
+  | 'kampus'
+  | 'jurusan'
+  | 'gender'
+  | 'program';
 
 /** Parameter drill-down: filter aktif + irisan yang diklik. */
 export interface DashboardDetailParams extends DashboardAnalyticsParams {
@@ -773,6 +804,30 @@ function predikatDimensi(
     case 'kelanjutan':
       // Dimensi ini punya jalur detail sendiri; predikat ini hanya jaring aman.
       return { id: BigInt(-1) };
+    case 'kabkota':
+      // Label UI adalah nama kanonik ("Kabupaten Kepulauan Yapen"); drill-down
+      // memakai ULANG semua ejaan mentah yang mungkin ada di data.
+      return kosong
+        ? { siswa: { OR: [{ kabkota: null }, { kabkota: '' }] } }
+        : { siswa: predikatKabkotaDetail(nilai) };
+    case 'kampus':
+      return kosong
+        ? { OR: [{ universitas: null }, { universitas: '' }] }
+        : { universitas: { equals: nilai, mode: 'insensitive' } };
+    case 'jurusan':
+      return kosong
+        ? { OR: [{ jurusan: null }, { jurusan: '' }] }
+        : { jurusan: { equals: nilai, mode: 'insensitive' } };
+    case 'gender':
+      // Gender dibaca dari relasi `siswa` (kolom `siswa.jkelamin`) — kolom
+      // `beasiswa.jenis_kelamin` kosong pada mayoritas baris impor.
+      return kosong
+        ? { siswa: { OR: [{ jkelamin: null }, { jkelamin: '' } as never] } }
+        : { siswa: { jkelamin: { equals: nilai as never } } };
+    case 'program':
+      return kosong
+        ? { OR: [{ program_beasiswa: null }, { program_beasiswa: '' }] }
+        : { program_beasiswa: { equals: nilai, mode: 'insensitive' } };
   }
 }
 

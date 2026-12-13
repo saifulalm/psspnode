@@ -32,7 +32,13 @@ export type DimensiDetail =
   | 'status_beasiswa'
   | 'jenjang'
   | 'negara'
-  | 'kelanjutan';
+  | 'kelanjutan'
+  // Dimensi baru R21 — drill-down per provinsi.
+  | 'kabkota'
+  | 'kampus'
+  | 'jurusan'
+  | 'gender'
+  | 'program';
 
 /** Sasaran drill-down: satu irisan grafik. */
 export interface DetailTarget {
@@ -47,6 +53,12 @@ export interface DetailFilter {
   status_beasiswa: string;
   jenjang_pendidikan: string;
   negara: string;
+  /** Filter dimensi baru R21 — ikut diteruskan ke endpoint detail. */
+  kabkota?: string;
+  kampus?: string;
+  jurusan?: string;
+  gender?: string;
+  program?: string;
 }
 
 interface DetailBaris {
@@ -185,6 +197,11 @@ export function AnalisisDetailPanel({
       ...(filter.status_beasiswa ? { status_beasiswa: filter.status_beasiswa } : {}),
       ...(filter.jenjang_pendidikan ? { jenjang_pendidikan: filter.jenjang_pendidikan } : {}),
       ...(filter.negara ? { negara: filter.negara } : {}),
+      ...(filter.kabkota ? { kabkota: filter.kabkota } : {}),
+      ...(filter.kampus ? { kampus: filter.kampus } : {}),
+      ...(filter.jurusan ? { jurusan: filter.jurusan } : {}),
+      ...(filter.gender ? { gender: filter.gender } : {}),
+      ...(filter.program ? { program: filter.program } : {}),
     });
 
   const detailQuery = useQuery({

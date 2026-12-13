@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { CurrentUser } from '@pssp/shared';
+import { varianKabkota, varianProvinsi } from '@pssp/shared';
 
 /**
  * Row-level scoping — paritas dengan `WHERE CASE WHEN ...` di legacy controller.
@@ -43,6 +44,41 @@ import type { CurrentUser } from '@pssp/shared';
  */
 
 /**
+ * Predikat `provinsi` yang toleran terhadap awalan "Provinsi ".
+ *
+ * Data impor menyimpan `siswa.provinsi` = "Provinsi Papua" (847 baris)
+ * sementara baris seed & user role `provinsi` memakai "Papua". Dengan
+ * `equals` polos, user provinsi hanya melihat 4 dari 547 baris wilayahnya
+ * sendiri. Predikat ini menerima KEDUA ejaan — dan tak pernah membuat
+ * "Provinsi Provinsi Papua".
+ *
+ * @param nilai Nilai wilayah dari user.
+ */
+function predikatProvinsi(nilai: string): Prisma.SiswaWhereInput {
+  const varian = varianProvinsi(nilai);
+  if (varian.length === 0) return { id: { in: [] } };
+  return {
+    OR: varian.map((v) => ({ provinsi: { equals: v, mode: 'insensitive' } })),
+  } as Prisma.SiswaWhereInput;
+}
+
+/**
+ * Predikat `kabkota` yang toleran terhadap awalan "Kabupaten "/"Kota ".
+ *
+ * "Kabupaten Jayapura" dan "Kota Jayapura" TIDAK digabung — dua jenis
+ * wilayah berbeda. Nilai polos ("Jayapura") dipetakan ke regency.
+ *
+ * @param nilai Nilai wilayah dari user.
+ */
+function predikatKabkota(nilai: string): Prisma.SiswaWhereInput {
+  const varian = varianKabkota(nilai);
+  if (varian.length === 0) return { id: { in: [] } };
+  return {
+    OR: varian.map((v) => ({ kabkota: { equals: v, mode: 'insensitive' } })),
+  } as Prisma.SiswaWhereInput;
+}
+
+/**
  * Row-scope **fail-closed** — sumber tunggal untuk tabel yang punya relasi ke
  * `siswa` (`beasiswa`, `pembayaran`, `dokumen`).
  *
@@ -65,14 +101,14 @@ export function buildRelationScopePredicate<T = Prisma.SiswaWhereInput>(
     const value = user.provinsi?.trim();
     // Wilayah kosong -> 0 baris, bukan crash.
     return {
-      siswa: value ? { provinsi: { equals: value } } : { id: { in: [] } },
+      siswa: value ? predikatProvinsi(value) : { id: { in: [] } },
     } as T;
   }
 
   if (role === 'kabkota') {
     const value = user.kabkota?.trim();
     return {
-      siswa: value ? { kabkota: { equals: value } } : { id: { in: [] } },
+      siswa: value ? predikatKabkota(value) : { id: { in: [] } },
     } as T;
   }
 
@@ -100,12 +136,12 @@ export function buildSiswaScopePredicate<T = Prisma.SiswaWhereInput>(
 
   if (role === 'provinsi') {
     const value = user.provinsi?.trim();
-    return (value ? { provinsi: { equals: value } } : { id: { in: [] } }) as T;
+    return (value ? predikatProvinsi(value) : { id: { in: [] } }) as T;
   }
 
   if (role === 'kabkota') {
     const value = user.kabkota?.trim();
-    return (value ? { kabkota: { equals: value } } : { id: { in: [] } }) as T;
+    return (value ? predikatKabkota(value) : { id: { in: [] } }) as T;
   }
 
   if (role === 'administrator' || role === 'kemendagri') {
@@ -187,14 +223,16 @@ export function buildAlumniScopePredicate<T = Prisma.AlumniWhereInput>(
     const value = user.provinsi?.trim();
     // Wilayah kosong -> 0 baris, bukan crash.
     return {
-      asal_provinsi: value ? { equals: value } : { in: [] },
+      asal_provinsi: value
+        ? { in: varianProvinsi(value) }
+        : { in: [] },
     } as unknown as T;
   }
 
   if (role === 'kabkota') {
     const value = user.kabkota?.trim();
     return {
-      kab_kota: value ? { equals: value } : { in: [] },
+      kab_kota: value ? { in: varianKabkota(value) } : { in: [] },
     } as unknown as T;
   }
 
@@ -246,13 +284,16 @@ export function isWithinScope(
   if (role === 'provinsi') {
     const value = user.provinsi?.trim();
     if (!value) return false;
-    return (row.provinsi ?? '').trim() === value;
+    // Toleran awalan "Provinsi " (data impor vs seed/user).
+    const varian = varianProvinsi(value).map((v) => v.toLowerCase());
+    return varian.includes((row.provinsi ?? '').trim().toLowerCase());
   }
 
   if (role === 'kabkota') {
     const value = user.kabkota?.trim();
     if (!value) return false;
-    return (row.kabkota ?? '').trim() === value;
+    const varian = varianKabkota(value).map((v) => v.toLowerCase());
+    return varian.includes((row.kabkota ?? '').trim().toLowerCase());
   }
 
   // Role lain (siswa, gubernur, kemenlu) -> fail-closed: tak tercakup CASE

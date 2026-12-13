@@ -238,6 +238,11 @@ const id = {
   'analisis.kelanjutanPerJenjang': 'Per jenjang',
   'analisis.kelanjutanPerJenjangCatatan': '{total} mahasiswa · {lanjut} lanjut',
   'analisis.dimensi.kelanjutan': 'Kelanjutan jenjang',
+  'analisis.dimensi.kabkota': 'Kabupaten/kota',
+  'analisis.dimensi.kampus': 'Kampus',
+  'analisis.dimensi.jurusan': 'Jurusan',
+  'analisis.dimensi.gender': 'Gender',
+  'analisis.dimensi.program': 'Program beasiswa',
   'analisis.detailJenjangAwal': 'Dari {jenjang}',
   'analisis.csvJenjangAwal': 'jenjang_awal',
 
@@ -446,6 +451,134 @@ const id = {
     'Rata-rata IPK hanya memakai baris berisi IPK; biaya memakai kolom biaya atau invoice bila kolom kosong.',
   'analisis.laporanKaki': 'PSSP · Laporan analisis beasiswa',
   'analisis.laporanKolomPorsi': 'Porsi',
+  'analisis.provinsi.eyebrow': 'Analisis per provinsi',
+  'analisis.provinsi.judul': 'Lembar analisis tiap provinsi.',
+  'analisis.provinsi.catatan':
+    'Pilih provinsi lalu baca seluruh isinya: sebaran wilayah, kampus, jurusan, tren, dan kelengkapan data. Semua angka mengikuti wilayah akun Anda.',
+  'analisis.provinsi.stripJudul': 'Pilih provinsi',
+  'analisis.provinsi.stripCatatan': 'Gulir untuk seluruh provinsi yang terlihat oleh akun Anda.',
+  'analisis.provinsi.semua': 'Semua provinsi',
+  'analisis.provinsi.perbandinganJudul': 'Perbandingan antar provinsi',
+  'analisis.provinsi.perbandinganCatatan':
+    'Jumlah baris beasiswa tiap provinsi yang terlihat oleh akun Anda. Klik satu baris untuk membuka rinciannya.',
+  'analisis.provinsi.semuaCatatan':
+    'Ringkasan lintas provinsi — daftar dan perbandingan jumlah peserta.',
+  'analisis.provinsi.dalamScope': 'Provinsi di luar wilayah akun Anda — angka ditampilkan nol.',
+  'analisis.provinsi.kpi': 'Angka kunci provinsi',
+  'analisis.provinsi.kpiPeserta': 'Peserta',
+  'analisis.provinsi.kpiBaris': 'Baris beasiswa',
+  'analisis.provinsi.kpiKampus': 'Kampus',
+  'analisis.provinsi.kpiJurusan': 'Jurusan',
+  'analisis.provinsi.kpiIpk': 'Rata-rata IPK',
+  'analisis.provinsi.kpiBiaya': 'Biaya tercatat',
+  'analisis.provinsi.kpiRealisasi': 'Realisasi',
+  'analisis.provinsi.kpiTunggakan': 'Tunggakan',
+  'analisis.provinsi.kpiRealisasiCatatan': 'Realisasi {nilai}',
+  'analisis.provinsi.perKabkota': 'Sebaran kabupaten/kota',
+  'analisis.provinsi.perKabkotaCatatan': 'Jumlah peserta per wilayah dalam provinsi ini.',
+  'analisis.provinsi.perKampus': 'Sebaran kampus',
+  'analisis.provinsi.perKampusCatatan': 'Kampus dengan penerima terbanyak di provinsi ini.',
+  'analisis.provinsi.perJurusan': 'Sebaran jurusan',
+  'analisis.provinsi.perJurusanCatatan': 'Jurusan studi yang paling banyak diikuti.',
+  'analisis.provinsi.perGender': 'Sebaran gender',
+  'analisis.provinsi.perGenderCatatan': 'Gender dibaca dari data peserta.',
+  'analisis.provinsi.perStatus': 'Status siswa & beasiswa',
+  'analisis.provinsi.perStatusCatatan': 'Komposisi status pada provinsi ini.',
+  'analisis.provinsi.perNegara': 'Negara tujuan studi',
+  'analisis.provinsi.perNegaraCatatan': 'Tempat studi penerima beasiswa di provinsi ini.',
+  'analisis.provinsi.perJenjang': 'Jenjang pendidikan',
+  'analisis.provinsi.perJenjangCatatan': 'Jumlah baris beasiswa per jenjang.',
+  'analisis.provinsi.perProgram': 'Program beasiswa',
+  'analisis.provinsi.perProgramCatatan': 'Program yang dipakai penerima di provinsi ini.',
+  'analisis.provinsi.tren': 'Tren 12 bulan',
+  'analisis.provinsi.trenCatatan': 'Jumlah baris beasiswa yang masuk per bulan.',
+  'analisis.provinsi.kelanjutan': 'Kelanjutan jenjang',
+  'analisis.provinsi.kelanjutanCatatan':
+    'Peserta yang melanjutkan ke jenjang lebih tinggi.',
+  'analisis.provinsi.kelengkapan': 'Kelengkapan data',
+  'analisis.provinsi.kelengkapanCatatan': 'Persen baris yang sudah terisi pada tiap kolom kunci.',
+  'analisis.provinsi.kelengkapanLabel.kabkota': 'Kabupaten/kota',
+  'analisis.provinsi.kelengkapanLabel.gender': 'Gender',
+  'analisis.provinsi.kelengkapanLabel.ipk': 'IPK',
+  'analisis.provinsi.kelengkapanLabel.tahunMulai': 'Tahun mulai',
+  'analisis.provinsi.kelengkapanLabel.kelulusanTepatWaktu': 'Kelulusan tepat waktu',
+  'analisis.provinsi.wawasanJudul': 'Wawasan & rekomendasi',
+  'analisis.provinsi.wawasanCatatan': 'Disusun dari kelengkapan data, sebaran, mutu akademik, dan keuangan provinsi ini.',
+  'analisis.provinsi.laporan': 'Laporan provinsi',
+  'analisis.provinsi.laporanCatatan': 'Satu PDF berisi ringkasan, sebaran, dan rekomendasi untuk provinsi terpilih.',
+  'analisis.provinsi.laporanUnduhPdf': 'Unduh PDF provinsi',
+  'analisis.provinsi.laporanUnduhCsv': 'Unduh CSV provinsi',
+  'analisis.provinsi.laporanJudulPdf': 'Laporan Analisis Beasiswa PSSP — {provinsi}',
+  'analisis.provinsi.laporanSubjudulPdf': 'Ringkasan sebaran, kelengkapan data, dan rekomendasi untuk {provinsi}.',
+  'analisis.provinsi.laporanRingkasan': 'Ringkasan provinsi',
+  'analisis.provinsi.laporanBagianKabkota': 'Sebaran kabupaten/kota',
+  'analisis.provinsi.laporanBagianKampus': 'Sebaran kampus',
+  'analisis.provinsi.laporanBagianJurusan': 'Sebaran jurusan',
+  'analisis.provinsi.laporanBagianGender': 'Sebaran gender',
+  'analisis.provinsi.laporanBagianStatus': 'Status siswa & beasiswa',
+  'analisis.provinsi.laporanBagianNegara': 'Negara tujuan studi',
+  'analisis.provinsi.laporanBagianJenjang': 'Jenjang pendidikan',
+  'analisis.provinsi.laporanBagianProgram': 'Program beasiswa',
+  'analisis.provinsi.laporanBagianKelengkapan': 'Kelengkapan data',
+  'analisis.provinsi.laporanKaki': 'PSSP · Laporan analisis provinsi · {provinsi}',
+  'analisis.provinsi.kelengkapanKolomNama': 'Kolom',
+  'analisis.provinsi.kelengkapanKolomTerisi': 'Terisi',
+  'analisis.provinsi.kelengkapanKolomTotal': 'Total',
+  'analisis.provinsi.laporanCatatan1':
+    'Sumber data: /api/dashboard/analytics/provinsi dengan filter dan row-scope akun yang sedang masuk.',
+  'analisis.provinsi.laporanCatatan2':
+    'Wilayah dinormalisasi: "Papua" dan "Provinsi Papua" dihitung sebagai satu provinsi.',
+  'analisis.provinsi.laporanCatatan3':
+    'Rata-rata IPK hanya memakai baris berisi IPK; biaya memakai kolom biaya tercatat.',
+  'analisis.provinsi.wawasan.kelengkapan.judul': 'Kelengkapan data belum ideal',
+  'analisis.provinsi.wawasan.kelengkapan.uraian':
+    'Kolom {dimensi} terisi pada {persen}% baris saja, sehingga rekap pada dimensi itu belum utuh.',
+  'analisis.provinsi.wawasan.kelengkapan.saran':
+    'Lengkapi kolom tersebut dari Data Entry agar angka provinsi bisa dipercaya.',
+  'analisis.provinsi.wawasan.ipkKosong.judul': 'IPK belum tercatat sama sekali',
+  'analisis.provinsi.wawasan.ipkKosong.uraian':
+    'Rata-rata IPK tidak bisa dihitung karena belum ada satu pun nilai IPK di provinsi ini.',
+  'analisis.provinsi.wawasan.ipkKosong.saran':
+    'Minta transkrip terbaru penerima dan unggah lewat Unggah Dokumen agar mutu akademik terukur.',
+  'analisis.provinsi.wawasan.ipkRendah.judul': 'Mutu akademik di bawah target',
+  'analisis.provinsi.wawasan.ipkRendah.uraian':
+    'Rata-rata IPK {ipk} masih di bawah target program {target}.',
+  'analisis.provinsi.wawasan.ipkRendah.saran':
+    'Tinjau penerima berIPK terendah dan pertimbangkan pendampingan akademik.',
+  'analisis.provinsi.wawasan.konsentrasiWilayah.judul': 'Sebaran terkonsentrasi di satu wilayah',
+  'analisis.provinsi.wawasan.konsentrasiWilayah.uraian':
+    '{nama} menampung {persen}% penerima di provinsi ini.',
+  'analisis.provinsi.wawasan.konsentrasiWilayah.saran':
+    'Periksa cakupan wilayah lain di provinsi ini supaya program tidak bergantung pada satu kabupaten/kota.',
+  'analisis.provinsi.wawasan.konsentrasiKampus.judul': 'Sebaran terkonsentrasi di satu kampus',
+  'analisis.provinsi.wawasan.konsentrasiKampus.uraian':
+    '{nama} menampung {persen}% penerima di provinsi ini.',
+  'analisis.provinsi.wawasan.konsentrasiKampus.saran':
+    'Perluas recruitment ke kampus lain agar risiko terpusat pada satu institusi.',
+  'analisis.provinsi.wawasan.realisasi.judul': 'Realisasi biaya masih rendah',
+  'analisis.provinsi.wawasan.realisasi.uraian':
+    'Baru {persen}% dari biaya tercatat yang terealisasi di provinsi ini.',
+  'analisis.provinsi.wawasan.realisasi.saran':
+    'Periksa tagihan yang belum terealisasi lalu melakukan follow-up ke penerima.',
+  'analisis.provinsi.wawasan.tunggakan.judul': 'Ada tunggakan tercatat',
+  'analisis.provinsi.wawasan.tunggakan.uraian':
+    'Total tunggakan di provinsi ini tercatat {jumlah}.',
+  'analisis.provinsi.wawasan.tunggakan.saran':
+    'Kirim pengingat ke penerima dengan tunggakan dan pantau jatuh temponya.',
+  'analisis.provinsi.wawasan.kelanjutan.judul': 'Kelanjutan studi masih rendah',
+  'analisis.provinsi.wawasan.kelanjutan.uraian':
+    'Hanya {persen}% peserta yang melanjutkan ke jenjang lebih tinggi.',
+  'analisis.provinsi.wawasan.kelanjutan.saran':
+    'Bina peserta yang hampir selesai jenjang agar mereka lanjut ke jenjang berikutnya.',
+  'analisis.provinsi.wawasan.status.judul': 'Status beasiswa banyak yang kosong',
+  'analisis.provinsi.wawasan.status.uraian':
+    '{persen}% baris belum punya status beasiswa, sehingga rekap aktif versus arsip belum bisa dipercaya.',
+  'analisis.provinsi.wawasan.status.saran':
+    'Lengkapi status beasiswa pada baris tersebut lewat Data Entry.',
+  'analisis.provinsi.wawasan.lengkap.judul': 'Data inti lengkap',
+  'analisis.provinsi.wawasan.lengkap.uraian':
+    'Tidak ada kolom kunci yang kosong di atas ambang pada provinsi ini ({jumlah} baris).',
+  'analisis.provinsi.wawasan.lengkap.saran': 'Pertahankan ritme pembaruan data dan tinjau ulang tiap kuartal.',
 } as const;
 
 export type KunciTerjemah = keyof typeof id;
@@ -679,6 +812,11 @@ const en: Record<KunciTerjemah, string> = {
   'analisis.kelanjutanPerJenjang': 'Per degree level',
   'analisis.kelanjutanPerJenjangCatatan': '{total} students · {lanjut} continued',
   'analisis.dimensi.kelanjutan': 'Degree progression',
+  'analisis.dimensi.kabkota': 'Regency/city',
+  'analisis.dimensi.kampus': 'Campus',
+  'analisis.dimensi.jurusan': 'Major',
+  'analisis.dimensi.gender': 'Gender',
+  'analisis.dimensi.program': 'Scholarship programme',
   'analisis.detailJenjangAwal': 'From {jenjang}',
   'analisis.csvJenjangAwal': 'starting_degree',
 
@@ -882,6 +1020,138 @@ const en: Record<KunciTerjemah, string> = {
     'Average GPA uses rows with a GPA; cost uses the cost column or invoices when it is empty.',
   'analisis.laporanKaki': 'PSSP · Scholarship analysis report',
   'analisis.laporanKolomPorsi': 'Share',
+  'analisis.provinsi.eyebrow': 'Analysis per province',
+  'analisis.provinsi.judul': 'An analysis sheet for every province.',
+  'analisis.provinsi.catatan':
+    'Pick a province and read everything in it: regional spread, campuses, majors, trend, and data completeness. Every figure follows your account area.',
+  'analisis.provinsi.stripJudul': 'Pick a province',
+  'analisis.provinsi.stripCatatan': 'Scroll for every province your account can see.',
+  'analisis.provinsi.semua': 'All provinces',
+  'analisis.provinsi.perbandinganJudul': 'Comparison across provinces',
+  'analisis.provinsi.perbandinganCatatan':
+    'Scholarship row count for each province visible to your account. Click a row to open its detail.',
+  'analisis.provinsi.semuaCatatan':
+    'Cross-province summary — the list and a comparison of participant counts.',
+  'analisis.provinsi.dalamScope': 'Province outside your account area — figures shown as zero.',
+  'analisis.provinsi.kpi': 'Province key figures',
+  'analisis.provinsi.kpiPeserta': 'Participants',
+  'analisis.provinsi.kpiBaris': 'Scholarship rows',
+  'analisis.provinsi.kpiKampus': 'Campuses',
+  'analisis.provinsi.kpiJurusan': 'Majors',
+  'analisis.provinsi.kpiIpk': 'Average GPA',
+  'analisis.provinsi.kpiBiaya': 'Recorded cost',
+  'analisis.provinsi.kpiRealisasi': 'Realised',
+  'analisis.provinsi.kpiTunggakan': 'Outstanding',
+  'analisis.provinsi.kpiRealisasiCatatan': 'Realised {nilai}',
+  'analisis.provinsi.perKabkota': 'Regency/city spread',
+  'analisis.provinsi.perKabkotaCatatan': 'Participants per area inside this province.',
+  'analisis.provinsi.perKampus': 'Campus spread',
+  'analisis.provinsi.perKampusCatatan': 'Campuses with the most recipients in this province.',
+  'analisis.provinsi.perJurusan': 'Major spread',
+  'analisis.provinsi.perJurusanCatatan': 'The study majors taken most often.',
+  'analisis.provinsi.perGender': 'Gender spread',
+  'analisis.provinsi.perGenderCatatan': 'Gender read from participant records.',
+  'analisis.provinsi.perStatus': 'Student & scholarship status',
+  'analisis.provinsi.perStatusCatatan': 'Status composition in this province.',
+  'analisis.provinsi.perNegara': 'Country of study',
+  'analisis.provinsi.perNegaraCatatan': 'Where recipients of this province study.',
+  'analisis.provinsi.perJenjang': 'Education level',
+  'analisis.provinsi.perJenjangCatatan': 'Scholarship rows per level.',
+  'analisis.provinsi.perProgram': 'Scholarship programme',
+  'analisis.provinsi.perProgramCatatan': 'Programmes used by recipients in this province.',
+  'analisis.provinsi.tren': '12-month trend',
+  'analisis.provinsi.trenCatatan': 'Scholarship rows recorded per month.',
+  'analisis.provinsi.kelanjutan': 'Progression between levels',
+  'analisis.provinsi.kelanjutanCatatan':
+    'Participants moving on to a higher level.',
+  'analisis.provinsi.kelengkapan': 'Data completeness',
+  'analisis.provinsi.kelengkapanCatatan': 'Share of rows already filled per key column.',
+  'analisis.provinsi.kelengkapanLabel.kabkota': 'Regency/city',
+  'analisis.provinsi.kelengkapanLabel.gender': 'Gender',
+  'analisis.provinsi.kelengkapanLabel.ipk': 'GPA',
+  'analisis.provinsi.kelengkapanLabel.tahunMulai': 'Start year',
+  'analisis.provinsi.kelengkapanLabel.kelulusanTepatWaktu': 'On-time graduation',
+  'analisis.provinsi.wawasanJudul': 'Insights & recommendations',
+  'analisis.provinsi.wawasanCatatan':
+    'Built from data completeness, spread, academic quality, and finances of this province.',
+  'analisis.provinsi.laporan': 'Province report',
+  'analisis.provinsi.laporanCatatan':
+    'One PDF with the summary, spread, and recommendations for the selected province.',
+  'analisis.provinsi.laporanUnduhPdf': 'Download province PDF',
+  'analisis.provinsi.laporanUnduhCsv': 'Download province CSV',
+  'analisis.provinsi.laporanJudulPdf': 'PSSP Scholarship Analysis Report — {provinsi}',
+  'analisis.provinsi.laporanSubjudulPdf':
+    'Summary of spread, data completeness, and recommendations for {provinsi}.',
+  'analisis.provinsi.laporanRingkasan': 'Province summary',
+  'analisis.provinsi.laporanBagianKabkota': 'Regency/city spread',
+  'analisis.provinsi.laporanBagianKampus': 'Campus spread',
+  'analisis.provinsi.laporanBagianJurusan': 'Major spread',
+  'analisis.provinsi.laporanBagianGender': 'Gender spread',
+  'analisis.provinsi.laporanBagianStatus': 'Student & scholarship status',
+  'analisis.provinsi.laporanBagianNegara': 'Country of study',
+  'analisis.provinsi.laporanBagianJenjang': 'Education level',
+  'analisis.provinsi.laporanBagianProgram': 'Scholarship programme',
+  'analisis.provinsi.laporanBagianKelengkapan': 'Data completeness',
+  'analisis.provinsi.laporanKaki': 'PSSP · Province analysis report · {provinsi}',
+  'analisis.provinsi.kelengkapanKolomNama': 'Column',
+  'analisis.provinsi.kelengkapanKolomTerisi': 'Filled',
+  'analisis.provinsi.kelengkapanKolomTotal': 'Total',
+  'analisis.provinsi.laporanCatatan1':
+    'Data source: /api/dashboard/analytics/provinsi with the filters and row scope of the signed-in account.',
+  'analisis.provinsi.laporanCatatan2':
+    'Areas are normalised: "Papua" and "Provinsi Papua" count as one province.',
+  'analisis.provinsi.laporanCatatan3':
+    'Average GPA uses rows that have a GPA; cost uses the recorded cost column.',
+  'analisis.provinsi.wawasan.kelengkapan.judul': 'Data completeness is not yet ideal',
+  'analisis.provinsi.wawasan.kelengkapan.uraian':
+    'The {dimensi} column is filled on only {persen}% of rows, so the recap for it is not yet whole.',
+  'analisis.provinsi.wawasan.kelengkapan.saran':
+    'Complete that column from Data Entry so the province figures can be trusted.',
+  'analisis.provinsi.wawasan.ipkKosong.judul': 'No GPA recorded at all',
+  'analisis.provinsi.wawasan.ipkKosong.uraian':
+    'The average GPA cannot be computed because not a single GPA value exists in this province.',
+  'analisis.provinsi.wawasan.ipkKosong.saran':
+    'Request the latest transcripts and upload them via Upload Documents so academic quality can be measured.',
+  'analisis.provinsi.wawasan.ipkRendah.judul': 'Academic quality below target',
+  'analisis.provinsi.wawasan.ipkRendah.uraian':
+    'The average GPA of {ipk} is still below the programme target of {target}.',
+  'analisis.provinsi.wawasan.ipkRendah.saran':
+    'Review the lowest-GPA recipients and consider academic mentoring.',
+  'analisis.provinsi.wawasan.konsentrasiWilayah.judul': 'Spread concentrated in one area',
+  'analisis.provinsi.wawasan.konsentrasiWilayah.uraian':
+    '{nama} holds {persen}% of the recipients in this province.',
+  'analisis.provinsi.wawasan.konsentrasiWilayah.saran':
+    'Check the other areas of this province so the programme does not depend on one regency/city.',
+  'analisis.provinsi.wawasan.konsentrasiKampus.judul': 'Spread concentrated in one campus',
+  'analisis.provinsi.wawasan.konsentrasiKampus.uraian':
+    '{nama} holds {persen}% of the recipients in this province.',
+  'analisis.provinsi.wawasan.konsentrasiKampus.saran':
+    'Widen recruitment to other campuses so the risk is not centred on one institution.',
+  'analisis.provinsi.wawasan.realisasi.judul': 'Cost realisation is still low',
+  'analisis.provinsi.wawasan.realisasi.uraian':
+    'Only {persen}% of the recorded cost has been realised in this province.',
+  'analisis.provinsi.wawasan.realisasi.saran':
+    'Check the invoices that are not realised yet and follow up with the recipients.',
+  'analisis.provinsi.wawasan.tunggakan.judul': 'Outstanding amounts recorded',
+  'analisis.provinsi.wawasan.tunggakan.uraian':
+    'Total outstanding in this province is recorded at {jumlah}.',
+  'analisis.provinsi.wawasan.tunggakan.saran':
+    'Send reminders to recipients with outstanding amounts and track their due dates.',
+  'analisis.provinsi.wawasan.kelanjutan.judul': 'Progression between levels is still low',
+  'analisis.provinsi.wawasan.kelanjutan.uraian':
+    'Only {persen}% of participants continue on to a higher level.',
+  'analisis.provinsi.wawasan.kelanjutan.saran':
+    'Support participants close to finishing a level so they move on to the next one.',
+  'analisis.provinsi.wawasan.status.judul': 'Many rows have no scholarship status',
+  'analisis.provinsi.wawasan.status.uraian':
+    '{persen}% of rows have no scholarship status, so the active-versus-archived recap cannot be trusted yet.',
+  'analisis.provinsi.wawasan.status.saran':
+    'Complete the scholarship status for those rows through Data Entry.',
+  'analisis.provinsi.wawasan.lengkap.judul': 'Core data complete',
+  'analisis.provinsi.wawasan.lengkap.uraian':
+    'No key column is empty above the threshold in this province ({jumlah} rows).',
+  'analisis.provinsi.wawasan.lengkap.saran':
+    'Keep the update rhythm and review again every quarter.',
 };
 
 export const KAMUS: Record<Bahasa, Record<KunciTerjemah, string>> = { id, en };

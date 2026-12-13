@@ -1,11 +1,17 @@
 import { Router } from 'express';
-import { dashboardStatsHandler, dashboardAnalyticsHandler, dashboardAnalyticsDetailHandler } from '../controllers/dashboard.controller';
+import {
+  dashboardStatsHandler,
+  dashboardAnalyticsHandler,
+  dashboardAnalyticsDetailHandler,
+  dashboardProvinsiHandler,
+} from '../controllers/dashboard.controller';
 import { requireAuth } from '../middleware/auth';
 import { requireDashboardAccess } from '../middleware/rbac';
 import { validateQuery } from '../middleware/errorHandler';
 import {
   dashboardAnalyticsDetailQuerySchema,
   dashboardAnalyticsQuerySchema,
+  dashboardProvinsiQuerySchema,
 } from '../repositories/query.schema';
 
 /**
@@ -26,6 +32,14 @@ dashboardRouter.get(
   requireDashboardAccess(),
   validateQuery(dashboardAnalyticsQuerySchema),
   dashboardAnalyticsHandler,
+);
+
+dashboardRouter.get(
+  '/analytics/provinsi',
+  requireAuth,
+  requireDashboardAccess(),
+  validateQuery(dashboardProvinsiQuerySchema),
+  dashboardProvinsiHandler,
 );
 
 dashboardRouter.get(

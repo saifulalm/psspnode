@@ -917,20 +917,64 @@ const COLLECT_SCRIPT = `(() => {
 /* Perbandingan                                                        */
 /* ------------------------------------------------------------------ */
 
-/** Parse `rgb(...)`/`rgba(...)` menjadi array channel. */
+/**
+ * Parse `rgb(...)`/`rgba(...)`/hex menjadi array channel.
+ *
+ * Hex penting karena CSS legacy (mis. `celurean` `.bg-dark`) menulis warna
+ * gradient sebagai `#04519b` — tanpa dukungan hex, setiap warna gradient
+ * legacy dibuang dan perbandingan jadi tak bermakna.
+ *
+ * @param {string} value Nilai warna apa adanya.
+ * @returns {number[]|null} Array [r, g, b], atau null bila tak bisa diurai.
+ */
 function parseColor(value) {
   if (!value) return null;
   const match = value.match(/rgba?\(([^)]+)\)/);
-  if (!match) return null;
-  const parts = match[1].split(',').map((p) => Number(p.trim()));
-  if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return null;
-  return [parts[0], parts[1], parts[2]];
+  if (match) {
+    const parts = match[1].split(',').map((p) => Number(p.trim()));
+    if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return null;
+    return [parts[0], parts[1], parts[2]];
+  }
+
+  // Hex `#rgb` / `#rrggbb` (alpha `#rrggbbaa` diabaikan).
+  const hex = value.trim().match(/^#([0-9a-f]{3,8})$/i);
+  if (hex) {
+    letdigits = hex[1];
+    if (digits.length === 3) {
+      digits = digits
+        .split('')
+        .map((c) => c + c)
+        .join('');
+    }
+    if (digits.length >= 6) {
+      return [
+        parseInt(digits.slice(0, 2), 16),
+        parseInt(digits.slice(2, 4), 16),
+        parseInt(digits.slice(4, 6), 16),
+      ];
+    }
+  }
+
+  return null;
 }
 
-/** Parse `linear-gradient(...)` menjadi daftar warna. */
+/**
+ * Parse `linear-gradient(...)` menjadi DAFTAR warna.
+ *
+ * Selalu mengembalikan array-of-array (satu warna = satu entri). Nilai yang
+ * BUKAN gradient dikembalikan sebagai daftar satu warna — bukan array channel
+ * polos. Tanpa itu, pemanggil `compareValues` ('gradient') memanggil `.map`
+ * pada angka dan harness gagal dengan "a[i].map is not a function".
+ *
+ * @param {string} value Nilai background apa adanya.
+ * @returns {number[][]|null} Daftar warna, atau null bila tak bisa diurai.
+ */
 function parseGradient(value) {
   if (!value) return null;
-  if (!value.includes('gradient')) return parseColor(value);
+  if (!value.includes('gradient')) {
+    const satu = parseColor(value);
+    return satu ? [satu] : null;
+  }
   const inner = value.slice(value.indexOf('(') + 1, value.lastIndexOf(')'));
   const colors = [];
   let depth = 0;
@@ -1010,7 +1054,11 @@ function compareValues(type, left, right) {
       return { sama: false, alasan: `jumlah warna ${a.length} vs ${b.length}` };
     }
     for (let i = 0; i < a.length; i += 1) {
-      const selisih = a[i].map((v, j) => Math.abs(v - b[i][j]));
+      // Bentuk tiap entri harus sama-sama array channel — kalau satu sisi
+      // fallback ke warna polos, bandingkan sebagai warna tunggal.
+      const warnaA = Array.isArray(a[i]) ? a[i] : [a[i]];
+      const warnaB = Array.isArray(b[i]) ? b[i] : [b[i]];
+      const selisih = warnaA.map((v, j) => Math.abs(v - warnaB[j]));
       if (selisih.some((d) => d > TOLERANSI.color)) {
         return { sama: false, alasan: `warna ke-${i + 1} selisih rgb ${selisih.join('/')}` };
       }

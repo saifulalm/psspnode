@@ -9,7 +9,6 @@
       "preLogin": true,
       "keterangan": "Legacy halaman login ada di root; form hanya tampil sebelum masuk sehingga diukur lebih dulu."
     },
-    { "id": "siswa", "path": "/siswa", "legacyQuery": "?_=1" },
     {
       "id": "passwordmanager",
       "path": "/passwordmanager",

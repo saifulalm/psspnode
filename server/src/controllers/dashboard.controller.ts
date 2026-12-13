@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { getDashboardStats } from '../services/dashboard.service';
 import { getDashboardDetail, getDashboardAnalytics, type DashboardDetailDimensi } from '../services/dashboard.analytics.service';
+import { getLembarProvinsi } from '../services/analysis.provinsi.service';
 import { getPermissionMatrix, getPermissionsForRole, listUsers } from '../services/user.service';
 import { unauthorized } from '../lib/errors';
 
@@ -53,6 +54,52 @@ export async function dashboardAnalyticsHandler(req: Request, res: Response): Pr
 }
 
 /**
+ * GET /api/dashboard/analytics/provinsi
+ *
+ * "Lembar provinsi" — satu payload berisi seluruh angka satu provinsi
+ * (KPI, sebaran kabupaten/kota, kampus, jurusan, gender, status, tren,
+ * kelengkapan). Semua dihitung DALAM row-scope user; provinsi di luar
+ * wilayah user menghasilkan `dalamScope: false` dengan angka nol.
+ *
+ * `?mode=semua` mengubahnya menjadi ringkasan lintas provinsi (D7):
+ * seluruh wilayah yang terlihat user + perbandingan antar provinsi.
+ */
+export async function dashboardProvinsiHandler(req: Request, res: Response): Promise<void> {
+  const query = req.query as {
+    mode?: string;
+    provinsi?: string;
+    status_siswa?: string;
+    status_beasiswa?: string;
+    jenjang_pendidikan?: string;
+    negara?: string;
+    kabkota?: string;
+    kampus?: string;
+    jurusan?: string;
+    gender?: string;
+    program?: string;
+  };
+
+  const lembar = await getLembarProvinsi(
+    {
+      mode: query.mode === 'semua' ? 'semua' : 'provinsi',
+      provinsi: query.provinsi,
+      statusSiswa: query.status_siswa,
+      statusBeasiswa: query.status_beasiswa,
+      jenjang: query.jenjang_pendidikan,
+      negara: query.negara,
+      kabkota: query.kabkota,
+      kampus: query.kampus,
+      jurusan: query.jurusan,
+      gender: query.gender,
+      program: query.program,
+    },
+    currentUser(req),
+  );
+
+  res.json({ data: lembar });
+}
+
+/**
  * GET /api/dashboard/analytics/detail
  *
  * Drill-down satu irisan grafik Analysis: mengembalikan daftar peserta yang
@@ -68,6 +115,11 @@ export async function dashboardAnalyticsDetailHandler(req: Request, res: Respons
     status_beasiswa?: string;
     jenjang_pendidikan?: string;
     negara?: string;
+    kabkota?: string;
+    kampus?: string;
+    jurusan?: string;
+    gender?: string;
+    program?: string;
     limit?: string;
     offset?: string;
     q?: string;
@@ -86,6 +138,11 @@ export async function dashboardAnalyticsDetailHandler(req: Request, res: Respons
       statusBeasiswa: query.status_beasiswa,
       jenjang: query.jenjang_pendidikan,
       negara: query.negara,
+      kabkota: query.kabkota,
+      kampus: query.kampus,
+      jurusan: query.jurusan,
+      gender: query.gender,
+      program: query.program,
       limit: query.limit ? Number(query.limit) : undefined,
       offset: query.offset ? Number(query.offset) : undefined,
       q: query.q,

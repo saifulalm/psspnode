@@ -245,19 +245,66 @@ export const dashboardAnalyticsQuerySchema = z.object({
 });
 
 /**
+ * Skema query endpoint "lembar provinsi" (R21).
+ *
+ * `provinsi` boleh polos ("Papua") atau berprefiks ("Provinsi Papua") —
+ * server menormalkan keduanya ke satu wilayah kanonik.
+ *
+ * Filter dimensi baru (kabkota, kampus, jurusan, gender, program) dipakai
+ * saat pengguna memilih "Jadikan filter halaman" dari panel rincian.
+ */
+export const dashboardProvinsiQuerySchema = z.object({
+  /**
+   * Mode lembar: `semua` = ringkasan lintas provinsi (D7), `provinsi` = satu
+   * provinsi (default).
+   */
+  mode: z.enum(['semua', 'provinsi']).optional(),
+  provinsi: wilayahSchema,
+  status_siswa: statusSiswaAnalyticsSchema,
+  status_beasiswa: statusBeasiswaAnalyticsSchema,
+  jenjang_pendidikan: filterTextSchema,
+  negara: filterTextSchema,
+  kabkota: filterTextSchema,
+  kampus: filterTextSchema,
+  jurusan: filterTextSchema,
+  gender: z.enum(['Pria', 'Wanita']).optional(),
+  program: filterTextSchema,
+});
+
+/**
  * Skema query drill-down Analysis (klik satu baris grafik).
  *
  * `dimensi` + `nilai` adalah irisan yang diklik; filter lain sama dengan
  * endpoint analytics supaya jumlah detail selalu cocok dengan angka grafik.
  */
 export const dashboardAnalyticsDetailQuerySchema = z.object({
-  dimensi: z.enum(['provinsi', 'status_siswa', 'status_beasiswa', 'jenjang', 'negara', 'kelanjutan']),
+  dimensi: z.enum([
+    'provinsi',
+    'status_siswa',
+    'status_beasiswa',
+    'jenjang',
+    'negara',
+    'kelanjutan',
+    // Dimensi baru R21 — panel detail per provinsi.
+    'kabkota',
+    'kampus',
+    'jurusan',
+    'gender',
+    'program',
+  ]),
   nilai: z.string().min(1).max(255),
   provinsi: wilayahSchema,
   status_siswa: statusSiswaAnalyticsSchema,
   status_beasiswa: statusBeasiswaAnalyticsSchema,
   jenjang_pendidikan: filterTextSchema,
   negara: filterTextSchema,
+  // Filter dimensi baru R21 — aktif saat panel rincian dipakai di dalam
+  // lembar provinsi (jumlah detail harus sama dengan angka panel).
+  kabkota: filterTextSchema,
+  kampus: filterTextSchema,
+  jurusan: filterTextSchema,
+  gender: z.enum(['Pria', 'Wanita']).optional(),
+  program: filterTextSchema,
   limit: z.coerce.number().int().min(1).max(500).optional(),
   offset: z.coerce.number().int().min(0).optional(),
   q: z.string().max(120).optional(),

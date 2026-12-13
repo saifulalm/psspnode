@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { type CurrentUser } from '@pssp/shared';
+import { type CurrentUser, normalisasiProvinsi } from '@pssp/shared';
 import { prisma } from '../lib/prisma';
 import { applyRowScope, buildRelationScopePredicate } from './scope.service';
 
@@ -64,7 +64,9 @@ export async function getDashboardStats(
     totalUniversitas,
     perProvinsi: perProvinsi
       .map((row) => ({
-        provinsi: row.provinsi ?? '(Tidak Diisi)',
+        // Label dinormalisasi supaya "Provinsi Papua" & "Papua" terhitung
+        // sebagai satu wilayah (bukan dua label terpisah).
+        provinsi: normalisasiProvinsi(row.provinsi) || '(Tidak Diisi)',
         total: row._count._all,
       }))
       .sort((a, b) => a.provinsi.localeCompare(b.provinsi)),

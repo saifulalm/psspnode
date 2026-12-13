@@ -117,6 +117,7 @@ export async function createBeasiswa(options: {
   realisasi_biayapendidikan?: number | null;
   universitas?: string | null;
   jurusan?: string | null;
+  program_beasiswa?: string | null;
   tahun_dimulai_beasiswa?: number | null;
 }): Promise<number> {
   const beasiswa = await prisma.beasiswa.create({
@@ -132,6 +133,7 @@ export async function createBeasiswa(options: {
       realisasi_biayapendidikan: options.realisasi_biayapendidikan ?? null,
       universitas: options.universitas ?? null,
       jurusan: options.jurusan ?? null,
+      program_beasiswa: options.program_beasiswa ?? null,
       tahun_dimulai_beasiswa: options.tahun_dimulai_beasiswa ?? null,
     },
   });
