@@ -29,6 +29,20 @@ export interface BagianLaporan {
   /** Grafik pendukung bagian ini (opsional). */
   grafik?: GrafikLaporan;
   /**
+   * Kop ringkas khusus bagian ini.
+   *
+   * Dipakai saat satu dokumen memuat banyak unit mandiri (mis. satu
+   * bagian per invoice pada PDF rekap): tiap unit punya judul & konteks
+   * sendiri tanpa harus jadi dokumen terpisah.
+   */
+  kop?: { judul: string; subjudul?: string; meta?: string[] };
+  /**
+   * Paksa bagian ini mulai pada halaman baru.
+   *
+   * Dipakai untuk unit mandiri yang tak boleh terpotong antar halaman.
+   */
+  halamanBaru?: boolean;
+  /**
    * Kunci stabil untuk pemetaan halaman daftar isi.
    *
    * Wajib diisi supaya daftar isi bisa mencantumkan nomor halaman yang
@@ -390,6 +404,37 @@ class Dokumen {
     this.turun(6);
     this.garis(MARGIN, this.posisi, MARGIN + ISI, this.posisi, WARNA.aksen);
     this.turun(15);
+  }
+
+  /**
+   * Kop ringkas untuk satu bagian — dipakai dokumen yang memuat banyak
+   * unit mandiri (mis. satu bagian per invoice pada PDF rekap).
+   *
+   * Beda dari `kop()`: blok aksennya lebih pendek dan tak memakai tinggi
+   * penuh halaman, jadi beberapa unit bisa muat dalam satu halaman.
+   */
+  kopBagian(judul: string, subjudul?: string, meta?: string[]): void {
+    const metaBaris = meta ?? [];
+    const tinggiKop = 34 + (subjudul ? 14 : 0) + metaBaris.length * 11;
+    this.pastikan(tinggiKop + 10);
+    this.kotak(0, TINGGI - tinggiKop, LEBAR, tinggiKop, WARNA.aksen);
+    let y = TINGGI - 22;
+    for (const baris of bungkusTeks(judul, ISI, 14, true).slice(0, 1)) {
+      this.teks(MARGIN, y, baris, { ukuran: 14, tebal: true, warna: WARNA.putih });
+      y -= 16;
+    }
+    if (subjudul) {
+      for (const baris of bungkusTeks(subjudul, ISI, 9.5).slice(0, 1)) {
+        this.teks(MARGIN, y, baris, { ukuran: 9.5, warna: WARNA.putih });
+        y -= 12;
+      }
+    }
+    this.posisi = TINGGI - tinggiKop - 12;
+    for (const baris of metaBaris) {
+      this.teks(MARGIN, this.posisi, baris, { ukuran: 8.5, warna: WARNA.muted });
+      this.turun(11);
+    }
+    this.turun(6);
   }
 
   paragraf(teks: string, opsi: { ukuran?: number; warna?: Warna; tebal?: boolean } = {}): void {
@@ -952,6 +997,10 @@ function renderIsi(isi: IsiLaporan, petaHalaman?: (kunci: string, halaman: numbe
 
   for (const bagian of isi.bagian) {
     if (bagian.kunci && petaHalaman) petaHalaman(bagian.kunci, dokumen.nomorHalaman);
+    if (bagian.halamanBaru) dokumen.halamanBaruPublik();
+    if (bagian.kop) {
+      dokumen.kopBagian(bagian.kop.judul, bagian.kop.subjudul, bagian.kop.meta);
+    }
     dokumen.judulBagian(bagian.judul);
     for (const paragraf of bagian.paragraf ?? []) dokumen.paragraf(paragraf);
     if (bagian.grafik) dokumen.grafik(bagian.grafik);

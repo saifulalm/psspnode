@@ -112,6 +112,32 @@ function mockFetch(payload: unknown[] = BARIS, detail: unknown = BARIS[0]) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input.toString();
 
+    // Endpoint rincian invoice (dipakai penyusun PDF R24).
+    if (/\/api\/pembayaran\/\d+\/rincian/.test(url)) {
+      return new Response(
+        JSON.stringify({
+          data: {
+            tersedia: true,
+            sumber: 'Invoice Summer 2 2026.pdf',
+            currency: 'USD',
+            charges: 5078.66,
+            credits: 0,
+            balance: 5078.66,
+            total: 5078.66,
+            jenis: 'charges',
+            total_invoice: null,
+            statement_date: '2026-06-01',
+            due_date: '2026-07-01',
+            due_date_text: null,
+            invoice_number: 'INV-001',
+            semester: 'Summer II',
+            student_name: 'Andi Prasetyo',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
     if (url.includes('/api/pembayaran/options')) {
       return new Response(JSON.stringify({ data: OPSI }), {
         status: 200,
@@ -279,6 +305,53 @@ describe('PembayaranListPage — Invoice & Transkrip', () => {
     expect(await screen.findByText('Data tidak ditemukan')).toBeInTheDocument();
     // Halaman utama tetap hidup (judul + KPI masih ada).
     expect(screen.getByTestId('pembayaran-kpi')).toBeInTheDocument();
+  });
+
+  it('tombol Unduh Semua menghasilkan PDF dari baris yang termuat', async () => {
+    const objekUrl: Blob[] = [];
+    const createObjectURL = vi
+      .fn((blob: Blob) => {
+        objekUrl.push(blob);
+        return 'blob:mock';
+      });
+    // JSDOM tak menyediakan createObjectURL/revokeObjectURL — stub
+    // keduanya (revoke dipanggil lewat setTimeout setelah unduhan).
+    class URLStub extends URL {}
+    URLStub.createObjectURL = createObjectURL as unknown as typeof URL.createObjectURL;
+    URLStub.revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', URLStub);
+    // Klik tautan unduhan dicegat supaya tak menulis berkas sungguhan.
+    const klik = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+
+    mockFetch();
+    renderPage();
+
+    await screen.findByText('Andi Prasetyo');
+    await userEvent.click(screen.getByRole('button', { name: /unduh semua/i }));
+
+    await waitFor(() => {
+      expect(createObjectURL).toHaveBeenCalled();
+    });
+    expect(objekUrl[0]?.type).toBe('application/pdf');
+    expect(klik).toHaveBeenCalled();
+    klik.mockRestore();
+  });
+
+  it('menu aksi baris punya item Unduh Invoice (PDF)', async () => {
+    mockFetch();
+    renderPage();
+
+    await screen.findByText('Andi Prasetyo');
+    // Buka menu aksi baris pertama.
+    const tombolMenu = screen
+      .getAllByRole('button')
+      .find((el) => el.textContent?.trim() === 'menu');
+    expect(tombolMenu).toBeDefined();
+    await userEvent.click(tombolMenu!);
+
+    expect(await screen.findByText('Unduh Invoice (PDF)')).toBeInTheDocument();
   });
 
   it('menyembunyikan tombol Tambah bila tak punya izin add', async () => {

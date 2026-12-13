@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Box, Button } from '@mui/material';
+import { Alert, Box, Button, Snackbar } from '@mui/material';
 import { ModernPage } from '../../components/modern/ModernPage';
 import { ModernPageHeader } from '../../components/modern/ModernPageHeader';
 import { FilterBar, type FilterField } from '../../components/modern/FilterBar';
@@ -19,6 +19,15 @@ import { STATUS_PEMBAYARAN } from './pembayaran.schema';
 import { PembayaranDetailDrawer } from './PembayaranDetailDrawer';
 import { PembayaranFormModal } from './PembayaranFormModal';
 import type { PembayaranUploadKey } from './PembayaranUploadField';
+import { unduhPdf } from '../../lib/unduh';
+import {
+  buatPdfInvoice,
+  buatPdfRekapInvoice,
+  namaBerkasInvoice,
+  namaBerkasRekap,
+  type BarisInvoicePdf,
+  type RincianInvoicePdf,
+} from './invoicePdf';
 
 /** Unggah berkas yang dipilih setelah baris pembayaran tersimpan. */
 async function unggahBerkasPembayaran(
@@ -153,7 +162,7 @@ function namaBerkas(nilai: string | null | undefined): string {
 /** Halaman list Pembayaran. */
 export function PembayaranListPage() {
   const { can } = useAuth();
-  const { t } = useI18n();
+  const { t, bahasa } = useI18n();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -176,6 +185,12 @@ export function PembayaranListPage() {
   const [editValues, setEditValues] = useState<Record<string, unknown> | null>(null);
   // Target soft delete.
   const [hapusTarget, setHapusTarget] = useState<PembayaranRow | null>(null);
+  // Id baris yang sedang diunduh (menyorot aksi tersebut).
+  const [unduhId, setUnduhId] = useState<number | null>(null);
+  // Status unduh gabungan.
+  const [unduhSemua, setUnduhSemua] = useState(false);
+  // Pesan galat unduh (snackbar).
+  const [galatUnduh, setGalatUnduh] = useState<string | null>(null);
 
   /**
    * Opsi dropdown.
@@ -268,6 +283,123 @@ export function PembayaranListPage() {
     },
   });
 
+  const baris = listQuery.data?.rows ?? [];
+  const total = listQuery.data?.meta.total ?? 0;
+
+  /**
+   * Ambil rincian invoice untuk beberapa id.
+   *
+   * Permintaan berjalan paralel dengan batas 6 agar tak membanjiri
+   * server saat "Unduh Semua" untuk banyak baris. Baris yang gagal
+   * diambil DILEWATI — PDF tetap dibuat dengan bagian rincian kosong,
+   * bukan gagal seluruhnya.
+   */
+  const ambilRincian = useCallback(
+    async (ids: number[]): Promise<Map<number, RincianInvoicePdf>> => {
+      const peta = new Map<number, RincianInvoicePdf>();
+      const BATCH = 6;
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const potongan = ids.slice(i, i + BATCH);
+        const hasil = await Promise.all(
+          potongan.map(async (id) => {
+            try {
+              const response = await apiGet<RincianInvoicePdf>(`/api/pembayaran/${id}/rincian`);
+              return [id, response.data] as const;
+            } catch {
+              // Rincian tak terbaca / endpoint gagal — biarkan PDF tetap
+              // dibuat dengan penanda "Tidak terbaca".
+              return null;
+            }
+          }),
+        );
+        for (const item of hasil) {
+          if (item) peta.set(item[0], item[1]);
+        }
+      }
+      return peta;
+    },
+    [],
+  );
+
+  /**
+   * Unduh PDF satu invoice.
+   *
+   * Rincian diambil dari API invoice (angka asli di dalam PDF), lalu
+   * seluruh label mengikuti bahasa aktif.
+   */
+  const unduhSatu = useCallback(
+    async (baris: PembayaranRow) => {
+      setUnduhId(baris.id);
+      try {
+        const rincian = await ambilRincian([baris.id]);
+        const byte = buatPdfInvoice(
+          baris as unknown as BarisInvoicePdf,
+          rincian.get(baris.id),
+          t,
+          bahasa,
+        );
+        const nama = namaBerkasInvoice(baris.id, baris.nama_siswa ?? baris.siswa?.nama, bahasa);
+        unduhPdf(nama, byte);
+      } catch (galat) {
+        setGalatUnduh(galat instanceof Error ? galat.message : t('bayar.pdf.gagalUnduh'));
+      } finally {
+        setUnduhId(null);
+      }
+    },
+    [ambilRincian, bahasa, t],
+  );
+
+  /**
+   * Ringkasan filter aktif untuk ditulis di meta PDF rekap.
+   *
+   * Menghasilkan kalimat pendek seperti "Status: Sudah Dibayar ·
+   * Provinsi: Papua" — atau "Tanpa filter" bila tak ada filter aktif.
+   */
+  const deskripsiFilter = useCallback((): string => {
+    const bagian: string[] = [];
+    if (status) bagian.push(`${t('bayar.pdf.filterStatus')}: ${status}`);
+    if (tahunAkademik) bagian.push(`${t('bayar.pdf.filterTahun')}: ${tahunAkademik}`);
+    if (semester) bagian.push(`${t('bayar.pdf.filterSemester')}: ${semester}`);
+    if (jenjang) bagian.push(`${t('bayar.pdf.filterJenjang')}: ${jenjang}`);
+    if (provinsi) bagian.push(`${t('bayar.pdf.filterProvinsi')}: ${provinsi}`);
+    if (search.trim()) bagian.push(`${t('bayar.pdf.filterCari')}: ${search.trim()}`);
+    return bagian.length > 0 ? bagian.join(' · ') : t('bayar.pdf.tanpaFilter');
+  }, [status, tahunAkademik, semester, jenjang, provinsi, search, t]);
+
+  /**
+   * Unduh PDF gabungan seluruh baris yang sedang termuat.
+   *
+   * Cakupannya = baris di halaman ini dengan filter aktif (bukan
+   * seluruh tabel) — seperti KPI di halaman, nilainya berdiri pada
+   * tampilan yang sedang dibuka.
+   */
+  const unduhRekap = useCallback(async () => {
+    if (baris.length === 0) return;
+    setUnduhSemua(true);
+    try {
+      const rincian = await ambilRincian(baris.map((b) => b.id));
+      const konteks = {
+        filter: deskripsiFilter(),
+        waktu: new Intl.DateTimeFormat(bahasa === 'en' ? 'en-GB' : 'id-ID', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+        }).format(new Date()),
+      };
+      const byte = buatPdfRekapInvoice(
+        baris as unknown as BarisInvoicePdf[],
+        rincian,
+        t,
+        bahasa,
+        konteks,
+      );
+      unduhPdf(namaBerkasRekap(baris.length, bahasa), byte);
+    } catch (galat) {
+      setGalatUnduh(galat instanceof Error ? galat.message : t('bayar.pdf.gagalUnduh'));
+    } finally {
+      setUnduhSemua(false);
+    }
+  }, [ambilRincian, baris, bahasa, t]);
+
   const kolom = useMemo<ModernColumn<PembayaranRow>[]>(
     () => [
       {
@@ -349,9 +481,6 @@ export function PembayaranListPage() {
     ],
     [],
   );
-
-  const baris = listQuery.data?.rows ?? [];
-  const total = listQuery.data?.meta.total ?? 0;
 
   /**
    * KPI dihitung dari baris yang DIMUAT (bukan seluruh tabel).
@@ -444,30 +573,51 @@ export function PembayaranListPage() {
         title="Invoice & Transkrip"
         subtitle="Rincian invoice dan dokumen transkrip peserta beasiswa"
         actions={
-          can('pembayaran', 'add') ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <Button
               type="button"
-              variant="contained"
+              variant="outlined"
               disableElevation
-              onClick={() => {
-                setEditId(null);
-                setEditValues(null);
-                setFormOpen(true);
-              }}
+              disabled={unduhSemua || baris.length === 0}
+              onClick={() => void unduhRekap()}
               startIcon={
                 <span className="material-icons" aria-hidden="true" style={{ fontSize: 18 }}>
-                  add
+                  file_download
                 </span>
               }
               sx={{
-                background: MODERN.primary,
-                '&:hover': { background: MODERN.primaryDark },
+                borderColor: MODERN.border,
+                color: MODERN.text,
                 px: '14px',
               }}
             >
-              Tambah
+              {unduhSemua ? t('bayar.pdf.menyusun') : t('bayar.pdf.unduhSemua', { total: baris.length })}
             </Button>
-          ) : null
+            {can('pembayaran', 'add') ? (
+              <Button
+                type="button"
+                variant="contained"
+                disableElevation
+                onClick={() => {
+                  setEditId(null);
+                  setEditValues(null);
+                  setFormOpen(true);
+                }}
+                startIcon={
+                  <span className="material-icons" aria-hidden="true" style={{ fontSize: 18 }}>
+                    add
+                  </span>
+                }
+                sx={{
+                  background: MODERN.primary,
+                  '&:hover': { background: MODERN.primaryDark },
+                  px: '14px',
+                }}
+              >
+                Tambah
+              </Button>
+            ) : null}
+          </Box>
         }
       />
 
@@ -577,6 +727,11 @@ export function PembayaranListPage() {
                     },
                   ]
                 : []),
+              {
+                label: unduhId === row.id ? t('bayar.pdf.menyusun') : t('bayar.pdf.unduhInvoice'),
+                icon: 'file_download',
+                onSelect: () => void unduhSatu(row),
+              },
               ...(can('pembayaran', 'edit')
                 ? [
                     {
@@ -666,6 +821,17 @@ export function PembayaranListPage() {
         id={detailId}
         onClose={() => setDetailId(null)}
       />
+
+      <Snackbar
+        open={galatUnduh !== null}
+        autoHideDuration={6000}
+        onClose={() => setGalatUnduh(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity="error" variant="filled" onClose={() => setGalatUnduh(null)}>
+          {galatUnduh}
+        </Alert>
+      </Snackbar>
 
       <ConfirmDialog
         open={hapusTarget !== null}
