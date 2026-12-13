@@ -108,3 +108,55 @@ describe('bungkusTeks', () => {
     }
   });
 });
+
+describe('daftar isi laporan', () => {
+  /** Laporan dengan daftar isi dan beberapa bagian berlabel. */
+  function laporanDenganDaftarIsi(): IsiLaporan {
+    const isi = laporan(3);
+    isi.judulDaftarIsi = 'Daftar isi';
+    isi.kpi = [
+      { label: 'Peserta', nilai: '720', satuan: 'peserta unik' },
+      { label: 'Biaya', nilai: 'Rp 291.000.000', satuan: 'tercatat' },
+    ];
+    isi.bagian = [
+      { judul: 'Sebaran kabupaten/kota', kunci: 'kabkota', tabel: isi.bagian[0].tabel },
+      { judul: 'Sebaran kampus', kunci: 'kampus', tabel: isi.bagian[0].tabel },
+      { judul: 'Tren bulanan', kunci: 'tren', tabel: isi.bagian[0].tabel },
+    ];
+    isi.daftarIsi = [
+      { nomor: '1', judul: 'Ringkasan', halaman: '?', kunci: 'ringkasan' },
+      { nomor: '2', judul: 'Sebaran kabupaten/kota', halaman: '?', kunci: 'kabkota' },
+      { nomor: '3', judul: 'Sebaran kampus', halaman: '?', kunci: 'kampus' },
+      { nomor: '4', judul: 'Tren bulanan', halaman: '?', kunci: 'tren' },
+      { nomor: '5', judul: 'Wawasan & rekomendasi', halaman: '?', kunci: 'wawasan' },
+    ];
+    return isi;
+  }
+
+  it('mengisi nomor halaman daftar isi dengan hasil pengukuran', () => {
+    const teks = teksLatin1(buatPdfLaporan(laporanDenganDaftarIsi()));
+
+    // Nomor halaman harus berupa angka, bukan placeholder "?".
+    expect(teks).not.toContain('(?) Tj ET');
+    const barisDaftarIsi = teks.split('\n').filter((baris) => baris.includes(') Tj ET'));
+    const nomor = barisDaftarIsi.filter((baris) => /\(\d\) Tj ET$/.test(baris));
+    expect(nomor.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('menaruh isi laporan pada halaman tersendiri setelah daftar isi', () => {
+    const teks = teksLatin1(buatPdfLaporan(laporanDenganDaftarIsi()));
+    const jumlah = Number(teks.match(/\/Count (\d+)/)?.[1] ?? 0);
+
+    // Sampul + daftar isi + isi laporan → minimal 3 halaman.
+    expect(jumlah).toBeGreaterThanOrEqual(3);
+  });
+
+  it('mempertahankan kompatibilitas saat daftar isi kosong', () => {
+    const isi = laporan(3);
+    isi.daftarIsi = [];
+    const teks = teksLatin1(buatPdfLaporan(isi));
+
+    expect(teks.startsWith('%PDF-1.4')).toBe(true);
+    expect(teks.trimEnd().endsWith('%%EOF')).toBe(true);
+  });
+});

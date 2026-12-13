@@ -356,6 +356,54 @@ const id = {
     'Wilayah dinormalisasi: "Papua" dan "Provinsi Papua" dihitung sebagai satu provinsi.',
   'analisis.provinsi.laporanCatatan3':
     'Rata-rata IPK hanya memakai baris berisi IPK; biaya memakai kolom biaya tercatat.',
+
+  // --- Kunci laporan PDF R23 (label kolom, satuan KPI, judul bagian) ------
+  'analisis.provinsi.kpiPesertaSatuan': 'peserta unik',
+  'analisis.provinsi.kpiBarisSatuan': 'baris beasiswa',
+  'analisis.provinsi.kpiKampusSatuan': 'kampus terdaftar',
+  'analisis.provinsi.kpiJurusanSatuan': 'jurusan terdaftar',
+  'analisis.provinsi.kpiIpkSatuan': 'rata-rata baris berisi IPK',
+  'analisis.provinsi.kpiBiayaSatuan': 'biaya pendidikan tercatat',
+  'analisis.provinsi.kpiRealisasiSatuan': 'biaya yang terealisasi',
+  'analisis.provinsi.kpiTunggakanSatuan': 'tunggakan tercatat',
+  'analisis.provinsi.laporanJudulDaftarIsi': 'Daftar isi',
+  'analisis.provinsi.laporanJudulRingkasan': 'Ringkasan eksekutif',
+  'analisis.provinsi.laporanJudulWawasan': 'Wawasan & rekomendasi',
+  'analisis.provinsi.laporanJudulCatatan': 'Catatan metodologi',
+  'analisis.provinsi.laporanWilayahSemua': 'Seluruh Wilayah',
+  'analisis.provinsi.laporanBagianPerbandingan': 'Perbandingan antar provinsi',
+  'analisis.provinsi.laporanBagianProfilWilayah': 'Profil wilayah',
+  'analisis.provinsi.laporanProfilWilayahCatatan':
+    'Provinsi {provinsi} menempati peringkat {peringkat} dari {jumlah} provinsi yang terlihat akun Anda.',
+  'analisis.provinsi.laporanBagianStatusBeasiswa': 'Sebaran status beasiswa',
+  'analisis.provinsi.laporanBagianTren': 'Tren penerimaan 12 bulan',
+  'analisis.provinsi.laporanBagianKelanjutan': 'Kelanjutan jenjang pendidikan',
+  'analisis.provinsi.laporanPerbandinganCatatan':
+    'Perbandingan memakai jumlah baris beasiswa tiap provinsi terhadap total lintas provinsi.',
+  'analisis.provinsi.laporanCatatanGrafik':
+    'Grafik menampilkan 8 kategori teratas; tabel memuat angka presisi 10 baris teratas.',
+  'analisis.provinsi.laporanCatatanTren':
+    'Tren memakai bulan penerimaan baris beasiswa pada 12 bulan terakhir.',
+  'analisis.provinsi.laporanCatatanKelengkapan':
+    'Bar hijau berarti kelengkapan di atas ambang 15%; bar merah berarti masih di bawah ambang.',
+  'analisis.provinsi.laporanKelengkapanCatatan':
+    'Kelengkapan dihitung terhadap seluruh baris beasiswa pada cakupan laporan ini.',
+  'analisis.provinsi.laporanKelanjutanCatatan':
+    'Hanya {persen}% dari {total} peserta melanjutkan ke jenjang pendidikan berikutnya.',
+  'analisis.provinsi.laporanKolomProvinsi': 'Provinsi',
+  'analisis.provinsi.laporanKolomKabkota': 'Kabupaten/Kota',
+  'analisis.provinsi.laporanKolomKampus': 'Kampus',
+  'analisis.provinsi.laporanKolomJurusan': 'Jurusan',
+  'analisis.provinsi.laporanKolomGender': 'Gender',
+  'analisis.provinsi.laporanKolomStatusSiswa': 'Status siswa',
+  'analisis.provinsi.laporanKolomStatusBeasiswa': 'Status beasiswa',
+  'analisis.provinsi.laporanKolomNegara': 'Negara tujuan',
+  'analisis.provinsi.laporanKolomJenjang': 'Jenjang pendidikan',
+  'analisis.provinsi.laporanKolomProgram': 'Program beasiswa',
+  'analisis.provinsi.laporanKolomBulan': 'Bulan',
+  'analisis.provinsi.laporanKolomDari': 'Dari jenjang',
+  'analisis.provinsi.laporanKolomKe': 'Ke jenjang',
+  'analisis.provinsi.laporanKolomJumlah': 'Jumlah',
   'analisis.provinsi.wawasan.kelengkapan.judul': 'Kelengkapan data belum ideal',
   'analisis.provinsi.wawasan.kelengkapan.uraian':
     'Kolom {dimensi} terisi pada {persen}% baris saja, sehingga rekap pada dimensi itu belum utuh.',
@@ -759,6 +807,54 @@ const en: Record<KunciTerjemah, string> = {
     'Areas are normalised: "Papua" and "Provinsi Papua" count as one province.',
   'analisis.provinsi.laporanCatatan3':
     'Average GPA uses rows that have a GPA; cost uses the recorded cost column.',
+
+  // --- Kunci laporan PDF R23 (label kolom, satuan KPI, judul bagian) ------
+  'analisis.provinsi.kpiPesertaSatuan': 'unique participants',
+  'analisis.provinsi.kpiBarisSatuan': 'scholarship rows',
+  'analisis.provinsi.kpiKampusSatuan': 'registered campuses',
+  'analisis.provinsi.kpiJurusanSatuan': 'registered majors',
+  'analisis.provinsi.kpiIpkSatuan': 'average across rows with a GPA',
+  'analisis.provinsi.kpiBiayaSatuan': 'recorded education cost',
+  'analisis.provinsi.kpiRealisasiSatuan': 'realised cost',
+  'analisis.provinsi.kpiTunggakanSatuan': 'recorded outstanding amount',
+  'analisis.provinsi.laporanJudulDaftarIsi': 'Table of contents',
+  'analisis.provinsi.laporanJudulRingkasan': 'Executive summary',
+  'analisis.provinsi.laporanJudulWawasan': 'Insights & recommendations',
+  'analisis.provinsi.laporanJudulCatatan': 'Method notes',
+  'analisis.provinsi.laporanWilayahSemua': 'All Regions',
+  'analisis.provinsi.laporanBagianPerbandingan': 'Comparison across provinces',
+  'analisis.provinsi.laporanBagianProfilWilayah': 'Regional profile',
+  'analisis.provinsi.laporanProfilWilayahCatatan':
+    'Province {provinsi} ranks {peringkat} out of {jumlah} provinces your account can see.',
+  'analisis.provinsi.laporanBagianStatusBeasiswa': 'Scholarship status spread',
+  'analisis.provinsi.laporanBagianTren': '12-month intake trend',
+  'analisis.provinsi.laporanBagianKelanjutan': 'Progression between education levels',
+  'analisis.provinsi.laporanPerbandinganCatatan':
+    'The comparison uses scholarship rows per province against the cross-province total.',
+  'analisis.provinsi.laporanCatatanGrafik':
+    'The chart shows the top 8 categories; the table carries the precise figures of the top 10 rows.',
+  'analisis.provinsi.laporanCatatanTren':
+    'The trend uses the intake month of scholarship rows over the last 12 months.',
+  'analisis.provinsi.laporanCatatanKelengkapan':
+    'A green bar means completeness above the 15% threshold; a red bar means still below it.',
+  'analisis.provinsi.laporanKelengkapanCatatan':
+    'Completeness is measured against every scholarship row inside this report scope.',
+  'analisis.provinsi.laporanKelanjutanCatatan':
+    'Only {persen}% of {total} participants continue to the next education level.',
+  'analisis.provinsi.laporanKolomProvinsi': 'Province',
+  'analisis.provinsi.laporanKolomKabkota': 'Regency/City',
+  'analisis.provinsi.laporanKolomKampus': 'Campus',
+  'analisis.provinsi.laporanKolomJurusan': 'Major',
+  'analisis.provinsi.laporanKolomGender': 'Gender',
+  'analisis.provinsi.laporanKolomStatusSiswa': 'Student status',
+  'analisis.provinsi.laporanKolomStatusBeasiswa': 'Scholarship status',
+  'analisis.provinsi.laporanKolomNegara': 'Destination country',
+  'analisis.provinsi.laporanKolomJenjang': 'Education level',
+  'analisis.provinsi.laporanKolomProgram': 'Scholarship programme',
+  'analisis.provinsi.laporanKolomBulan': 'Month',
+  'analisis.provinsi.laporanKolomDari': 'From level',
+  'analisis.provinsi.laporanKolomKe': 'To level',
+  'analisis.provinsi.laporanKolomJumlah': 'Count',
   'analisis.provinsi.wawasan.kelengkapan.judul': 'Data completeness is not yet ideal',
   'analisis.provinsi.wawasan.kelengkapan.uraian':
     'The {dimensi} column is filled on only {persen}% of rows, so the recap for it is not yet whole.',

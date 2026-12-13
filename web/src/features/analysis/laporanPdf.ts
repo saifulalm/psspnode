@@ -26,9 +26,61 @@ export interface BagianLaporan {
   judul: string;
   paragraf?: string[];
   tabel?: TabelLaporan;
+  /** Grafik pendukung bagian ini (opsional). */
+  grafik?: GrafikLaporan;
+  /**
+   * Kunci stabil untuk pemetaan halaman daftar isi.
+   *
+   * Wajib diisi supaya daftar isi bisa mencantumkan nomor halaman yang
+   * akurat (hasil dua-pass render). Bila kosong, bagian tetap dirender
+   * tetapi nomor halamannya tak bisa dipetakan.
+   */
+  kunci?: string;
 }
 
 export type TingkatLaporan = 'risiko' | 'perhatian' | 'kuat';
+
+/** Nada warna untuk sebuah item grafik. */
+export type NadaGrafik = 'aksen' | 'risiko' | 'perhatian' | 'kuat' | 'muted' | 'lembut';
+
+/** Satu item pada grafik (bar, donut, garis, atau progress). */
+export interface ItemGrafik {
+  /** Label kategori — di kiri bar, di legenda donut, atau di bawah titik garis. */
+  label: string;
+  /** Nilai numerik: jumlah baris, persentase, atau tinggi tren. */
+  nilai: number;
+  /** Teks yang ditampilkan di samping nilai (mis. "430 (25,3%)"). */
+  tampil?: string;
+  /** Nada warna item. */
+  nada?: NadaGrafik;
+}
+
+/**
+ * Grafik ringkas yang bisa dipasang pada sebuah bagian laporan.
+ *
+ * Empat jenis yang didukung:
+ * - `bar` — bar horizontal (sebaran kategori).
+ * - `donut` — komposisi lingkaran (gender, status).
+ * - `garis` — garis tren (tren bulanan).
+ * - `progress` — bar persentase (kelengkapan data).
+ */
+export interface GrafikLaporan {
+  jenis: 'bar' | 'donut' | 'garis' | 'progress';
+  /** Item data grafik. */
+  item: ItemGrafik[];
+  /** Catatan kecil di bawah grafik (mis. "Sumber: …"). */
+  catatan?: string;
+  /** Label sumbu kiri untuk grafik `garis`. */
+  labelY?: string;
+}
+
+/** Kotak KPI: label kecil, nilai besar, satuan opsional. */
+export interface KotakKpi {
+  label: string;
+  nilai: string;
+  /** Satuan / keterangan kecil di bawah nilai (mis. "3,00 dari 4,00"). */
+  satuan?: string;
+}
 
 export interface WawasanLaporan {
   tingkat: TingkatLaporan;
@@ -46,6 +98,21 @@ export interface IsiLaporan {
   judulCatatan: string;
   labelRekomendasi: string;
   ringkasan: { label: string; nilai: string }[];
+  /** Kotak KPI (ringkasan visual) — dipakai sebagai pengganti/penyerta `ringkasan`. */
+  kpi?: KotakKpi[];
+  /** Judul bagian daftar isi (kosong = tak ada daftar isi). */
+  judulDaftarIsi?: string;
+  /** Isi daftar isi: nomor, judul bagian, dan keterangan halaman. */
+  daftarIsi?: { nomor: string; judul: string; halaman: string; kunci?: string }[];
+  /**
+   * Callback peta halaman.
+   *
+   * Dipanggil sekali per bagian saat bagian itu mulai dirender, dengan kunci
+   * bagian dan nomor halaman (1-based). Dipakai penyusun laporan untuk
+   * mengisi nomor halaman daftar isi secara akurat (dua-pass: pass pertama
+   * mengukur, pass kedua menulis).
+   */
+  petaHalaman?: (kunci: string, halaman: number) => void;
   bagian: BagianLaporan[];
   wawasan: WawasanLaporan[];
   catatan: string[];
@@ -102,6 +169,52 @@ const PETA_WINANSI: Record<number, number> = {
   0x017e: 0x9e,
   0x0178: 0x9f,
 };
+
+/**
+ * Format angka dengan pemisah ribuan gaya Indonesia (titik).
+ *
+ * Contoh: 291000000 → "291.000.000"; 1622 → "1.622".
+ * Angka negatif memakai tanda minus di depan.
+ */
+export function formatAngka(nilai: number): string {
+  if (!Number.isFinite(nilai)) return '-';
+  const bulat = Math.round(nilai);
+  const tanda = bulat < 0 ? '-' : '';
+  return tanda + String(Math.abs(bulat)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/**
+ * Format persentase dengan 1 desimal dan koma sebagai pemisah desimal
+ * (konvensi penulisan Indonesia).
+ */
+export function formatPersen(nilai: number, desimal = 1): string {
+  if (!Number.isFinite(nilai)) return '-';
+  return nilai.toFixed(desimal).replace('.', ',');
+}
+
+/** Format nominal rupiah: "Rp 291.000.000". */
+export function formatRupiah(nilai: number): string {
+  return `Rp ${formatAngka(nilai)}`;
+}
+
+/** Warna nada grafik → warna RGB yang dipakai di PDF. */
+function warnaNada(nada?: NadaGrafik): Warna {
+  switch (nada) {
+    case 'risiko':
+      return WARNA.risiko;
+    case 'perhatian':
+      return WARNA.perhatian;
+    case 'kuat':
+      return WARNA.kuat;
+    case 'muted':
+      return WARNA.muted;
+    case 'lembut':
+      return WARNA.aksenLembut;
+    case 'aksen':
+    default:
+      return WARNA.aksen;
+  }
+}
 
 /** Ubah teks ke rangkaian karakter WinAnsi; karakter asing menjadi "?". */
 export function keWinAnsi(teks: string): string {
@@ -192,6 +305,16 @@ class Dokumen {
   private halamanBaru(): void {
     this.halaman.push({ isi: [] });
     this.y = TINGGI - MARGIN;
+  }
+
+  /** Nomor halaman saat ini (1-based). */
+  get nomorHalaman(): number {
+    return this.halaman.length;
+  }
+
+  /** Mulai halaman baru — dipakai pemanggil di luar kelas. */
+  halamanBaruPublik(): void {
+    this.halamanBaru();
   }
 
   private pastikan(tinggi: number): void {
@@ -302,6 +425,321 @@ class Dokumen {
     this.turun(4);
   }
 
+  /**
+   * Kotak KPI — label kecil di atas, nilai besar di bawahnya, satuan kecil
+   * sebagai baris ketiga. Disusun 4 kolom per baris.
+   */
+  kotakKpi(daftar: KotakKpi[]): void {
+    if (daftar.length === 0) return;
+    const kolom = 4;
+    const lebarKotak = ISI / kolom;
+    const tinggiKotak = 52;
+    const jarak = 7;
+    const lebarIsi = lebarKotak - jarak * 2;
+
+    daftar.forEach((item, i) => {
+      const baris = Math.floor(i / kolom);
+      const indeks = i % kolom;
+      const x = MARGIN + indeks * lebarKotak;
+      const y = this.posisi - baris * (tinggiKotak + 8);
+
+      // Kotak latar + garis tepi.
+      this.kotak(x, y - tinggiKotak, lebarKotak, tinggiKotak, WARNA.putih);
+      this.garis(x, y - tinggiKotak, x + lebarKotak, y - tinggiKotak, WARNA.garis);
+      this.garis(x, y, x + lebarKotak, y, WARNA.garis);
+      this.garis(x, y - tinggiKotak, x, y, WARNA.garis);
+      this.garis(x + lebarKotak, y - tinggiKotak, x + lebarKotak, y, WARNA.garis);
+      // Pita aksen di sisi atas.
+      this.kotak(x, y - 3, lebarKotak, 3, WARNA.aksen);
+
+      // Label (dibatasi 2 baris supaya kotak tak meluber).
+      const labelBaris = bungkusTeks(item.label, lebarIsi, 7.5, true).slice(0, 2);
+      let ly = y - 14;
+      for (const barisTeks of labelBaris) {
+        this.teks(x + jarak, ly, barisTeks, { ukuran: 7.5, tebal: true, warna: WARNA.muted });
+        ly -= 9;
+      }
+
+      // Nilai besar — dipotong bila terlalu panjang supaya tak keluar kotak.
+      const nilai = bungkusTeks(item.nilai, lebarIsi, 15, true)[0] ?? '';
+      this.teks(x + jarak, y - 32, nilai, { ukuran: 15, tebal: true, warna: WARNA.teks });
+
+      // Satuan.
+      if (item.satuan) {
+        const satuan = bungkusTeks(item.satuan, lebarIsi, 7)[0] ?? '';
+        this.teks(x + jarak, y - 44, satuan, { ukuran: 7, warna: WARNA.faint });
+      }
+    });
+
+    const barisTotal = Math.ceil(daftar.length / kolom);
+    this.posisi = this.posisi - (barisTotal - 1) * (tinggiKotak + 8) - tinggiKotak;
+    this.turun(10);
+  }
+
+  /**
+   * Bar horizontal — label di kiri, bar memanjang, nilai di ujung bar.
+   *
+   * @param item Data sebaran.
+   * @param lebarLebar Lebar area grafik.
+   * @param tinggiBaris Tinggi satu baris (label + bar).
+   * @param lebarLabel Lebar kolom label.
+   */
+  barHorizontal(item: ItemGrafik[], lebarLebar: number, tinggiBaris: number, lebarLabel: number): void {
+    if (item.length === 0) return;
+    const nilaiMaks = Math.max(...item.map((x) => x.nilai), 1);
+    const lebarBar = lebarLebar - lebarLabel - 58;
+    const tinggiGambar = 9;
+
+    item.forEach((satu, i) => {
+      const y = this.posisi - i * tinggiBaris;
+      const yBar = y - 9;
+
+      // Label di kiri (dipotong 1 baris).
+      const label = bungkusTeks(satu.label, lebarLabel - 6, 8.5)[0] ?? '';
+      this.teks(MARGIN, y - 2, label, { ukuran: 8.5, warna: WARNA.teks });
+
+      // Rel jalur bar.
+      this.kotak(MARGIN + lebarLabel, yBar, lebarBar, tinggiGambar, WARNA.aksenLembut);
+      // Bar terisi.
+      const isiBar = Math.max((satu.nilai / nilaiMaks) * lebarBar, satu.nilai > 0 ? 2 : 0);
+      if (isiBar > 0) {
+        this.kotak(MARGIN + lebarLabel, yBar, isiBar, tinggiGambar, warnaNada(satu.nada));
+      }
+
+      // Nilai di ujung bar.
+      const teksNilai = satu.tampil ?? formatAngka(satu.nilai);
+      this.teks(MARGIN + lebarLabel + lebarBar + 6, y - 2, teksNilai, {
+        ukuran: 8.5,
+        tebal: true,
+        warna: WARNA.teks,
+      });
+    });
+
+    this.posisi = this.posisi - item.length * tinggiBaris;
+    this.turun(6);
+  }
+
+  /**
+   * Donut komposisi — cincin berlubang + legenda di sebelah kanan.
+   *
+   * Busur digambar sebagai kurva bezier kubik dengan aproksimasi standar
+   * lingkaran (kontrol di tangent, faktor 4/3 tan(delta/4)). Busur lebih
+   * dari 90 derajat dipecah menjadi beberapa segmen supaya kurva tak
+   * melengkung ke sisi yang salah.
+   *
+   * Lubang dibentuk oleh path itself (bukan kotak putih di atas) supaya tepi
+   * dalam tetap bulat sempurna.
+   *
+   * @param item Data komposisi.
+   * @param diameter Diameter lingkaran dalam pt.
+   */
+  donut(item: ItemGrafik[], diameter: number): void {
+    if (item.length === 0) return;
+    const total = item.reduce((n, x) => n + x.nilai, 0);
+    const cx = MARGIN + diameter / 2;
+    const cy = this.posisi - diameter / 2;
+    const r = diameter / 2;
+    const rLubang = r * 0.58;
+
+    /** Titik pada radius dan sudut tertentu. */
+    const titik = (radius: number, sudut: number) => ({
+      x: cx + radius * Math.cos(sudut),
+      y: cy + radius * Math.sin(sudut),
+    });
+
+    /**
+     * Path satu irisan (cincin) dari sudut awal ke sudut akhir.
+     *
+     * @param sudutAwal Sudut awal (rad).
+     * @param sudutAkhir Sudut akhir (rad).
+     */
+    const pathIrisan = (sudutAwal: number, sudutAkhir: number): string => {
+      const selisih = sudutAkhir - sudutAwal;
+      // Pecah busur panjang menjadi segmen maksimal 90 derajat.
+      const jumlahSegmen = Math.max(1, Math.ceil(Math.abs(selisih) / (Math.PI / 2)));
+      const langkah = selisih / jumlahSegmen;
+
+      const luarAwal = titik(r, sudutAwal);
+      const dalamAwal = titik(rLubang, sudutAwal);
+      let perintah = `${luarAwal.x.toFixed(2)} ${luarAwal.y.toFixed(2)} m `;
+      perintah += `${dalamAwal.x.toFixed(2)} ${dalamAwal.y.toFixed(2)} l `;
+
+      for (let s = 0; s < jumlahSegmen; s++) {
+        const a = sudutAwal + langkah * s;
+        const b = a + langkah;
+        const delta = b - a;
+        // Faktor kontrol bezier untuk busur lingkaran.
+        const k = (4 / 3) * Math.tan(delta / 4);
+
+        // Busur luar dari a ke b (arah berlawanan arah jam).
+        const o0 = titik(r, a);
+        const o3 = titik(r, b);
+        const o1 = { x: o0.x - k * r * Math.sin(a), y: o0.y + k * r * Math.cos(a) };
+        const o2 = { x: o3.x + k * r * Math.sin(b), y: o3.y - k * r * Math.cos(b) };
+        perintah +=
+          `${o1.x.toFixed(2)} ${o1.y.toFixed(2)} ${o2.x.toFixed(2)} ${o2.y.toFixed(2)} ` +
+          `${o3.x.toFixed(2)} ${o3.y.toFixed(2)} c `;
+
+        // Busur dalam dari b kembali ke a.
+        const i0 = titik(rLubang, b);
+        const i3 = titik(rLubang, a);
+        const i1 = { x: i0.x + k * rLubang * Math.sin(b), y: i0.y - k * rLubang * Math.cos(b) };
+        const i2 = { x: i3.x - k * rLubang * Math.sin(a), y: i3.y + k * rLubang * Math.cos(a) };
+        perintah +=
+          `${i1.x.toFixed(2)} ${i1.y.toFixed(2)} ${i2.x.toFixed(2)} ${i2.y.toFixed(2)} ` +
+          `${i3.x.toFixed(2)} ${i3.y.toFixed(2)} c `;
+      }
+
+      return `${perintah}B`;
+    };
+
+    // Tiap irisan digambar terpisah agar warnanya berbeda.
+    let sudutMulai = -Math.PI / 2;
+    for (const satu of item) {
+      const pecahan = total > 0 ? satu.nilai / total : 0;
+      if (pecahan <= 0) continue;
+      const sudutAkhir = sudutMulai + pecahan * Math.PI * 2;
+      this.kini.isi.push(
+        `${rgb(warnaNada(satu.nada))} rg ${pathIrisan(sudutMulai, sudutAkhir)} f`,
+      );
+      sudutMulai = sudutAkhir;
+    }
+
+    // Total di tengah lubang — dipusatkan pada cx.
+    const labelTotal = formatAngka(total);
+    this.teks(cx - lebarTeks(labelTotal, 13, true) / 2, cy + 4, labelTotal, {
+      ukuran: 13,
+      tebal: true,
+      warna: WARNA.teks,
+    });
+
+    // Legenda di sebelah kanan.
+    const xLegenda = MARGIN + diameter + 18;
+    item.forEach((satu, i) => {
+      const y = this.posisi - i * 13;
+      this.kotak(xLegenda, y - 7, 7, 7, warnaNada(satu.nada));
+      const teks = satu.tampil
+        ? `${satu.label} - ${satu.tampil}`
+        : `${satu.label} - ${formatAngka(satu.nilai)}`;
+      this.teks(xLegenda + 12, y - 6, teks, { ukuran: 8.5, warna: WARNA.teks });
+    });
+
+    this.posisi = this.posisi - Math.max(diameter, item.length * 13) - 4;
+    this.turun(6);
+  }
+
+  /**
+   * Grafik garis tren — sumbu, polyline, titik, dan label sumbu X.
+   *
+   * @param item Data tren (label = bulan, nilai = jumlah).
+   * @param tinggi Tinggi area grafik.
+   */
+  garisTren(item: ItemGrafik[], tinggi: number): void {
+    if (item.length === 0) return;
+    const lebarPlot = ISI - 46;
+    const xPlot = MARGIN + 34;
+    const yDasar = this.posisi - 22;
+    const nilaiMaks = Math.max(...item.map((x) => x.nilai), 1);
+
+    // Grid horizontal + label sumbu Y.
+    for (let i = 0; i <= 3; i++) {
+      const y = yDasar - (tinggi / 3) * i;
+      this.garis(xPlot, y, xPlot + lebarPlot, y, i === 0 ? WARNA.garis : WARNA.aksenLembut);
+      const nilai = Math.round((nilaiMaks / 3) * i);
+      this.teksKanan(xPlot - 5, y - 3, formatAngka(nilai), {
+        ukuran: 7,
+        warna: WARNA.faint,
+      });
+    }
+
+    // Sumbu Y.
+    this.garis(xPlot, yDasar - tinggi, xPlot, yDasar, WARNA.garis);
+
+    // Polyline.
+    const titik = item.map((satu, i) => ({
+      x: xPlot + (lebarPlot * (item.length === 1 ? 0.5 : i / (item.length - 1))),
+      y: yDasar - (satu.nilai / nilaiMaks) * tinggi,
+    }));
+    const jalan = titik
+      .map((p, i) => `${i === 0 ? 'm' : 'l'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
+      .join(' ');
+    this.kini.isi.push(`${rgb(WARNA.aksen)} RG 1.4 w ${jalan} S`);
+
+    // Titik data + label sumbu X (setiap titik, label dipotong).
+    titik.forEach((p, i) => {
+      this.kotak(p.x - 2, p.y - 2, 4, 4, WARNA.aksen);
+      const label = bungkusTeks(item[i].label, 52, 7)[0] ?? '';
+      this.teks(p.x - lebarTeks(label, 7) / 2, yDasar - 12, label, {
+        ukuran: 7,
+        warna: WARNA.muted,
+      });
+    });
+
+    this.posisi = yDasar - tinggi - 14;
+    this.turun(8);
+  }
+
+  /**
+   * Progress bar — bar persentase dengan label, nilai, dan ambang.
+   *
+   * @param item Data kelengkapan (label, nilai persen 0-100).
+   */
+  progressBar(item: ItemGrafik[], ambang: number): void {
+    if (item.length === 0) return;
+    const lebarLabel = 118;
+    const lebarBar = ISI - lebarLabel - 52;
+    const tinggiBaris = 18;
+
+    item.forEach((satu, i) => {
+      const y = this.posisi - i * tinggiBaris;
+      const yBar = y - 10;
+      const persen = Math.max(0, Math.min(100, satu.nilai));
+
+      this.teks(MARGIN, y - 2, satu.label, { ukuran: 8.5, warna: WARNA.teks });
+
+      // Rel + bar isi.
+      this.kotak(MARGIN + lebarLabel, yBar, lebarBar, 10, WARNA.aksenLembut);
+      const isi = (persen / 100) * lebarBar;
+      const warnaIsi = persen < ambang ? WARNA.risiko : WARNA.kuat;
+      if (isi > 0) this.kotak(MARGIN + lebarLabel, yBar, isi, 10, warnaIsi);
+
+      // Nilai persen.
+      const teksNilai = satu.tampil ?? `${formatPersen(persen)}%`;
+      this.teksKanan(MARGIN + lebarLabel + lebarBar + 46, y - 2, teksNilai, {
+        ukuran: 8.5,
+        tebal: true,
+        warna: WARNA.teks,
+      });
+    });
+
+    this.posisi = this.posisi - item.length * tinggiBaris;
+    this.turun(6);
+  }
+
+  /** Daftar isi bernomor — judul bagian + keterangan halaman. */
+  daftarIsi(daftar: { nomor: string; judul: string; halaman: string }[]): void {
+    if (daftar.length === 0) return;
+    const tinggiBaris = 15;
+    daftar.forEach((item, i) => {
+      const y = this.posisi - i * tinggiBaris;
+      const nomor = `${item.nomor}.`;
+      this.teks(MARGIN, y, nomor, { ukuran: 9, tebal: true, warna: WARNA.aksen });
+      const xJudul = MARGIN + 22;
+      const judul = bungkusTeks(item.judul, ISI - 22 - 60, 9.5)[0] ?? '';
+      this.teks(xJudul, y, judul, { ukuran: 9.5, warna: WARNA.teks });
+      this.teksKanan(MARGIN + ISI, y, item.halaman, { ukuran: 8.5, warna: WARNA.muted });
+      this.garis(MARGIN, y - 4, MARGIN + ISI, y - 4, WARNA.aksenLembut);
+    });
+    this.posisi = this.posisi - daftar.length * tinggiBaris;
+    this.turun(8);
+  }
+
+  /** Catatan kecil di bawah grafik. */
+  catatanGrafik(teks: string): void {
+    this.teks(MARGIN, this.posisi, teks, { ukuran: 7.5, warna: WARNA.faint });
+    this.turun(12);
+  }
+
   tabel(kolom: KolomTabel[], baris: string[][]): void {
     const bobot = kolom.reduce((n, k) => n + k.lebar, 0) || 1;
     const lebar = kolom.map((k) => (k.lebar / bobot) * ISI);
@@ -402,6 +840,28 @@ class Dokumen {
     });
   }
 
+  /** Render grafik sesuai jenisnya. */
+  grafik(grafik: GrafikLaporan): void {
+    if (grafik.item.length === 0) return;
+    switch (grafik.jenis) {
+      case 'bar':
+        this.barHorizontal(grafik.item, ISI, 13, 150);
+        break;
+      case 'donut':
+        this.donut(grafik.item, 118);
+        break;
+      case 'garis':
+        this.garisTren(grafik.item, 96);
+        break;
+      case 'progress':
+        this.progressBar(grafik.item, 90);
+        break;
+      default:
+        break;
+    }
+    if (grafik.catatan) this.catatanGrafik(grafik.catatan);
+  }
+
   /** Tutup dokumen: footer tiap halaman, lalu serialisasi PDF. */
   selesai(kaki: string): Uint8Array {
     const total = this.halaman.length;
@@ -458,28 +918,86 @@ class Dokumen {
   }
 }
 
-/** Bangun berkas PDF laporan dari data yang sudah diterjemahkan. */
-export function buatPdfLaporan(isi: IsiLaporan): Uint8Array {
+/**
+ * Render isi laporan menjadi dokumen.
+ *
+ * Fungsi internal: dipakai dua-pass oleh `buatPdfLaporan`.
+ *
+ * @param isi Isi laporan.
+ * @param petaHalaman Callback pencatat nomor halaman tiap bagian.
+ */
+function renderIsi(isi: IsiLaporan, petaHalaman?: (kunci: string, halaman: number) => void): Dokumen {
   const dokumen = new Dokumen();
   dokumen.kop(isi.judul, isi.subjudul, isi.meta);
-  if (isi.ringkasan.length > 0) {
-    dokumen.judulBagian(isi.judulRingkasan);
+
+  // Daftar isi — pada halaman tersendiri supaya pembaca punya peta laporan.
+  if (isi.daftarIsi && isi.daftarIsi.length > 0) {
+    // Kop memenuhi halaman sampul; daftar isi pindah ke halaman berikutnya.
+    dokumen.halamanBaruPublik();
+    if (isi.judulDaftarIsi) dokumen.judulBagian(isi.judulDaftarIsi);
+    dokumen.daftarIsi(isi.daftarIsi);
+    // Isi laporan dimulai di halaman baru lagi agar daftar isi berdiri sendiri.
+    dokumen.halamanBaruPublik();
+  }
+
+  if (isi.kpi && isi.kpi.length > 0) {
+    if (petaHalaman) petaHalaman('ringkasan', dokumen.nomorHalaman);
+    if (isi.judulRingkasan) dokumen.judulBagian(isi.judulRingkasan);
+    dokumen.kotakKpi(isi.kpi);
+  } else if (isi.ringkasan.length > 0) {
+    if (petaHalaman) petaHalaman('ringkasan', dokumen.nomorHalaman);
+    if (isi.judulRingkasan) dokumen.judulBagian(isi.judulRingkasan);
     dokumen.ringkasan(isi.ringkasan);
   }
+
   for (const bagian of isi.bagian) {
+    if (bagian.kunci && petaHalaman) petaHalaman(bagian.kunci, dokumen.nomorHalaman);
     dokumen.judulBagian(bagian.judul);
     for (const paragraf of bagian.paragraf ?? []) dokumen.paragraf(paragraf);
+    if (bagian.grafik) dokumen.grafik(bagian.grafik);
     if (bagian.tabel && bagian.tabel.baris.length > 0) {
       dokumen.tabel(bagian.tabel.kolom, bagian.tabel.baris);
     }
   }
   if (isi.wawasan.length > 0) {
-    dokumen.judulBagian(isi.judulWawasan);
+    if (petaHalaman) petaHalaman('wawasan', dokumen.nomorHalaman);
+    if (isi.judulWawasan) dokumen.judulBagian(isi.judulWawasan);
     dokumen.wawasan(isi.wawasan, isi.labelRekomendasi);
   }
   if (isi.catatan.length > 0) {
-    dokumen.judulBagian(isi.judulCatatan);
+    if (petaHalaman) petaHalaman('catatan', dokumen.nomorHalaman);
+    if (isi.judulCatatan) dokumen.judulBagian(isi.judulCatatan);
     for (const catatan of isi.catatan) dokumen.paragraf(`• ${catatan}`, { ukuran: 8.5, warna: WARNA.muted });
   }
-  return dokumen.selesai(isi.kaki);
+  return dokumen;
+}
+
+/**
+ * Bangun berkas PDF laporan dari data yang sudah diterjemahkan.
+ *
+ * Bila laporan punya daftar isi, render dilakukan dua-pass:
+ * pass pertama mengukur nomor halaman tiap bagian, pass kedua menulis
+ * nomor halaman itu ke daftar isi. Tanpa cara ini nomor halaman pada
+ * daftar isi hanya tebakan.
+ *
+ * @param isi Isi laporan.
+ */
+export function buatPdfLaporan(isi: IsiLaporan): Uint8Array {
+  // Pass 1 — ukur nomor halaman tiap bagian (bila daftar isi tersedia).
+  if (!isi.daftarIsi || isi.daftarIsi.length === 0) {
+    return renderIsi(isi).selesai(isi.kaki);
+  }
+
+  const peta = new Map<string, number>();
+  renderIsi(isi, (kunci, halaman) => {
+    if (!peta.has(kunci)) peta.set(kunci, halaman);
+  });
+
+  // Pass 2 — tulis nomor halaman yang terukur ke daftar isi.
+  const daftarIsi = isi.daftarIsi.map((item) => {
+    const halaman = peta.get(item.kunci ?? '');
+    return { ...item, halaman: halaman ? String(halaman) : '-' };
+  });
+
+  return renderIsi({ ...isi, daftarIsi }).selesai(isi.kaki);
 }
