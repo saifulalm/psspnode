@@ -8,9 +8,9 @@ import type { KelengkapanProvinsi, LembarProvinsi, Sebaran } from './lembarProvi
  * payload lembar provinsi. Ambang batas diekspor agar dapat diuji dan diubah
  * sadar.
  *
- * Prinsipnya sama dengan `analisisMendalam.ts` (wawasan global), tetapi
- * dimensinya disesuaikan per-provinsi: kelengkapan data, konsentrasi wilayah,
- * konsentrasi kampus, mutu akademik, dan kelanjutan jenjang.
+ * Prinsipnya sama dengan modul EJI global (wawasan atas irisan agregat),
+ * tetapi dimensinya disesuaikan per-provinsi: kelengkapan data, konsentrasi
+ * wilayah, konsentrasi kampus, mutu akademik, dan kelanjutan jenjang.
  */
 
 /** Tingkat kewaspadaan. */
