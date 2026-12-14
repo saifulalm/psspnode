@@ -24,6 +24,7 @@ import { SebaranPage } from './features/sebaran/SebaranPage';
 import { AlumniListPage } from './features/alumni/AlumniListPage';
 import { DataEntryPage } from './features/data-entry/DataEntryPage';
 import { LembarProvinsiPage } from './features/analysis/LembarProvinsiPage';
+import { DashboardAnalisisPage } from './features/analysis/demografi/DashboardAnalisisPage';
 import { SnackbarProvider } from './components/SnackbarHost';
 
 /**
@@ -95,9 +96,11 @@ export function App() {
           {/* "Data Entry" di nav menunjuk ke `siswa/create`; tanpa route ini
               menu jatuh ke dashboard. Formulir membuat siswa + beasiswa. */}
           <Route path="/siswa/create" element={<DataEntryPage />} />
-          {/* "Analysis" di nav (ACL `v_analysis`) — R21: halaman menjadi
-              "lembar analisis provinsi" (bukan agregat global). */}
-          <Route path="/analysis" element={<LembarProvinsiPage />} />
+          {/* R25: `/analysis` DIGANTI TOTAL menjadi dashboard analisis &
+              demografi (peta + demografi). Isi lama R21 (lembar per provinsi)
+              pindah ke `/analysis/provinsi` — dipindah, tak dihapus. */}
+          <Route path="/analysis" element={<DashboardAnalisisPage />} />
+          <Route path="/analysis/provinsi" element={<LembarProvinsiPage />} />
           <Route path="/beasiswa" element={<BeasiswaListPage />} />
           {/* Halaman profil Beasiswa PENUH (R15) — menggantikan drawer
               560px. Route `beasiswa/:id` harus setelah `beasiswa`. */}

@@ -16,6 +16,8 @@ export const RUTE = {
   siswa: '/siswa',
   siswaBaru: '/siswa/create',
   analysis: '/analysis',
+  /** R25: lembar analisis per provinsi (isi lama `/analysis`). */
+  analysisProvinsi: '/analysis/provinsi',
   beasiswa: '/beasiswa',
   /** Pola rute detail peserta; id yang dipakai adalah id siswa. */
   polaBeasiswaDetail: '/beasiswa/:id',

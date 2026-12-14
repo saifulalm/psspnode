@@ -39,6 +39,15 @@ export const NAV_ITEMS: NavItem[] = [
   { path: 'siswa/create', label: 'Data Entry', icon: 'add', page: 'siswa' },
   { path: 'app-logs', label: 'App Logs', icon: 'remove_red_eye', page: 'xpagelog' },
   { path: 'analysis', label: 'Analysis', icon: 'beenhere', page: 'v_analysis' },
+  /* R25: `/analysis` jadi dashboard analisis & demografi. Isi R21 (lembar
+     analisis per provinsi) pindah ke sini — ACL sama (`v_analysis`), jadi tak
+     ada perubahan hak akses. */
+  {
+    path: 'analysis/provinsi',
+    label: 'Lembar Provinsi',
+    icon: 'map',
+    page: 'v_analysis',
+  },
 ];
 
 /**

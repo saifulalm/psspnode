@@ -1,6 +1,11 @@
 import type { Request, Response } from 'express';
 import { getDashboardStats } from '../services/dashboard.service';
-import { getDashboardDetail, getDashboardAnalytics, type DashboardDetailDimensi } from '../services/dashboard.analytics.service';
+import {
+  getDashboardDetail,
+  getDashboardAnalytics,
+  type DashboardDetailDimensi,
+} from '../services/dashboard.analytics.service';
+import { getDashboardDemografi } from '../services/dashboard.demografi.service';
 import { getLembarProvinsi } from '../services/analysis.provinsi.service';
 import { getPermissionMatrix, getPermissionsForRole, listUsers } from '../services/user.service';
 import { unauthorized } from '../lib/errors';
@@ -51,6 +56,42 @@ export async function dashboardAnalyticsHandler(req: Request, res: Response): Pr
   );
 
   res.json({ data: analytics });
+}
+
+/**
+ * GET /api/dashboard/analytics/demografi
+ *
+ * Payload lengkap dashboard analisis & demografi (R25): 5 KPI, 2 peta,
+ * 3 panel demografi, 2 panel akademik/keberlanjutan. Semua angka dihitung
+ * DALAM row-scope user di service layer.
+ */
+export async function dashboardDemografiHandler(req: Request, res: Response): Promise<void> {
+  const query = req.query as {
+    program_beasiswa?: string;
+    tahun_angkatan?: string;
+    jenjang_pendidikan?: string;
+    negara?: string;
+    provinsi?: string;
+    kabkota?: string;
+    status_siswa?: string;
+    gender?: 'Pria' | 'Wanita';
+  };
+
+  const demografi = await getDashboardDemografi(
+    {
+      program_beasiswa: query.program_beasiswa,
+      tahun_angkatan: query.tahun_angkatan ? Number(query.tahun_angkatan) : undefined,
+      jenjang_pendidikan: query.jenjang_pendidikan,
+      negara: query.negara,
+      provinsi: query.provinsi,
+      kabkota: query.kabkota,
+      status_siswa: query.status_siswa,
+      gender: query.gender,
+    },
+    currentUser(req),
+  );
+
+  res.json({ data: demografi });
 }
 
 /**

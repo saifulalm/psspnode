@@ -3,6 +3,7 @@ import {
   dashboardStatsHandler,
   dashboardAnalyticsHandler,
   dashboardAnalyticsDetailHandler,
+  dashboardDemografiHandler,
   dashboardProvinsiHandler,
 } from '../controllers/dashboard.controller';
 import { requireAuth } from '../middleware/auth';
@@ -11,6 +12,7 @@ import { validateQuery } from '../middleware/errorHandler';
 import {
   dashboardAnalyticsDetailQuerySchema,
   dashboardAnalyticsQuerySchema,
+  dashboardDemografiQuerySchema,
   dashboardProvinsiQuerySchema,
 } from '../repositories/query.schema';
 
@@ -32,6 +34,14 @@ dashboardRouter.get(
   requireDashboardAccess(),
   validateQuery(dashboardAnalyticsQuerySchema),
   dashboardAnalyticsHandler,
+);
+
+dashboardRouter.get(
+  '/analytics/demografi',
+  requireAuth,
+  requireDashboardAccess(),
+  validateQuery(dashboardDemografiQuerySchema),
+  dashboardDemografiHandler,
 );
 
 dashboardRouter.get(

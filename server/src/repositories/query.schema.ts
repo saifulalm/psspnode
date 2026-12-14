@@ -245,6 +245,28 @@ export const dashboardAnalyticsQuerySchema = z.object({
 });
 
 /**
+ * Skema query endpoint dashboard demografi (R25).
+ *
+ * 8 filter yang saling terintegrasi: provinsi ↔ kabkota bersarang;
+ * program, tahun, jenjang, negara independen. Semua filter AND.
+ */
+export const dashboardDemografiQuerySchema = z.object({
+  program_beasiswa: filterTextSchema,
+  tahun_angkatan: z.coerce
+    .number({ error: 'Tahun angkatan harus berupa angka' })
+    .int('Tahun angkatan harus bilangan bulat')
+    .min(1900, 'Tahun angkatan minimal 1900')
+    .max(2100, 'Tahun angkatan maksimal 2100')
+    .optional(),
+  jenjang_pendidikan: filterTextSchema,
+  negara: filterTextSchema,
+  provinsi: wilayahSchema,
+  kabkota: filterTextSchema,
+  status_siswa: statusSiswaAnalyticsSchema,
+  gender: z.enum(['Pria', 'Wanita']).optional(),
+});
+
+/**
  * Skema query endpoint "lembar provinsi" (R21).
  *
  * `provinsi` boleh polos ("Papua") atau berprefiks ("Provinsi Papua") —
