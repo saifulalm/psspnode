@@ -624,13 +624,13 @@ const id = {
   'demografi.kpi.penerima': 'Penerima Beasiswa',
   'demografi.kpi.penerimaCatatan': '{baris} baris beasiswa',
   'demografi.kpi.negara': 'Negara Tujuan',
-  'demografi.kpi.negaraCatatan': 'Distinct negara studi',
+  'demografi.kpi.negaraCatatan': 'Jumlah negara studi berbeda',
   'demografi.kpi.universitas': 'Universitas',
-  'demografi.kpi.universitasCatatan': 'Distinct universitas',
+  'demografi.kpi.universitasCatatan': 'Jumlah universitas berbeda',
   'demografi.kpi.provinsi': 'Provinsi Asal',
-  'demografi.kpi.provinsiCatatan': 'Distinct provinsi asal',
+  'demografi.kpi.provinsiCatatan': 'Jumlah provinsi asal berbeda',
   'demografi.kpi.daerah': 'Kabupaten/Kota Asal',
-  'demografi.kpi.daerahCatatan': 'Distinct kabupaten/kota',
+  'demografi.kpi.daerahCatatan': 'Jumlah kabupaten/kota berbeda',
   'demografi.kpi.pertumbuhanCatatan':
     'Angkatan {tahun}: {nilai} peserta ({delta} vs tahun sebelumnya)',
   'demografi.kpi.pertumbuhanKosong':
