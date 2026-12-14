@@ -95,4 +95,14 @@ ke `/analysis/provinsi` — tak dihapus. Sidebar dapat item baru "Lembar Provins
   universitas 283 · provinsi 8 · kab/kota 36.
 - Filter `provinsi=Papua` → 851 peserta / 899 baris / 14 negara / 11 kab/kota.
 - Filter `provinsi=Papua&kabkota=Jayapura` → 215 peserta / 236 baris / 1 kab/kota.
-- Ekspor PDF 42.916 B + CSV 5.665 B (93 baris), tanpa raw key.
+- e2e **21/21** · verify:seed LOLOS · **visual-parity "Tidak ada deviasi
+  visual"** (2 halaman: `login`, `passwordmanager`) · tabel `pssp_v2` = **28**.
+- Browser (admin, ID & EN): 5 KPI, 2 peta (choropleth dunia 241 path, nusantara
+  38 path + 34 bubble), 5 panel, filter bar, halaman lama `/analysis/provinsi`
+  utuh — 0 error console, tanpa raw key.
+
+## Commit
+
+- `aa1e1bf` feat(web): dashboard analisis & demografi (ganti total /analysis)
+- `f7e5bd4` fix(web): terjemahkan label KPI dashboard demografi (hilangkan
+  jargon "Distinct" di mode ID)
