@@ -105,6 +105,19 @@ export interface BeasiswaBaris {
     tanggallahir: string | null;
     profilephoto: string | null;
   } | null;
+  /**
+   * Profil kampus dari tabel `universitas` — ditempel server pada tiap
+   * baris (alamat, website, status, lokasi). Null bila nama kampus tak
+   * ditemukan di tabel tersebut.
+   */
+  univ?: {
+    nama: string | null;
+    negara: string | null;
+    negara_bagian: string | null;
+    website: string | null;
+    alamat: string | null;
+    status: string | null;
+  } | null;
 }
 
 /**

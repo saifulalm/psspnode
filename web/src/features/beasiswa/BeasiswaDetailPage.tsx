@@ -13,6 +13,7 @@ import { MODERN } from '../../theme/modernTokens';
 import { LEGACY_SIZE } from '../../theme/legacyTokens';
 import { ProfilFoto } from './ProfilFoto';
 import { BarisDetail } from './BarisDetail';
+import { PanelBeasiswaPendidikan } from './PanelBeasiswaPendidikan';
 import { BerkasLink, BarisBerkas } from './BerkasLink';
 import { RincianBiaya, formatUang, tagihanTerbaca, useRincianPembayaran } from './RincianBiaya';
 import { KepalaKelompok, RingkasanJenjang } from './RingkasanJenjang';
@@ -365,7 +366,7 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
          * KARTU IDENTITAS — foto + field peserta (kiri).
          * ----------------------------------------------- */}
         <Grid size={{ xs: 12, md: 4 }}>
-          <ModernCard title="Identitas Peserta" fullHeight>
+          <ModernCard title="Biodata" fullHeight>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
               <ProfilFoto nama={nama} foto={foto} ukuran={120} />
 
@@ -413,13 +414,28 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
             </Box>
 
             <Box sx={{ mt: '16px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <ModernInfoRow
+                label="Tanggal Lahir"
+                value={formatTanggal(siswa?.tanggallahir)}
+              />
               <ModernInfoRow label="NIK" value={identitas.nik.nilai} hint={asal(identitas.nik)} />
               <ModernInfoRow label="Jenis Kelamin" value={identitas.jenisKelamin.nilai} hint={asal(identitas.jenisKelamin)} />
               <ModernInfoRow label="Provinsi" value={identitas.provinsi.nilai} hint={asal(identitas.provinsi)} />
-              <ModernInfoRow label="Kab/Kota" value={identitas.kabKota.nilai} hint={asal(identitas.kabKota)} />
-              <ModernInfoRow label="Email" value={identitas.email.nilai} hint={asal(identitas.email)} />
+              <ModernInfoRow label="Asal Daerah" value={identitas.kabKota.nilai} hint={asal(identitas.kabKota)} />
+              <ModernInfoRow label="Email Pribadi" value={siswa?.email ?? null} />
+              <ModernInfoRow label="Email Akademik" value={utama?.email_akademik ?? null} />
               <ModernInfoRow label="No. Telp" value={identitas.telepon.nilai} hint={asal(identitas.telepon)} />
               <ModernInfoRow label="Alamat" value={identitas.alamat.nilai} hint={asal(identitas.alamat)} />
+            </Box>
+
+            {/* Logo Papua di bagian bawah sidebar — penanda identitas
+                institusi, terpisah dari blok data peserta. */}
+            <Box sx={{ mt: '16px', display: 'flex', justifyContent: 'center' }}>
+              <img
+                src="/images/logo.png"
+                alt="Logo Papua"
+                style={{ maxHeight: 56, width: 'auto', opacity: 0.9 }}
+              />
             </Box>
 
             {/* Panel kelengkapan: berapa field identitas terisi dan ke mana
@@ -505,105 +521,43 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
               scrollButtons="auto"
               sx={{ minHeight: 42 }}
             >
-              <Tab label="Beasiswa" id="tab-beasiswa" />
+              <Tab label="Beasiswa & Pendidikan" id="tab-beasiswa" />
               <Tab label="Arsip & Dokumen" id="tab-dokumen" />
               <Tab label="Transkrip & Invoice" id="tab-transkrip" />
             </Tabs>
           </Box>
 
-          <ModernCard title="Rincian Peserta" fullHeight>
+          {/* Tab 0 dirender di luar kartu besar: panelnya sudah punya
+              kartu-kartu sendiri (Informasi Beasiswa, Monitoring Akademik,
+              Riwayat Pendidikan, dst) sesuai acuan desain. */}
+          {tab === 0 ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <PanelBeasiswaPendidikan baris={baris} akademik={akademik} />
 
-            {tab === 0 ? (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {/* Ringkasan akademik lintas sumber: IPK dari data beasiswa,
-                    atau dari berkas transkrip terbaru bila kolom beasiswa
-                    kosong. Muncul hanya bila ada nilai yang bisa ditampilkan. */}
-                {akademik.ipk.nilai !== null ||
-                akademik.periode.nilai !== null ||
-                akademik.sksDitempuh.nilai !== null ||
-                akademik.statusAkademik.nilai !== null ? (
-                  <Box
-                    data-testid="ringkasan-akademik"
-                    sx={{
-                      border: `1px solid ${MODERN.border}`,
-                      borderRadius: `${MODERN.radius.card}px`,
-                      p: '14px',
-                    }}
-                  >
-                    <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text, mb: '6px' }}>
-                      Ringkasan Akademik
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <ModernInfoRow label="IPK Terakhir" value={akademik.ipk.nilai} hint={asal(akademik.ipk)} />
-                      <ModernInfoRow label="Periode IPK" value={akademik.periode.nilai} hint={asal(akademik.periode)} />
-                      <ModernInfoRow label="SKS Ditempuh" value={akademik.sksDitempuh.nilai} hint={asal(akademik.sksDitempuh)} />
-                      <ModernInfoRow label="SKS Lulus" value={akademik.sksLulus.nilai} hint={asal(akademik.sksLulus)} />
-                      <ModernInfoRow label="Status Akademik" value={akademik.statusAkademik.nilai} hint={asal(akademik.statusAkademik)} />
-                    </Box>
-                    {akademik.ipk.sumber === 'berkas transkrip' ? (
-                      <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '6px', lineHeight: 1.5 }}>
-                        Kolom IPK pada data beasiswa kosong — nilai di atas dibaca otomatis dari berkas transkrip terbaru yang diunggah.
-                      </Typography>
-                    ) : null}
-                  </Box>
-                ) : null}
-                {baris.length === 0 ? (
-                  <Typography variant="body2" sx={{ color: MODERN.textMuted }}>
-                    Belum ada data beasiswa
-                  </Typography>
-                ) : (
-                  baris.map((item, index) => (
+              {/* Detail per jenjang: berkas akademik & data akademik yang
+                  tidak muat pada kartu ringkasan di atas. */}
+              {baris.length > 0 ? (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {baris.map((item) => (
                     <Box
-                      key={item.id}
+                      key={`detail-${item.id}`}
                       sx={{
                         border: `1px solid ${MODERN.border}`,
                         borderRadius: `${MODERN.radius.card}px`,
                         p: '14px',
                       }}
                     >
-                      <Box sx={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                      <Box sx={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                         <ModernJenjangChip
                           value={item.jenjang_pendidikan}
                           degree={gelarRingkas(item.jenjang_pendidikan, item.degree_en)}
                           withDegree
                         />
                         <ModernStatusChip value={item.status_beasiswa} prefix="Beasiswa" />
-                        {baris.length > 1 ? (
-                          <Typography
-                            component="span"
-                            sx={{ fontSize: '0.75rem', color: MODERN.textMuted, alignSelf: 'center' }}
-                          >
-                            Jenjang {index + 1} dari {baris.length}
-                          </Typography>
-                        ) : null}
                       </Box>
 
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <ModernInfoRow label="Universitas" value={item.universitas} />
-                        <ModernInfoRow label="Jurusan" value={item.jurusan} />
-                        <ModernInfoRow
-                          label="IPK"
-                          value={item.ipk === null ? null : item.ipk.toFixed(2)}
-                        />
-                        <ModernInfoRow
-                          label="Periode"
-                          value={
-                            item.tahun_dimulai_beasiswa && item.tahun_akhir_beasiswa
-                              ? `${item.tahun_dimulai_beasiswa} – ${item.tahun_akhir_beasiswa}`
-                              : null
-                          }
-                        />
-                        <ModernInfoRow label="Negara" value={item.negara} />
-                        <ModernInfoRow label="Status Siswa" value={item.status_siswa} />
-                        <ModernInfoRow label="Status Universitas" value={item.status_universitas} />
-                      </Box>
-
-                      <Box sx={{ mt: '10px', pt: '8px', borderTop: `1px dashed ${MODERN.border}` }}>
-                        <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text, mb: '2px' }}>
-                          Data Akademik
-                        </Typography>
                         <ModernInfoRow label="Jenjang (English)" value={item.degree_en} />
-                        <ModernInfoRow label="Jurusan (Indonesia)" value={item.jurusan_indo} />
                         <ModernInfoRow label="Program Beasiswa" value={item.program_beasiswa} />
                         <ModernInfoRow label="Status Akademik" value={item.status_akademik} />
                         <ModernInfoRow
@@ -616,88 +570,38 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                         />
                         <ModernInfoRow label="Tanggal Lulus" value={formatTanggal(item.tanggal_lulus)} />
                         <ModernInfoRow label="Invoice Terakhir" value={item.invoice_terakhir} />
-                        <ModernInfoRow label="Invoice Terbaru" value={item.invoice_terbaru} />
-                        <ModernInfoRow label="Hasil Evaluasi" value={item.hasil_evaluasi} />
                         <ModernInfoRow label="Catatan Status" value={item.catatan_status_siswa} />
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px', mt: '8px' }}>
-                          <Box sx={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
-                            <Typography sx={{ fontSize: '0.75rem', color: MODERN.textMuted, minWidth: 150 }}>
-                              Transkrip Final
-                            </Typography>
-                            <BerkasLink nilai={item.final_transcript} />
-                          </Box>
-                          <Box sx={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
-                            <Typography sx={{ fontSize: '0.75rem', color: MODERN.textMuted, minWidth: 150 }}>
-                              Ijazah / Diploma
-                            </Typography>
-                            <BerkasLink nilai={item.ijazah_diploma} />
-                          </Box>
-                          <Box sx={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
-                            <Typography sx={{ fontSize: '0.75rem', color: MODERN.textMuted, minWidth: 150 }}>
-                              Panduan Kurikulum
-                            </Typography>
-                            <BerkasLink nilai={item.panduan_kurikulum} />
-                          </Box>
-                        </Box>
                       </Box>
 
-                      <Box sx={{ mt: '10px', pt: '8px', borderTop: `1px dashed ${MODERN.border}` }}>
-                        <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text, mb: '2px' }}>
-                          Rincian Biaya
-                        </Typography>
-                        <BarisDetail
-                          label="Mata uang"
-                          value={item.mata_uang}
-                          hint={item.mata_uang ? null : 'Mata uang belum tercatat di data peserta'}
-                        />
-                        <BarisDetail
-                          label="Biaya hidup"
-                          value={formatUang(item.biaya_hidup, item.mata_uang ?? undefined)}
-                          hint={item.biaya_hidup === null ? 'Belum diisi di data beasiswa' : null}
-                        />
-                        <BarisDetail
-                          label="Realisasi biaya hidup"
-                          value={formatUang(item.realisasi_biayahidup, item.mata_uang ?? undefined)}
-                        />
-                        <BarisDetail
-                          label="Sisa biaya hidup"
-                          value={
-                            item.biaya_hidup !== null && item.realisasi_biayahidup !== null
-                              ? formatUang(item.biaya_hidup - item.realisasi_biayahidup, item.mata_uang ?? undefined)
-                              : null
-                          }
-                        />
-                        <BarisDetail
-                          label="Biaya pendidikan"
-                          value={formatUang(item.biaya_pendidikan, item.mata_uang ?? undefined)}
-                          hint={item.biaya_pendidikan === null ? 'Belum diisi di data beasiswa' : null}
-                        />
-                        <BarisDetail
-                          label="Realisasi pendidikan"
-                          value={formatUang(item.realisasi_biayapendidikan, item.mata_uang ?? undefined)}
-                        />
-                        <BarisDetail
-                          label="Sisa pendidikan"
-                          value={
-                            item.biaya_pendidikan !== null && item.realisasi_biayapendidikan !== null
-                              ? formatUang(item.biaya_pendidikan - item.realisasi_biayapendidikan, item.mata_uang ?? undefined)
-                              : null
-                          }
-                        />
-                        <BarisDetail
-                          label="Tunggakan"
-                          value={formatUang(item.tunggakan, item.mata_uang ?? undefined)}
-                        />
-                        <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '6px', lineHeight: 1.5 }}>
-                          Nominal per semester (tagihan, kredit, sisa) ada di tab Transkrip &amp; Invoice,
-                          dibaca dari berkas invoice masing-masing.
-                        </Typography>
+                      <Box sx={{ mt: '10px', pt: '8px', borderTop: `1px dashed ${MODERN.border}`, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <Box sx={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
+                          <Typography sx={{ fontSize: '0.75rem', color: MODERN.textMuted, minWidth: 150 }}>
+                            Transkrip Final
+                          </Typography>
+                          <BerkasLink nilai={item.final_transcript} />
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
+                          <Typography sx={{ fontSize: '0.75rem', color: MODERN.textMuted, minWidth: 150 }}>
+                            Ijazah / Diploma
+                          </Typography>
+                          <BerkasLink nilai={item.ijazah_diploma} />
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
+                          <Typography sx={{ fontSize: '0.75rem', color: MODERN.textMuted, minWidth: 150 }}>
+                            Panduan Kurikulum
+                          </Typography>
+                          <BerkasLink nilai={item.panduan_kurikulum} />
+                        </Box>
                       </Box>
                     </Box>
-                  ))
-                )}
-              </Box>
-            ) : null}
+                  ))}
+                </Box>
+              ) : null}
+            </Box>
+          ) : null}
+
+          <ModernCard title={tab === 1 ? 'Arsip & Dokumen' : 'Transkrip & Invoice'} fullHeight>
+
 
             {tab === 1 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

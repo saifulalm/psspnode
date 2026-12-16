@@ -339,7 +339,113 @@ export async function listBeasiswaBySiswa(
     orderBy: [{ jenjang_pendidikan: 'asc' }, { tahun_dimulai_beasiswa: 'desc' }],
   });
 
-  return rows;
+  // Profil kampus (alamat, website, status) diambil satu query untuk
+  // seluruh nama universitas yang muncul, lalu ditempel ke tiap baris.
+  return lampirkanProfilUniversitas(normalisasiStatusAkademik(rows));
+}
+
+/**
+ * Profil tambahan universitas untuk satu baris `beasiswa`.
+ *
+ * Tabel `beasiswa` hanya menyimpan NAMA universitas (snapshot), sedangkan
+ * alamat, website, dan status berada di tabel `universitas`. Halaman detail
+ * peserta butuh keduanya (kartu "Informasi Universitas"), jadi service
+ * menempelkan profil kampus pada tiap baris.
+ *
+ * Snapshot baris selalu menang bila terisi — ia yang dipakai saat data
+ * peserta diinput; tabel `universitas` dipakai sebagai cadangan.
+ */
+export interface ProfilUniversitas {
+  nama: string | null;
+  negara: string | null;
+  negara_bagian: string | null;
+  website: string | null;
+  alamat: string | null;
+  status: string | null;
+}
+
+/**
+ * Tempelkan profil universitas ke baris `beasiswa`.
+ *
+ * Query dilakukan SATU KALI untuk seluruh nama kampus yang muncul, lalu
+ * dipetakan di memori — bukan satu query per baris (N+1).
+ *
+ * @param rows Baris `beasiswa` milik satu peserta.
+ */
+async function lampirkanProfilUniversitas<T extends { universitas: string | null }>(
+  rows: T[],
+): Promise<(T & { univ: ProfilUniversitas | null })[]> {
+  const nama = [...new Set(rows.map((row) => row.universitas).filter((item): item is string => Boolean(item)))];
+  if (nama.length === 0) {
+    return rows.map((row) => ({ ...row, univ: null }));
+  }
+
+  const daftar = await prisma.universitas.findMany({
+    where: { nama_universitas: { in: nama } },
+    select: {
+      nama_universitas: true,
+      negara: true,
+      negara_bagian: true,
+      website_universitas: true,
+      alamat_pos_universitas: true,
+      alamat_universitas: true,
+      status_universitas: true,
+    },
+  });
+
+  const peta = new Map(daftar.map((item) => [item.nama_universitas, item]));
+
+  return rows.map((row) => {
+    const profil = row.universitas ? peta.get(row.universitas) : undefined;
+
+    return {
+      ...row,
+      univ: profil
+        ? {
+            nama: row.universitas,
+            negara: profil.negara,
+            negara_bagian: profil.negara_bagian,
+            website: profil.website_universitas,
+            alamat: profil.alamat_pos_universitas ?? profil.alamat_universitas,
+            status: profil.status_universitas,
+          }
+        : null,
+    };
+  });
+}
+
+/**
+ * Kategori resmi status akademik peserta — dipakai untuk memvalidasi nilai
+ * yang dibaca dari kolom `notes` (lihat `normalisasiStatusAkademik`).
+ */
+export const KATEGORI_STATUS_AKADEMIK: readonly string[] = [
+  'Sangat Baik',
+  'Baik',
+  'Cukup',
+  'Kurang',
+];
+
+/**
+ * Normalisasi status akademik pada baris `beasiswa`.
+ *
+ * Kolom `status_akademik` di database kosong, sedangkan nilainya ada di
+ * `notes` — importer staging memetakan kolom "Status Akademik" dari
+ * spreadsheet ke `notes`. Jadi status dibaca dari `status_akademik` dulu,
+ * lalu `notes` (hanya bila nilainya salah satu kategori resmi).
+ *
+ * @param rows Baris `beasiswa` milik satu peserta.
+ */
+export function normalisasiStatusAkademik<
+  T extends { status_akademik: string | null; notes: string | null },
+>(rows: T[]): T[] {
+  return rows.map((row) => {
+    if (row.status_akademik) return row;
+
+    const dariNotes = row.notes?.trim();
+    if (!dariNotes || !KATEGORI_STATUS_AKADEMIK.includes(dariNotes)) return row;
+
+    return { ...row, status_akademik: dariNotes };
+  });
 }
 
 /**

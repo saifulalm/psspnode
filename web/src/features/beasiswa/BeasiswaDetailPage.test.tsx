@@ -178,7 +178,9 @@ describe('BeasiswaDetailPage (R15)', () => {
       expect(screen.getByRole('heading', { name: /Andi Prasetyo/ })).toBeInTheDocument();
     });
 
-    expect(container.querySelector('img')).toBeNull();
+    // Hanya foto profil yang diuji di sini — logo Papua di sidebar punya
+    // `alt` sendiri.
+    expect(container.querySelector('img[alt^="Foto profil"]')).toBeNull();
     expect(container.textContent).toContain('AP');
   });
 
@@ -187,10 +189,10 @@ describe('BeasiswaDetailPage (R15)', () => {
     const { container } = renderHalaman();
 
     await waitFor(() => {
-      expect(container.querySelector('img')).not.toBeNull();
+      expect(container.querySelector('img[alt^="Foto profil"]')).not.toBeNull();
     });
 
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/uploads/andi.jpg');
+    expect(container.querySelector('img[alt^="Foto profil"]')?.getAttribute('src')).toBe('/api/uploads/andi.jpg');
   });
 
   it('menampilkan tiga tab (F29)', async () => {
@@ -198,7 +200,7 @@ describe('BeasiswaDetailPage (R15)', () => {
     renderHalaman();
 
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Beasiswa' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Beasiswa & Pendidikan' })).toBeInTheDocument();
     });
 
     expect(screen.getByRole('tab', { name: 'Arsip & Dokumen' })).toBeInTheDocument();
@@ -210,10 +212,12 @@ describe('BeasiswaDetailPage (R15)', () => {
     renderHalaman();
 
     await waitFor(() => {
-      expect(screen.getByText('Universitas Cenderawasih')).toBeInTheDocument();
+      // Nama kampus muncul pada kartu informasi, tabel riwayat, dan
+      // detail per jenjang — yang diuji hanya bahwa ia tampil.
+      expect(screen.getAllByText('Universitas Cenderawasih').length).toBeGreaterThan(0);
     });
 
-    expect(screen.getByText('Teknik Informatika')).toBeInTheDocument();
+    expect(screen.getAllByText('Teknik Informatika').length).toBeGreaterThan(0);
   });
 
   it('tab Arsip & Dokumen menampilkan data dokumen (F29)', async () => {
@@ -337,7 +341,7 @@ describe('BeasiswaDetailPage (R15)', () => {
     renderHalaman();
 
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Beasiswa' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Beasiswa & Pendidikan' })).toBeInTheDocument();
     });
 
     // Sticky dipasang pada wrapper di luar `Tabs` & di luar `ModernCard`
