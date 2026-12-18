@@ -317,6 +317,272 @@ export function labelMetrik(
   return `${dasar}${sumber} · ${agregat}`;
 }
 
+/**
+ * Zona tujuan field pada desain laporan.
+ *
+ * - `baris` / `kolom` — dimensi (pengelompokan).
+ * - `nilai` — metrik (agregasi).
+ * - `filter` — penyaring baris.
+ */
+export type ZonaField = 'baris' | 'kolom' | 'nilai' | 'filter';
+
+/** Urutan tampilan zona di panel desain. */
+export const URUTAN_ZONA: ZonaField[] = ['baris', 'kolom', 'nilai', 'filter'];
+
+/**
+ * Zona yang boleh menerima sebuah field.
+ *
+ * Aturan mengikuti validasi server supaya UI tak pernah mengirim kombinasi
+ * yang akan ditolak 422:
+ * - dimensi dari tabel ANAK (relasi one-to-many) TIDAK boleh jadi baris/kolom
+ *   (mengubah grain pivot ⇒ metrik sumber terduplikasi);
+ * - hanya field berklasifikasi `metrik` yang boleh masuk zona `nilai`;
+ * - semua field boleh jadi filter.
+ *
+ * @param field Metadata field.
+ */
+export function zonaDizinkan(field: FieldReport): ZonaField[] {
+  const zona: ZonaField[] = [];
+  const bolehDimensi =
+    field.klasifikasi === 'dimensi' && field.sisi !== 'anak';
+  if (bolehDimensi) {
+    zona.push('baris', 'kolom');
+  }
+  if (field.klasifikasi === 'metrik') {
+    zona.push('nilai');
+  }
+  zona.push('filter');
+  return zona;
+}
+
+/** Konfigurasi minimal untuk menghitung zona yang sedang dipakai. */
+export interface KonfigurasiZona {
+  dimensi: string[];
+  kolom: string[];
+  metrik: { field: string }[];
+  filter: { field: string }[];
+}
+
+/** Field sintetis "jumlah baris" — cermin `FIELD_BARIS` server. */
+export const FIELD_BARIS = '_baris';
+
+/** Ukuran maksimum tiap zona — mengikuti validasi server. */
+export const MAKS_ZONA: Record<ZonaField, number> = {
+  baris: 2,
+  kolom: 1,
+  nilai: 4,
+  filter: 20,
+};
+
+/**
+ * Jumlah isi sebuah zona.
+ *
+ * @param konfig Konfigurasi pivot.
+ * @param zona   Zona yang dihitung.
+ */
+export function jumlahZona(konfig: KonfigurasiZona, zona: ZonaField): number {
+  switch (zona) {
+    case 'baris':
+      return konfig.dimensi.length;
+    case 'kolom':
+      return konfig.kolom.length;
+    case 'nilai':
+      return konfig.metrik.length;
+    case 'filter':
+      return konfig.filter.length;
+    default:
+      return 0;
+  }
+}
+
+/** Konfigurasi pivot lengkap (untuk penambahan field). */
+export interface KonfigurasiPivot {
+  dimensi: string[];
+  kolom: string[];
+  metrik: MetrikReport[];
+  filter: FilterReport[];
+}
+
+/**
+ * Tambahkan sebuah field ke zona tujuan.
+ *
+ * Mengembalikan konfigurasi BARU; konfigurasi lama dikembalikan apa adanya
+ * bila penambahan tidak sah (zona penuh, field tak diizinkan di zona itu,
+ * atau field sudah ada di zona tersebut). Semua aturan mengikuti validasi
+ * server supaya UI tak pernah mengirim payload yang ditolak 422.
+ *
+ * @param konfig Konfigurasi pivot saat ini.
+ * @param alamat Alamat field.
+ * @param zona   Zona tujuan.
+ * @param meta   Metadata field (boleh tak ada ⇒ agregat/operator default).
+ */
+export function tambahKeZona(
+  konfig: KonfigurasiPivot,
+  alamat: string,
+  zona: ZonaField,
+  meta?: FieldReport,
+): KonfigurasiPivot {
+  if (meta && !zonaDizinkan(meta).includes(zona)) return konfig;
+
+  switch (zona) {
+    case 'baris':
+      if (konfig.dimensi.includes(alamat)) return konfig;
+      if (konfig.dimensi.length >= MAKS_ZONA.baris) return konfig;
+      return { ...konfig, dimensi: [...konfig.dimensi, alamat] };
+    case 'kolom':
+      // Kolom maks 1: field baru MENGGANTI isi, bukan ditolak karena penuh.
+      if (konfig.kolom[0] === alamat) return konfig;
+      return { ...konfig, kolom: [alamat] };
+    case 'nilai': {
+      if (konfig.metrik.some((item) => item.field === alamat)) return konfig;
+      if (konfig.metrik.length >= MAKS_ZONA.nilai) return konfig;
+      const agregat = meta?.agregat[0] ?? (alamat === FIELD_BARIS ? 'count' : 'sum');
+      return {
+        ...konfig,
+        metrik: [...konfig.metrik, { field: alamat, agregat }],
+      };
+    }
+    case 'filter': {
+      if (konfig.filter.some((item) => item.field === alamat)) return konfig;
+      if (konfig.filter.length >= MAKS_ZONA.filter) return konfig;
+      const op = meta ? (operatorTersedia(meta)[0] ?? 'eq') : 'eq';
+      return {
+        ...konfig,
+        filter: [...konfig.filter, { field: alamat, op, value: '' }],
+      };
+    }
+    default:
+      return konfig;
+  }
+}
+
+/**
+ * Zona mana saja yang sedang memakai sebuah field.
+ *
+ * Dipakai panel desain untuk menandai field yang sudah dipakai (dan
+ * mencegah penambahan ganda).
+ *
+ * @param alamat  Alamat field.
+ * @param konfig  Konfigurasi pivot saat ini.
+ */
+export function zonaFieldTerpakai(
+  alamat: string,
+  konfig: KonfigurasiZona,
+): ZonaField[] {
+  const zona: ZonaField[] = [];
+  if (konfig.dimensi.includes(alamat)) zona.push('baris');
+  if (konfig.kolom.includes(alamat)) zona.push('kolom');
+  if (konfig.metrik.some((item) => item.field === alamat)) zona.push('nilai');
+  if (konfig.filter.some((item) => item.field === alamat)) zona.push('filter');
+  return zona;
+}
+
+/**
+ * Apakah field cocok dengan kata pencarian.
+ *
+ * Pencarian menyentuh label (kedua bahasa), nama field, alamat relasi, dan
+ * nama tabel asal — supaya "provinsi" menemukan `siswa.provinsi` dan
+ * "siswa" menemukan seluruh field dari tabel itu.
+ *
+ * @param field Metadata field.
+ * @param kata  Kata pencarian (kosong ⇒ selalu cocok).
+ * @param label Label hasil terjemahan (opsional, ikut dicari).
+ */
+export function cocokCariField(
+  field: FieldReport,
+  kata: string,
+  label?: string,
+): boolean {
+  const jarum = kata.trim().toLowerCase();
+  if (!jarum) return true;
+  const jerami = [
+    label ?? '',
+    field.label,
+    field.labelEn,
+    field.field,
+    field.alamat,
+    field.sumberLabel,
+    field.sumberLabelEn,
+  ]
+    .join(' ')
+    .toLowerCase();
+  return jerami.includes(jarum);
+}
+
+/**
+ * Cari metadata field pada skema dataset (dimensi + metrik + filter).
+ *
+ * @param skema  Skema dataset (boleh null saat skema belum termuat).
+ * @param alamat Alamat field.
+ */
+export function cariFieldSkema(
+  skema: SkemaDataset | null,
+  alamat: string,
+): FieldReport | undefined {
+  if (!skema) return undefined;
+  return [...skema.dimensi, ...skema.metrik, ...skema.filter].find(
+    (item) => item.alamat === alamat,
+  );
+}
+
+/** Cara mengelompokkan daftar field di panel desain. */
+export type ModeKelompokField = 'tabel' | 'klasifikasi';
+
+/** Satu kelompok field. */
+export interface KelompokField {
+  /** Kunci stabil kelompok. */
+  kunci: string;
+  /** Label kelompok sesuai bahasa aktif. */
+  label: string;
+  /** Field di dalam kelompok. */
+  fields: FieldReport[];
+}
+
+/**
+ * Kelompokkan field untuk daftar di panel desain.
+ *
+ * Mode `tabel` mengelompokkan per tabel asal: field native memakai kunci
+ * dataset, field relasi memakai AWAL alamatnya (`siswa`, `siswa.pembayaran`).
+ * Mode `klasifikasi` per jenis (dimensi/metrik/filter).
+ *
+ * @param fields   Daftar field.
+ * @param mode     Cara pengelompokan.
+ * @param bahasa   Bahasa aktif.
+ * @param terjemah Fungsi `t()` untuk label klasifikasi.
+ */
+export function kelompokField(
+  fields: FieldReport[],
+  mode: ModeKelompokField,
+  bahasa: 'id' | 'en',
+  terjemah?: (kunci: string) => string,
+): KelompokField[] {
+  const peta = new Map<string, KelompokField>();
+
+  for (const field of fields) {
+    let kunci: string;
+    let label: string;
+
+    if (mode === 'tabel') {
+      kunci = field.sisi === 'native' ? field.sumber : field.alamat.split('.')[0];
+      label = kunci;
+    } else {
+      kunci = field.klasifikasi;
+      const namaKunci = `laporan.desain.klasifikasi.${field.klasifikasi}`;
+      const hasil = terjemah ? terjemah(namaKunci) : namaKunci;
+      label = hasil === namaKunci ? field.klasifikasi : hasil;
+    }
+
+    const ada = peta.get(kunci);
+    if (ada) {
+      ada.fields.push(field);
+      continue;
+    }
+    peta.set(kunci, { kunci, label, fields: [field] });
+  }
+
+  return [...peta.values()];
+}
+
 /** Label agregasi Bahasa Indonesia. */
 export const AGREGAT_ID: Record<Agregat, string> = {
   sum: 'total',

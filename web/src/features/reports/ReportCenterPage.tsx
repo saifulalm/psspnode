@@ -27,6 +27,9 @@ import {
   formatAngka,
   labelField,
   labelMetrik,
+  MAKS_ZONA,
+  tambahKeZona,
+  zonaFieldTerpakai,
   type FilterReport,
   type HasilPivot,
   type JenisChart,
@@ -34,6 +37,7 @@ import {
   type MetrikReport,
   type ReportTersimpan,
   type SkemaDataset,
+  type ZonaField,
 } from './reportData';
 import { TabelPivot } from './TabelPivot';
 import { Chart2D } from './chart/Chart2D';
@@ -43,6 +47,7 @@ import { ChartHeatmap } from './chart/ChartHeatmap';
 import { ChartPeta } from './chart/ChartPeta';
 import { eksporCsv, eksporPdf } from './reportExport';
 import { PanelBuilder } from './PanelBuilder';
+import { PanelField, ShelfZona } from './PanelDesain';
 import { PanelReportTersimpan } from './PanelReportTersimpan';
 
 /**
@@ -170,6 +175,43 @@ export function ReportCenterPage() {
     setMetrik([{ field: '_baris', agregat: 'count' }]);
     setFilter([]);
   };
+
+  /** Konfigurasi pivot saat ini (dipakai helper zona). */
+  const konfigurasiZona = useMemo(
+    () => ({ dimensi, kolom, metrik, filter }),
+    [dimensi, kolom, metrik, filter],
+  );
+
+  /** Zona yang sudah penuh — field tak boleh ditambah lagi ke sana. */
+  const zonaPenuh = useMemo(
+    () =>
+      (Object.keys(MAKS_ZONA) as ZonaField[]).filter(
+        (zona) =>
+          (zona === 'baris' && dimensi.length >= MAKS_ZONA.baris) ||
+          (zona === 'kolom' && kolom.length >= MAKS_ZONA.kolom) ||
+          (zona === 'nilai' && metrik.length >= MAKS_ZONA.nilai) ||
+          (zona === 'filter' && filter.length >= MAKS_ZONA.filter),
+      ),
+    [dimensi, kolom, metrik, filter],
+  );
+
+  /** Tambahkan field ke zona (dipakai drag maupun klik). */
+  const tambahKeZonaPilih = (alamat: string, zona: ZonaField) => {
+    const meta = skemaAktif
+      ? [...skemaAktif.dimensi, ...skemaAktif.metrik, ...skemaAktif.filter].find(
+          (item) => item.alamat === alamat,
+        )
+      : undefined;
+    const baru = tambahKeZona(konfigurasiZona, alamat, zona, meta);
+    setDimensi(baru.dimensi);
+    setKolom(baru.kolom);
+    setMetrik(baru.metrik);
+    setFilter(baru.filter);
+  };
+
+  /** Field yang dipakai sebuah zona (untuk badge di daftar field). */
+  const terpakai = (alamat: string) =>
+    zonaFieldTerpakai(alamat, konfigurasiZona);
 
   /** Konfigurasi report saat ini (untuk disimpan). */
   const konfigurasi: KonfigurasiReport = useMemo(
@@ -335,35 +377,53 @@ export function ReportCenterPage() {
         </Alert>
       ) : null}
 
+      {/* ── Toolbar: dataset, chart, limit, jalankan ────────────────────── */}
+      <Box sx={{ mb: 2 }}>
+        <PanelBuilder
+          skema={skema}
+          dataset={dataset}
+          chart={chart}
+          limit={limit}
+          memuat={memuat}
+          onGantiDataset={gantiDataset}
+          onGantiChart={setChart}
+          onGantiLimit={setLimit}
+          onJalankan={jalankan}
+        />
+      </Box>
+
+      {/* ── Shelf zona: Baris / Kolom / Nilai / Filter (area drop) ──────── */}
+      <Box sx={{ mb: 2 }}>
+        <ShelfZona
+          skema={skemaAktif}
+          dimensi={dimensi}
+          kolom={kolom}
+          metrik={metrik}
+          filter={filter}
+          onJatuhkan={tambahKeZonaPilih}
+          onGantiDimensi={setDimensi}
+          onGantiKolom={setKolom}
+          onGantiMetrik={setMetrik}
+          onGantiFilter={setFilter}
+          onMuatNilai={async (field) => (await ambilNilaiField(dataset, field)).nilai}
+        />
+      </Box>
+
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: '320px minmax(0, 1fr)' },
+          gridTemplateColumns: { xs: '1fr', lg: '360px minmax(0, 1fr)' },
           gap: '16px',
           alignItems: 'start',
         }}
       >
-        {/* ── Kolom kiri: builder + report tersimpan ─────────────────────── */}
+        {/* ── Kolom kiri: daftar field + report tersimpan ────────────────── */}
         <Stack spacing={2}>
-          <PanelBuilder
-            skema={skema}
-            dataset={dataset}
-            dimensi={dimensi}
-            kolom={kolom}
-            metrik={metrik}
-            filter={filter}
-            chart={chart}
-            limit={limit}
-            memuat={memuat}
-            onGantiDataset={gantiDataset}
-            onGantiDimensi={setDimensi}
-            onGantiKolom={setKolom}
-            onGantiMetrik={setMetrik}
-            onGantiFilter={setFilter}
-            onGantiChart={setChart}
-            onGantiLimit={setLimit}
-            onMuatNilai={ambilNilaiField}
-            onJalankan={jalankan}
+          <PanelField
+            skema={skemaAktif}
+            zonaPenuh={zonaPenuh}
+            terpakai={terpakai}
+            onTambah={tambahKeZonaPilih}
           />
 
           <PanelReportTersimpan
