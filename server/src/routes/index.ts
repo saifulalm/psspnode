@@ -14,6 +14,7 @@ import { pembayaranRouter } from './pembayaran.routes';
 import { passwordRouter } from './password.routes';
 import { portalRouter } from './portal.routes';
 import { siswaRouter } from './siswa.routes';
+import { reportsRouter } from './reports.routes';
 import { uploadRouter } from './upload.routes';
 import { userRouter, permissionRouter } from './user.routes';
 
@@ -28,6 +29,7 @@ router.use('/siswa', siswaRouter);
 router.use('/beasiswa', beasiswaRouter);
 router.use('/pembayaran', pembayaranRouter);
 router.use('/dashboard', dashboardRouter);
+router.use('/reports', reportsRouter);
 router.use('/password', passwordRouter);
 router.use('/uploads', uploadRouter);
 router.use('/users', userRouter);

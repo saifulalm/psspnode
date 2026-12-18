@@ -2,7 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const schema = readFileSync(resolve(__dirname, '../../prisma/schema.prisma'), 'utf-8');
+// Windows: `core.autocrlf=true` membuat working tree memakai CRLF, sedangkan
+// assertion di bawah membandingkan string literal ber-\n. Normalisasi dulu
+// supaya test ini tak bergantung pada setelan git tiap mesin.
+const schema = readFileSync(resolve(__dirname, '../../prisma/schema.prisma'), 'utf-8').replace(
+  /\r\n/g,
+  '\n',
+);
 
 /**
  * Skema Prisma harus mencerminkan DDL MySQL legacy (28 tabel) apa adanya,

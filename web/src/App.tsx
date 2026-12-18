@@ -25,6 +25,7 @@ import { AlumniListPage } from './features/alumni/AlumniListPage';
 import { DataEntryPage } from './features/data-entry/DataEntryPage';
 import { LembarProvinsiPage } from './features/analysis/LembarProvinsiPage';
 import { DashboardAnalisisPage } from './features/analysis/demografi/DashboardAnalisisPage';
+import { ReportCenterPage } from './features/reports/ReportCenterPage';
 import { SnackbarProvider } from './components/SnackbarHost';
 
 /**
@@ -131,6 +132,9 @@ export function App() {
           {/* Halaman "Sebaran Siswa" — peta kepadatan per provinsi sekaligus
               pintu masuk ke profil kampus & jurusan tiap wilayah. */}
           <Route path="/sebaran" element={<SebaranPage />} />
+          {/* R26: Report Center — pivot generik atas 6 dataset. Page key
+              tetap `home` supaya ACL matrix tak berubah. */}
+          <Route path="/reports" element={<ReportCenterPage />} />
           {/* Halaman "Alumni" (R20) — menu legacy di navbar kanan
               (`Menu::$navbartopright`). READ-ONLY: list, rincian, filter. */}
           <Route path="/alumni" element={<AlumniListPage />} />

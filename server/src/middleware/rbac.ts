@@ -65,6 +65,33 @@ export function requireDashboardAccess() {
 }
 
 /**
+ * Guard akses isi Report Center.
+ *
+ * Paritas dengan `requireDashboardAccess()`: guard ini **tidak menolak
+ * akses**, tapi membiarkan role tanpa hak isi dashboard lewat — responsnya
+ * kosong karena row-scope fail-closed, bukan karena error.
+ *
+ * Alasan: Report Center memakai page key `home` (agar `ROLE_PAGES` tetap
+ * identik dengan `docs/legacy-acl-matrix.json`), jadi role `siswa`/
+ * `gubernur`/`kemenlu` tak melihat menunya. Kalau endpoint membalas 403,
+ * user yang somehow sampai ke halaman itu akan mendapat jalan buntu.
+ *
+ * Data report TIDAK bocor ke role ini: `scope.service.ts` mengembalikan
+ * 0 baris untuk role di luar CASE legacy.
+ */
+export function requireReportAccess() {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const user = req.session?.user;
+    if (!user) {
+      next(unauthorized());
+      return;
+    }
+
+    next();
+  };
+}
+
+/**
  * apakah role ini melihat dashboard berisi (iframe Zoho di legacy).
  *
  * Dipakai di frontend untuk menyembunyikan menu "Dashboard" bagi role

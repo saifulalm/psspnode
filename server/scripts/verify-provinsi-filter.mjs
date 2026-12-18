@@ -11,9 +11,12 @@ import { prisma } from '../src/lib/prisma.js';
 
 const PASSWORD = 'Admin123!';
 
+/** Basis URL API — default 4000 (legacy), bisa dioverride lewat env. */
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4000';
+
 /** Login dan ambil cookie session. */
 async function login(username, password) {
-  const response = await fetch('http://localhost:4000/api/auth/login', {
+  const response = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
@@ -25,7 +28,7 @@ async function login(username, password) {
 
 /** Panggil endpoint analytics. */
 async function analytics(cookie, query = '') {
-  const response = await fetch(`http://localhost:4000/api/dashboard/analytics${query}`, {
+  const response = await fetch(`${BASE_URL}/api/dashboard/analytics${query}`, {
     headers: { Cookie: cookie },
   });
   return (await response.json()).data;
@@ -33,7 +36,7 @@ async function analytics(cookie, query = '') {
 
 /** Ambil CSRF token dari login (dipakai untuk mutasi). */
 async function loginFull(username, password) {
-  const response = await fetch('http://localhost:4000/api/auth/login', {
+  const response = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),

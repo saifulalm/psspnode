@@ -48,6 +48,11 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'map',
     page: 'v_analysis',
   },
+  /* R26: Report Center — pivot generik atas 6 dataset. Page key `home`
+     dipakai SENGJAJA supaya `ROLE_PAGES` tak berubah (paritas ACL legacy
+     tetap utuh) dan menu ikut gate role dashboard: role `siswa`,
+     `gubernur`, `kemenlu` tak melihat menunya. */
+  { path: 'reports', label: 'Report Center', icon: 'bar_chart', page: 'home' },
 ];
 
 /**

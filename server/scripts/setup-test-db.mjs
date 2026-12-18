@@ -78,7 +78,17 @@ async function ambilDdl(prisma) {
     ORDER BY c.contype DESC, c.conname
   `);
 
-  return { enums, tabel, kolom, konstrain };
+  const index = await prisma.$queryRawUnsafe(`
+    SELECT i.relname AS nama, t.relname AS tabel, pg_get_indexdef(i.oid) AS definisi
+    FROM pg_index x
+    JOIN pg_class i ON i.oid = x.indexrelid
+    JOIN pg_class t ON t.oid = x.indrelid
+    JOIN pg_namespace n ON n.oid = t.relnamespace
+    WHERE n.nspname = 'public'
+    ORDER BY t.relname, i.relname
+  `);
+
+  return { enums, tabel, kolom, konstrain, index };
 }
 
 async function main() {
@@ -88,7 +98,7 @@ async function main() {
   const sumber = new PrismaClient();
   const target = new PrismaClient({ datasourceUrl: targetUrl });
 
-  const { enums, tabel, kolom, konstrain } = await ambilDdl(sumber);
+  const { enums, tabel, kolom, konstrain, index } = await ambilDdl(sumber);
 
   for (const e of enums) {
     const label = e.label.map((l) => `'${String(l).replace(/'/g, "''")}'`).join(', ');
@@ -130,6 +140,19 @@ async function main() {
       // Konstrain yang memang sudah ada (mode --keep) dilewati.
       if (!/already exists/i.test(String(error))) {
         console.warn(`  ! ${tabelBersih}.${k.conname} (${jenis}): ${String(error).split('\n')[0]}`);
+      }
+    }
+  }
+
+  // Index ikut disalin — termasuk PARTIAL UNIQUE INDEX
+  // `report_configs_user_nama_aktif_uniq` yang tak bisa dibuat Prisma.
+  for (const idx of index) {
+    const tabelBersih = idx.tabel.replace(/^public\./, '').replace(/"/g, '');
+    try {
+      await target.$executeRawUnsafe(idx.definisi);
+    } catch (error) {
+      if (!/already exists/i.test(String(error))) {
+        console.warn(`  ! index ${tabelBersih}.${idx.nama}: ${String(error).split('\n')[0]}`);
       }
     }
   }

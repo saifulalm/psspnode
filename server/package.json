@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "lint": "eslint src tests",
     "db:push": "prisma db push",
+    "db:ensure-reports": "node scripts/ensure-report-config.mjs",
     "db:generate": "prisma generate",
     "db:seed": "node scripts/seed.mjs",
     "db:import:staging": "node scripts/import-staging.mjs",

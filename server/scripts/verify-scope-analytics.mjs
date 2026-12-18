@@ -9,8 +9,11 @@ import { buildApp } from '../src/app.js';
 
 const app = buildApp();
 
+/** Basis URL API — default 4000 (legacy), bisa dioverride lewat env. */
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4000';
+
 async function login(username, password) {
-  const response = await fetch('http://localhost:4000/api/auth/login', {
+  const response = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
@@ -25,7 +28,7 @@ async function login(username, password) {
 }
 
 async function analytics(cookie, query = '') {
-  const response = await fetch(`http://localhost:4000/api/dashboard/analytics${query}`, {
+  const response = await fetch(`${BASE_URL}/api/dashboard/analytics${query}`, {
     headers: { Cookie: cookie },
   });
   return { status: response.status, body: await response.json() };
@@ -75,7 +78,7 @@ console.log('admin semua        :', JSON.stringify({
 }));
 
 console.log('\n=== C. tanpa login ===');
-const tanpaLogin = await fetch('http://localhost:4000/api/dashboard/analytics');
+const tanpaLogin = await fetch(`${BASE_URL}/api/dashboard/analytics`);
 console.log('status =', tanpaLogin.status, '(harus 401)');
 
 console.log('\n=== D. role tak dikenal (fail-closed) ===');

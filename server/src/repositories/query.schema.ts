@@ -209,6 +209,125 @@ export const alumniQuerySchema = z.object({
     .optional(),
 });
 
+/** Operator filter laporan (whitelist — bukan string bebas). */
+export const laporanOpSchema = z.enum([
+  'eq',
+  'neq',
+  'contains',
+  'in',
+  'gte',
+  'lte',
+  'between',
+  'isNull',
+  'notNull',
+]);
+
+/** Agregasi metrik laporan (whitelist). */
+export const laporanAgregatSchema = z.enum([
+  'sum',
+  'avg',
+  'min',
+  'max',
+  'count',
+  'distinct',
+]);
+
+/**
+ * Skema filter laporan.
+ *
+ * `value` dibatasi 255 karakter; `in` maksimal 50 item. Field divalidasi
+ * lagi di service terhadap whitelist registry.
+ */
+export const laporanFilterSchema = z.object({
+  field: z.string().min(1).max(64),
+  op: laporanOpSchema,
+  value: z
+    .union([
+      z.string().max(255),
+      z.number(),
+      z.boolean(),
+      z.array(z.union([z.string().max(255), z.number()])).max(50),
+      z.null(),
+    ])
+    .optional(),
+});
+
+/** Skema metrik laporan. */
+export const laporanMetrikSchema = z.object({
+  field: z.string().min(1).max(64),
+  agregat: laporanAgregatSchema,
+});
+
+/**
+ * Skema body `POST /api/reports/query`.
+ *
+ * Dimensi baris 1–2, dimensi kolom 0–1, metrik 1–4.
+ */
+export const reportsQuerySchema = z.object({
+  dataset: z.string().min(1).max(64),
+  dimensi: z.array(z.string().min(1).max(64)).min(1).max(2),
+  kolom: z.array(z.string().min(1).max(64)).max(1).default([]),
+  metrik: z.array(laporanMetrikSchema).min(1).max(4),
+  filter: z.array(laporanFilterSchema).max(20).default([]),
+  sort: z
+    .object({
+      field: z.string().min(1).max(64),
+      arah: z.enum(['asc', 'desc']),
+    })
+    .optional(),
+  limit: z.coerce
+    .number({ error: 'Limit harus berupa angka' })
+    .int('Limit harus bilangan bulat')
+    .min(1, 'Limit minimal 1')
+    .max(500, 'Limit maksimal 500')
+    .optional(),
+});
+
+/**
+ * Skema konfigurasi report tersimpan (JSONB `konfigurasi`).
+ *
+ * Sama dengan body query, tanpa `dataset` (dataset disimpan terpisah).
+ */
+export const reportsKonfigurasiSchema = z.object({
+  dimensi: z.array(z.string().min(1).max(64)).min(1).max(2),
+  kolom: z.array(z.string().min(1).max(64)).max(1).default([]),
+  metrik: z.array(laporanMetrikSchema).min(1).max(4),
+  filter: z.array(laporanFilterSchema).max(20).default([]),
+  sort: z
+    .object({
+      field: z.string().min(1).max(64),
+      arah: z.enum(['asc', 'desc']),
+    })
+    .optional(),
+  chart: z.string().min(1).max(32).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+});
+
+/** Skema body simpan report baru. */
+export const reportsSimpanSchema = z.object({
+  nama: z.string().trim().min(1, 'Nama report wajib diisi').max(255),
+  dataset: z.string().min(1).max(64),
+  konfigurasi: reportsKonfigurasiSchema,
+});
+
+/** Skema body ubah report (semua field opsional). */
+export const reportsUbahSchema = z.object({
+  nama: z.string().trim().min(1, 'Nama report wajib diisi').max(255).optional(),
+  dataset: z.string().min(1).max(64).optional(),
+  konfigurasi: reportsKonfigurasiSchema.optional(),
+});
+
+/** Skema query endpoint nilai unik satu field. */
+export const laporanNilaiQuerySchema = z.object({
+  dataset: z.string().min(1).max(64),
+  field: z.string().min(1).max(64),
+});
+
+/** Skema body duplikasi report (nama baru opsional). */
+export const reportsDuplikatSchema = z.object({
+  nama: z.string().trim().min(1, 'Nama report wajib diisi').max(255).optional(),
+});
+
 /**
  * Skema query list log aplikasi / jejak audit.
  *

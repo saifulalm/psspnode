@@ -221,7 +221,7 @@ try {
       WHERE table_schema = 'public'
         AND table_type = 'BASE TABLE'`,
   );
-  catat('Jumlah tabel pssp_v2 = 28', tabel[0]?.total === 28, `total=${tabel[0]?.total}`);
+  catat('Jumlah tabel pssp_v2 = 29', tabel[0]?.total === 29, `total=${tabel[0]?.total}`);
 
   // --- 9. Endpoint lain ---
   const dash = await api(sesi.provinsi.sid, '/api/dashboard/stats');

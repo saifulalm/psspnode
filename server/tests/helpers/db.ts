@@ -11,6 +11,8 @@ import { prisma } from '../../src/lib/prisma';
 
 /** Bersihkan seluruh tabel uji (urutan aman terhadap FK). */
 export async function resetDatabase(): Promise<void> {
+  // `report_configs` punya FK ke `users` ⇒ harus dihapus lebih dulu.
+  await prisma.reportConfig.deleteMany();
   await prisma.beasiswa.deleteMany();
   await prisma.dokumen.deleteMany();
   await prisma.dokumenUpload.deleteMany();
@@ -21,6 +23,9 @@ export async function resetDatabase(): Promise<void> {
   await prisma.universitas.deleteMany();
   await prisma.rolePermission.deleteMany();
   await prisma.users.deleteMany();
+  // `dokumen_tipe` tak dihapus sebelumnya ⇒ baris `kode_tipe` yang dibuat
+  // test unggahan tertinggal di run berikutnya dan bentrok UNIQUE.
+  await prisma.dokumenTipe.deleteMany();
 }
 
 /**

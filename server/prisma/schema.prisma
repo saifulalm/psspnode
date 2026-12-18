@@ -540,3 +540,31 @@ model Migrations {
 
   @@map("migrations")
 }
+
+/**
+ * Konfigurasi report pribadi Report Center (R26).
+ *
+ * Report PRIVAT per user — tak ada kolom `shared`/`is_preset`. Konfigurasi
+ * pivot disimpan sebagai JSONB supaya menambah dimensi/metrik baru tak
+ * butuh migrasi kolom.
+ *
+ * Unik NAMA hanya berlaku pada baris AKTIF (`deleted_at IS NULL`) — dibuat
+ * lewat partial unique index di `scripts/ensure-report-config.mjs` (Prisma
+ * tak bisa membuat partial index). Report soft-deleted tak memblokir
+ * pemakaian ulang nama yang sama.
+ */
+model ReportConfig {
+  id            BigInt    @id @default(autoincrement()) @map("id")
+  user_id       BigInt    @map("user_id")
+  nama          String    @map("nama") @db.VarChar(255)
+  dataset       String    @map("dataset") @db.VarChar(64)
+  konfigurasi   Json      @map("konfigurasi")
+  dibuat_at     DateTime  @default(now()) @map("dibuat_at")
+  diperbarui_at DateTime  @default(now()) @map("diperbarui_at")
+  created_at    DateTime? @map("created_at")
+  updated_at    DateTime? @map("updated_at")
+  deleted_at    DateTime? @map("deleted_at")
+
+  @@index([user_id])
+  @@map("report_configs")
+}
