@@ -130,7 +130,7 @@ describe('Report Center API', () => {
     expect(response.status).toBe(401);
   });
 
-  it('skema dataset memuat 6 dataset dengan dimensi & metrik', async () => {
+  it('skema dataset memuat 13 dataset dengan dimensi & metrik', async () => {
     const { agent } = await masuk(adminEmail);
     const response = await agent.get('/api/reports/datasets');
 
@@ -143,6 +143,13 @@ describe('Report Center API', () => {
       'dokumen',
       'dokumen_upload',
       'alumni',
+      'indeks_akademik',
+      'universitas',
+      'jurusan',
+      'users',
+      'm_provinsi',
+      'm_kabkota',
+      'dokumen_tipe',
     ]);
     const beasiswa = daftar.find((d) => d.kunci === 'beasiswa');
     expect(beasiswa).toBeDefined();

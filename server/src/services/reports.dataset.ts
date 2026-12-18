@@ -1,11 +1,16 @@
 import { Prisma } from '@prisma/client';
+import {
+  jalurSumber,
+  modelJalur,
+  scalarTipe,
+  sumberRelasi,
+} from './reports.relasi';
 
 /**
- * Registry dataset Report Center (R26).
+ * Registry dataset Report Center (R26 → R27).
  *
- * SATU registry untuk 6 dataset: `beasiswa`, `siswa`, `pembayaran`,
- * `dokumen`, `dokumen_upload`, `alumni`. Menambah dataset baru cukup
- * menambah 1 entri di `DATASET_REGISTRY` — tak ada halaman/kolom baru.
+ * SATU registry untuk 13 dataset. Menambah dataset baru cukup menambah
+ * 1 entri di `DATASET_REGISTRY` — tak ada halaman/kolom baru.
  *
  * Tiga lapis (spec R26 §6.1):
  * 1. **Deteksi = otomatis.** Kolom dibaca dari `Prisma.dmmf.datamodel.models`.
@@ -17,6 +22,13 @@ import { Prisma } from '@prisma/client';
  * 3. **Eksposur = daftar exclusion + daftar manual.** Kolom yang lolos
  *    exclusion tapi tak masuk daftar manual tetap TERLIHAT di skema
  *    (untuk inspection) tapi tak bisa dipilih sebagai dimensi/metrik.
+ *
+ * R27 menambah lapis keempat: **relasi**. Field dari tabel yang terhubung
+ * FK diekspos dengan alamat `<jalur>.<field>`:
+ * - sisi `naik` (tabel yang pegang FK) → boleh jadi dimensi & metrik.
+ * - sisi `anak` (tabel lain yang pegang FK ke sumber) → HANYA metrik,
+ *   karena menjadikannya dimensi akan menggandakan metrik sumber.
+ * - sisi `katalog` (join by name) → atribut tabel katalog.
  *
  * Jadi kolom baru otomatis KETAHUAN, tapi tak otomatis BOLEH dipakai ⇒
  * tak ada kebocoran data pribadi dari penambahan kolom diam-diam.
@@ -37,10 +49,38 @@ export type TipeLogisField =
 /** Agregasi yang boleh dipakai untuk sebuah field. */
 export type Agregat = 'sum' | 'avg' | 'min' | 'max' | 'count' | 'distinct';
 
+/** Sisi relasi sebuah field terhadap tabel sumber dataset. */
+export type SisiField = 'native' | 'naik' | 'anak' | 'katalog';
+
 /** Satu field yang diekspos ke Report Center. */
 export interface FieldReport {
-  /** Nama field Prisma (dipakai di API & JSONB tersimpan). */
+  /**
+   * Nama field Prisma.
+   *
+   * Untuk field native = nama kolom tabel sumber. Untuk field relasi =
+   * nama field pada tabel target (tanpa prefix jalur).
+   */
   field: string;
+  /**
+   * Alamat lengkap field terhadap tabel sumber (R27) — IDENTITAS field.
+   *
+   * - Native: `ipk`.
+   * - Naik: `siswa.provinsi` (relasi many-to-one).
+   * - Anak: `siswa.pembayaran.total_invoice` (relasi one-to-many).
+   * - Katalog: `katalog.negara` (join by name).
+   *
+   * Ini yang dipakai API & JSONB tersimpan — nama field saja tak unik
+   * begitu relasi aktif (dua tabel bisa punya `provinsi`).
+   */
+  alamat: string;
+  /** Kunci dataset sumber tempat field ini dibaca. */
+  sumber: string;
+  /** Label sumber Bahasa Indonesia. */
+  sumberLabel: string;
+  /** Label sumber Bahasa Inggris. */
+  sumberLabelEn: string;
+  /** Sisi relasi field terhadap tabel sumber. */
+  sisi: SisiField;
   /** Nama kolom DB (untuk info saja). */
   kolom: string;
   /** Klasifikasi. */
@@ -76,10 +116,19 @@ export interface DatasetReport {
   label: string;
   /** Label Bahasa Inggris. */
   labelEn: string;
-  /** Predikat row-scope fail-closed. */
-  scope: 'relasi' | 'siswa' | 'alumni';
+  /**
+   * Predikat row-scope fail-closed.
+   *
+   * - `relasi` — lewat relasi `siswa` (`buildRelationScopePredicate`).
+   * - `siswa` — kolom `siswa` sendiri (`buildSiswaScopePredicate`).
+   * - `alumni` — kolom `alumni` sendiri (`buildAlumniScopePredicate`).
+   * - `users` — kolom `users` sendiri (provinsi/kabkota).
+   * - `referensi` — tabel master/katalog tanpa kolom wilayah ⇒ semua
+   *   role login boleh (data referensi non-pribadi).
+   */
+  scope: 'relasi' | 'siswa' | 'alumni' | 'users' | 'referensi';
   /** Filter baris aktif (denominator angka). */
-  barisAktif: 'deleted_at' | 'is_deleted';
+  barisAktif: 'deleted_at' | 'is_deleted' | 'tanpa';
   /** Field yang dibuang dari eksposur (PII & kolom teknis). */
   exclusion: string[];
   /** Dimensi yang diaktifkan (field Prisma). */
@@ -286,7 +335,7 @@ export const DATASET_REGISTRY: DatasetReport[] = [
       'updated_at',
       'deleted_at',
     ],
-    dimensi: ['provinsi', 'kabkota', 'jkelamin'],
+    dimensi: ['provinsi', 'kabkota'],
     metrik: [],
     geografi: ['provinsi', 'kabkota'],
   },
@@ -442,6 +491,153 @@ export const DATASET_REGISTRY: DatasetReport[] = [
     metrik: ['tahun_mulai_beasiswa', 'tahun_akhir_beasiswa'],
     geografi: ['asal_provinsi', 'kab_kota', 'negara'],
   },
+  {
+    kunci: 'indeks_akademik',
+    model: 'IndeksAkademik',
+    delegate: 'indeksAkademik',
+    label: 'Indeks Akademik',
+    labelEn: 'Academic Index',
+    scope: 'relasi',
+    barisAktif: 'deleted_at',
+    exclusion: [
+      'id',
+      'siswa_id',
+      'nama_matakuliah',
+      'ip',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ],
+    dimensi: ['tahun_akademik', 'semester', 'nilai_matakuliah'],
+    metrik: ['ipk', 'total_sks', 'sks'],
+    geografi: [],
+  },
+  {
+    kunci: 'universitas',
+    model: 'Universitas',
+    delegate: 'universitas',
+    label: 'Katalog Universitas',
+    labelEn: 'University Catalog',
+    scope: 'referensi',
+    barisAktif: 'deleted_at',
+    exclusion: [
+      'id',
+      'website_universitas',
+      'alamat_pos_universitas',
+      'nomor_telepon',
+      'pic_internasional_nama',
+      'pic_internasional_jabatan',
+      'pic_internasional_email',
+      'pic_internasional_no_telp',
+      'pic_keuangan_nama',
+      'pic_keuangan_jabatan',
+      'pic_keuangan_email',
+      'pic_keuangan_no_telp',
+      'norek_universitas',
+      'admin_kemahasiswaan',
+      'kontak_darurat_nama',
+      'kontak_darurat_no_telp',
+      'kontak_darurat_relasi',
+      'dokumen_mo_u_lo_i',
+      'dientry_oleh',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ],
+    dimensi: [
+      'nama_universitas',
+      'status_universitas',
+      'negara',
+      'negara_bagian',
+      'alamat_universitas',
+    ],
+    metrik: [],
+    geografi: ['negara', 'negara_bagian'],
+  },
+  {
+    kunci: 'jurusan',
+    model: 'Jurusan',
+    delegate: 'jurusan',
+    label: 'Katalog Jurusan',
+    labelEn: 'Major Catalog',
+    scope: 'referensi',
+    barisAktif: 'deleted_at',
+    exclusion: [
+      'id',
+      'universitas_id',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ],
+    dimensi: ['jurusan', 'panduan_kurikulum'],
+    metrik: [],
+    geografi: [],
+  },
+  {
+    kunci: 'users',
+    model: 'Users',
+    delegate: 'users',
+    label: 'Pengguna',
+    labelEn: 'Users',
+    scope: 'users',
+    barisAktif: 'deleted_at',
+    exclusion: [
+      'id',
+      'name',
+      'email',
+      'password',
+      'phone',
+      'profile_photo',
+      'login_session_key',
+      'password_reset_key',
+      'password_expire_date',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ],
+    dimensi: ['roles', 'provinsi', 'kabkota'],
+    metrik: [],
+    geografi: ['provinsi', 'kabkota'],
+  },
+  {
+    kunci: 'm_provinsi',
+    model: 'MProvinsi',
+    delegate: 'mProvinsi',
+    label: 'Master Provinsi',
+    labelEn: 'Province Master',
+    scope: 'referensi',
+    barisAktif: 'tanpa',
+    exclusion: ['id', 'created_at', 'updated_at'],
+    dimensi: ['nama'],
+    metrik: [],
+    geografi: ['nama'],
+  },
+  {
+    kunci: 'm_kabkota',
+    model: 'MKabkota',
+    delegate: 'mKabkota',
+    label: 'Master Kab/Kota',
+    labelEn: 'Regency/City Master',
+    scope: 'referensi',
+    barisAktif: 'tanpa',
+    exclusion: ['id', 'created_at', 'updated_at'],
+    dimensi: ['nama'],
+    metrik: [],
+    geografi: ['nama'],
+  },
+  {
+    kunci: 'dokumen_tipe',
+    model: 'DokumenTipe',
+    delegate: 'dokumenTipe',
+    label: 'Master Tipe Dokumen',
+    labelEn: 'Document Type Master',
+    scope: 'referensi',
+    barisAktif: 'tanpa',
+    exclusion: ['id', 'deskripsi', 'created_at', 'updated_at'],
+    dimensi: ['nama_tipe', 'kode_tipe', 'is_required'],
+    metrik: [],
+    geografi: [],
+  },
 ];
 
 /** Peta dataset berdasarkan kuncinya. */
@@ -515,6 +711,14 @@ function modelDmmf(model: string): Prisma.DMMF.Model | undefined {
  * `filter`) tapi tak bisa dipilih sebagai dimensi/metrik sampai masuk
  * daftar manual.
  *
+ * R27 menambah field dari TIGA sumber lain:
+ * 1. **Native** — kolom tabel sumber sendiri (identitas = nama field).
+ * 2. **Relasi** — field tabel yang terhubung FK, alamat `<jalur>.<field>`.
+ *    Jalur `naik` (sumber pegang FK) boleh jadi dimensi & metrik; jalur
+ *    yang menyentuh `anak` hanya boleh jadi metrik.
+ * 3. **Katalog** — atribut tabel katalog (join by name), alamat
+ *    `<prefix>.<field>`.
+ *
  * @param dataset Entri registry.
  */
 export function daftarField(dataset: DatasetReport): FieldReport[] {
@@ -523,6 +727,7 @@ export function daftarField(dataset: DatasetReport): FieldReport[] {
 
   const exclusion = new Set(dataset.exclusion);
   const hasil: FieldReport[] = [];
+  const sumber = sumberRelasi(dataset.kunci);
 
   for (const field of model.fields) {
     // Field relasi (object) tak punya kolom DB ⇒ tak bisa jadi dimensi.
@@ -543,46 +748,145 @@ export function daftarField(dataset: DatasetReport): FieldReport[] {
       dataset.scope === 'relasi' &&
       (field.name === 'provinsi' || field.name === 'kabkota');
 
-    if (adalahDimensi) {
-      hasil.push({
-        field: field.name,
-        kolom: field.dbName ?? field.name,
-        klasifikasi: 'dimensi',
-        tipe,
-        label,
-        labelEn,
-        ...(kustom?.kunci ? { kunci: kustom.kunci } : {}),
-        agregat: agregatUntuk(tipe),
-        ...(viaRelasi ? { viaRelasi: true } : {}),
-      });
-      continue;
-    }
-
-    if (adalahMetrik) {
-      hasil.push({
-        field: field.name,
-        kolom: field.dbName ?? field.name,
-        klasifikasi: 'metrik',
-        tipe,
-        label,
-        labelEn,
-        ...(kustom?.kunci ? { kunci: kustom.kunci } : {}),
-        agregat: agregatUntuk(tipe),
-      });
-      continue;
-    }
-
-    // Field ekstra: terlihat di skema, tak bisa dipilih.
-    hasil.push({
+    const dasar = {
       field: field.name,
+      alamat: field.name,
+      sumber: dataset.kunci,
+      sumberLabel: dataset.label,
+      sumberLabelEn: dataset.labelEn,
+      sisi: 'native' as SisiField,
       kolom: field.dbName ?? field.name,
-      klasifikasi: 'filter',
       tipe,
       label,
       labelEn,
       ...(kustom?.kunci ? { kunci: kustom.kunci } : {}),
       agregat: agregatUntuk(tipe),
-    });
+    };
+
+    if (adalahDimensi) {
+      hasil.push({ ...dasar, klasifikasi: 'dimensi', ...(viaRelasi ? { viaRelasi: true } : {}) });
+      continue;
+    }
+
+    if (adalahMetrik) {
+      hasil.push({ ...dasar, klasifikasi: 'metrik' });
+      continue;
+    }
+
+    // Field ekstra: terlihat di skema, tak bisa dipilih.
+    hasil.push({ ...dasar, klasifikasi: 'filter' });
+  }
+
+  // ── Field relasi (R27) ───────────────────────────────────────────────────
+  for (const item of jalurSumber(dataset.kunci)) {
+    const langkah = modelJalur(dataset.model, item.jalur);
+    if (!langkah) continue;
+
+    // Alias jalur dipisah per segmen: `siswa.pembayaran` ⇒ segmen 1 =
+    // `siswa`, segmen 2 = `pembayaran`.
+    const segmen = item.jalur.map((alias, index) => ({
+      alias,
+      prismaField: langkah[index].prismaField,
+      target: langkah[index].target,
+      sisi: langkah[index].sisi,
+    }));
+
+    // Jalur yang menyentuh `anak` hanya boleh jadi metrik.
+    const adaAnak = segmen.some((bagian) => bagian.sisi === 'anak');
+    const modelAkhir = segmen[segmen.length - 1].target;
+    const tipeAkhir = scalarTipe(modelAkhir);
+
+    // Prefix alamat = seluruh segmen jalur (field milik model terakhir).
+    const prefix = segmen.map((bagian) => bagian.alias).join('.');
+
+    for (const namaField of item.dimensi) {
+      if (namaField === FIELD_BARIS) continue;
+      const tipePrisma = tipeAkhir.get(namaField);
+      if (!tipePrisma) continue;
+      const tipe = tipeLogis(tipePrisma, namaField);
+      const kustom = LABEL_BERSAMA[namaField];
+      hasil.push({
+        field: namaField,
+        alamat: `${prefix}.${namaField}`,
+        sumber: dataset.kunci,
+        sumberLabel: dataset.label,
+        sumberLabelEn: dataset.labelEn,
+        sisi: adaAnak ? 'anak' : 'naik',
+        kolom: namaField,
+        klasifikasi: 'dimensi',
+        tipe,
+        label: kustom?.label ?? labelOtomatis(namaField),
+        labelEn: kustom?.labelEn ?? labelOtomatis(namaField),
+        ...(kustom?.kunci ? { kunci: kustom.kunci } : {}),
+        agregat: agregatUntuk(tipe),
+      });
+    }
+
+    for (const namaField of item.metrik) {
+      if (namaField === FIELD_BARIS) {
+        // `_baris` pada jalur anak = jumlah baris anak.
+        hasil.push({
+          field: FIELD_BARIS,
+          alamat: `${prefix}.${FIELD_BARIS}`,
+          sumber: dataset.kunci,
+          sumberLabel: dataset.label,
+          sumberLabelEn: dataset.labelEn,
+          sisi: adaAnak ? 'anak' : 'naik',
+          kolom: FIELD_BARIS,
+          klasifikasi: 'metrik',
+          tipe: 'angka',
+          label: 'Jumlah Baris Relasi',
+          labelEn: 'Related Row Count',
+          agregat: ['count'],
+        });
+        continue;
+      }
+      const tipePrisma = tipeAkhir.get(namaField);
+      if (!tipePrisma) continue;
+      const tipe = tipeLogis(tipePrisma, namaField);
+      const kustom = LABEL_BERSAMA[namaField];
+      hasil.push({
+        field: namaField,
+        alamat: `${prefix}.${namaField}`,
+        sumber: dataset.kunci,
+        sumberLabel: dataset.label,
+        sumberLabelEn: dataset.labelEn,
+        sisi: adaAnak ? 'anak' : 'naik',
+        kolom: namaField,
+        klasifikasi: 'metrik',
+        tipe,
+        label: kustom?.label ?? labelOtomatis(namaField),
+        labelEn: kustom?.labelEn ?? labelOtomatis(namaField),
+        ...(kustom?.kunci ? { kunci: kustom.kunci } : {}),
+        agregat: agregatUntuk(tipe),
+      });
+    }
+  }
+
+  // ── Field katalog (join by name) ─────────────────────────────────────────
+  for (const katalog of sumber?.katalog ?? []) {
+    const tipeKatalog = scalarTipe(katalog.model);
+    for (const namaField of katalog.dimensi) {
+      const tipePrisma = tipeKatalog.get(namaField);
+      if (!tipePrisma) continue;
+      const tipe = tipeLogis(tipePrisma, namaField);
+      const kustom = LABEL_BERSAMA[namaField];
+      hasil.push({
+        field: namaField,
+        alamat: `${katalog.prefix}.${namaField}`,
+        sumber: dataset.kunci,
+        sumberLabel: dataset.label,
+        sumberLabelEn: dataset.labelEn,
+        sisi: 'katalog',
+        kolom: namaField,
+        klasifikasi: 'dimensi',
+        tipe,
+        label: kustom?.label ?? labelOtomatis(namaField),
+        labelEn: kustom?.labelEn ?? labelOtomatis(namaField),
+        ...(kustom?.kunci ? { kunci: kustom.kunci } : {}),
+        agregat: agregatUntuk(tipe),
+      });
+    }
   }
 
   return hasil;
@@ -600,14 +904,18 @@ export function fieldTerpilih(dataset: DatasetReport): FieldReport[] {
 /**
  * Cari metadata satu field pada dataset.
  *
+ * Identitas field = `alamat` (bukan `field`) — begitu relasi aktif, dua
+ * tabel bisa punya field bernama sama (mis. `provinsi` native `beasiswa`
+ * vs `siswa.provinsi`).
+ *
  * @param dataset Entri registry.
- * @param field Nama field Prisma.
+ * @param field Alamat field (`native` = tanpa titik).
  */
 export function cariField(
   dataset: DatasetReport,
   field: string,
 ): FieldReport | undefined {
-  return daftarField(dataset).find((item) => item.field === field);
+  return daftarField(dataset).find((item) => item.alamat === field);
 }
 
 /**

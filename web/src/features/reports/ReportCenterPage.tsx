@@ -163,7 +163,7 @@ export function ReportCenterPage() {
   const gantiDataset = (kunci: string) => {
     setDataset(kunci);
     const baru = skema.find((item) => item.kunci === kunci);
-    const dimensiDefault = baru?.dimensi[0]?.field ?? '';
+    const dimensiDefault = baru?.dimensi[0]?.alamat ?? '';
     setDimensi(dimensiDefault ? [dimensiDefault] : []);
     setKolom([]);
     setMetrik([{ field: '_baris', agregat: 'count' }]);
@@ -247,7 +247,7 @@ export function ReportCenterPage() {
 
   /** Label dimensi baris pertama. */
   const labelDimensi = useMemo(() => {
-    const field = skemaAktif?.dimensi.find((item) => item.field === dimensi[0]);
+    const field = skemaAktif?.dimensi.find((item) => item.alamat === dimensi[0]);
     if (!field) return dimensi[0] ?? '';
     return labelField(field, bahasa, (kunci) => t(kunci as never));
   }, [skemaAktif, dimensi, bahasa, t]);
@@ -274,9 +274,9 @@ export function ReportCenterPage() {
 
   /** Mode peta: dimensi geografis dari dimensi pertama. */
   const modePeta = useMemo(() => {
-    const field = skemaAktif?.dimensi.find((item) => item.field === dimensi[0]);
+    const field = skemaAktif?.dimensi.find((item) => item.alamat === dimensi[0]);
     if (!field) return 'choropleth' as const;
-    if (field.field.includes('kabkota')) return 'bubble' as const;
+    if (field.alamat.includes('kabkota')) return 'bubble' as const;
     return 'choropleth' as const;
   }, [skemaAktif, dimensi]);
 

@@ -40,7 +40,23 @@ export type OpFilter =
 
 /** Metadata satu field report. */
 export interface FieldReport {
+  /** Nama field Prisma (target). */
   field: string;
+  /**
+   * Alamat lengkap field — identitas API.
+   *
+   * Native: `ipk`. Naik: `siswa.provinsi`.
+   * Anak: `siswa.pembayaran.total_invoice`. Katalog: `katalog.negara`.
+   */
+  alamat: string;
+  /** Kunci tabel sumber (dataset / model katalog). */
+  sumber: string;
+  /** Label sumber Bahasa Indonesia. */
+  sumberLabel: string;
+  /** Label sumber Bahasa Inggris. */
+  sumberLabelEn: string;
+  /** Sisi relasi terhadap tabel sumber. */
+  sisi: 'native' | 'naik' | 'anak' | 'katalog';
   kolom: string;
   klasifikasi: KlasifikasiField;
   tipe: TipeLogisField;
@@ -89,6 +105,14 @@ export interface KolomPivot {
   label: string;
   labelEn: string;
   kunci?: string;
+  /** Nama tabel sumber (untuk field relasi). */
+  sumber?: string;
+  /** Label tabel sumber. */
+  sumberLabel?: string;
+  /** Label tabel sumber (EN). */
+  sumberLabelEn?: string;
+  /** Sisi relasi terhadap tabel sumber. */
+  sisi?: 'native' | 'naik' | 'anak' | 'katalog';
   nilai: string[];
 }
 
@@ -105,6 +129,10 @@ export interface MetrikPivot {
   label: string;
   labelEn: string;
   kunci?: string;
+  sumber?: string;
+  sumberLabel?: string;
+  sumberLabelEn?: string;
+  sisi?: 'native' | 'naik' | 'anak' | 'katalog';
   agregat: Agregat;
   satuan: string;
 }
@@ -230,6 +258,27 @@ export function labelField(
 }
 
 /**
+ * Label field sesuai bahasa + anotasi sumber tabel relasi.
+ *
+ * Field native ditampilkan polos. Field relasi (naik/anak/katalog)
+ * diberi awalan nama tabel sumber supaya pengguna tahu asalnya.
+ *
+ * @param field Metadata field.
+ * @param bahasa Bahasa aktif.
+ * @param terjemah Fungsi `t()` (boleh tak ada ⇒ kunci diabaikan).
+ */
+export function labelFieldRelasi(
+  field: FieldReport,
+  bahasa: 'id' | 'en',
+  terjemah?: (kunci: string) => string,
+): string {
+  const dasar = labelField(field, bahasa, terjemah);
+  if (field.sisi === 'native') return dasar;
+  const sumber = bahasa === 'en' ? field.sumberLabelEn : field.sumberLabel;
+  return `${dasar} · ${sumber}`;
+}
+
+/**
  * Label metrik pivot (label field + agregat).
  *
  * @param metrik Meta metrik.
@@ -242,8 +291,12 @@ export function labelMetrik(
   terjemah?: (kunci: string) => string,
 ): string {
   const dasar = labelField(metrik, bahasa, terjemah);
+  const sumber =
+    metrik.sisi && metrik.sisi !== 'native'
+      ? ` · ${bahasa === 'en' ? (metrik.sumberLabelEn ?? '') : (metrik.sumberLabel ?? '')}`
+      : '';
   const agregat = bahasa === 'en' ? AGREGAT_EN[metrik.agregat] : AGREGAT_ID[metrik.agregat];
-  return `${dasar} · ${agregat}`;
+  return `${dasar}${sumber} · ${agregat}`;
 }
 
 /** Label agregasi Bahasa Indonesia. */

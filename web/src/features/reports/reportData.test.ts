@@ -6,6 +6,7 @@ import {
   kunciFilter,
   kunciSemuaFilter,
   labelField,
+  labelFieldRelasi,
   labelMetrik,
   operatorTersedia,
 } from './reportData';
@@ -77,6 +78,11 @@ describe('Helper data Report Center', () => {
   it('operator filter sesuai tipe field', () => {
     const angka = {
       field: 'ipk',
+      alamat: 'ipk',
+      sumber: 'beasiswa',
+      sumberLabel: 'Beasiswa',
+      sumberLabelEn: 'Scholarship',
+      sisi: 'native' as const,
       kolom: 'ipk',
       klasifikasi: 'metrik' as const,
       tipe: 'angka' as const,
@@ -86,5 +92,25 @@ describe('Helper data Report Center', () => {
     };
     expect(operatorTersedia(angka)).toContain('between');
     expect(operatorTersedia(angka)).not.toContain('contains');
+  });
+
+  it('label field relasi menambahkan nama tabel sumber', () => {
+    const relasi = {
+      field: 'provinsi',
+      alamat: 'siswa.provinsi',
+      sumber: 'siswa',
+      sumberLabel: 'Siswa',
+      sumberLabelEn: 'Student',
+      sisi: 'naik' as const,
+      kolom: 'provinsi',
+      klasifikasi: 'dimensi' as const,
+      tipe: 'teks' as const,
+      label: 'Provinsi',
+      labelEn: 'Province',
+      agregat: [] as never,
+    };
+    expect(labelFieldRelasi(relasi, 'id')).toBe('Provinsi · Siswa');
+    expect(labelFieldRelasi(relasi, 'en')).toBe('Province · Student');
+    expect(labelFieldRelasi({ ...relasi, sisi: 'native' }, 'id')).toBe('Provinsi');
   });
 });

@@ -19,11 +19,12 @@ import {
   AGREGAT_ID,
   AGREGAT_EN,
   JENIS_CHART,
-  labelField,
+  labelFieldRelasi,
   OP_EN,
   OP_ID,
   operatorTersedia,
   type Agregat,
+  type FieldReport,
   type FilterReport,
   type JenisChart,
   type MetrikReport,
@@ -113,9 +114,13 @@ export function PanelBuilder(props: PanelBuilderProps) {
   /** Nilai unik field yang dipilih untuk filter (dimuat saat dibutuhkan). */
   const [nilaiFilter, setNilaiFilter] = useState<Record<string, string[]>>({});
 
-  /** Label field sesuai bahasa. */
-  const label = (field: { label: string; labelEn: string; kunci?: string }) =>
-    labelField(field, bahasa, (kunci) => t(kunci as never));
+  /** Label field sesuai bahasa, dengan anotasi sumber tabel relasi. */
+  const label = (field: FieldReport) =>
+    labelFieldRelasi(field, bahasa, (kunci) => t(kunci as never));
+
+  /** Cari metadata field lewat alamat (identitas API). */
+  const cariMeta = (alamat: string, daftar: FieldReport[]) =>
+    daftar.find((item) => item.alamat === alamat);
 
   /** Tambah dimensi baris (maks 2). */
   const tambahDimensi = (field: string) => {
@@ -138,7 +143,7 @@ export function PanelBuilder(props: PanelBuilderProps) {
     if (props.metrik.length >= 4) return;
     props.onGantiMetrik([
       ...props.metrik,
-      { field: fieldMetrik[0]?.field ?? '_baris', agregat: 'sum' },
+      { field: fieldMetrik[0]?.alamat ?? '_baris', agregat: 'sum' },
     ]);
   };
 
@@ -155,7 +160,7 @@ export function PanelBuilder(props: PanelBuilderProps) {
     if (!field) return;
     props.onGantiFilter([
       ...props.filter,
-      { field: field.field, op: 'eq', value: '' },
+      { field: field.alamat, op: 'eq', value: '' },
     ]);
   };
 
@@ -208,7 +213,7 @@ export function PanelBuilder(props: PanelBuilderProps) {
           </Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {props.dimensi.map((field) => {
-              const meta = fieldDimensi.find((item) => item.field === field);
+              const meta = cariMeta(field, fieldDimensi);
               return (
                 <Chip
                   key={field}
@@ -230,9 +235,9 @@ export function PanelBuilder(props: PanelBuilderProps) {
                 onChange={(event) => tambahDimensi(event.target.value)}
               >
                 {fieldDimensi
-                  .filter((item) => !props.dimensi.includes(item.field))
+                  .filter((item) => !props.dimensi.includes(item.alamat))
                   .map((item) => (
-                    <MenuItem key={item.field} value={item.field}>
+                    <MenuItem key={item.alamat} value={item.alamat}>
                       {label(item)}
                     </MenuItem>
                   ))}
@@ -257,9 +262,9 @@ export function PanelBuilder(props: PanelBuilderProps) {
             >
               <MenuItem value="">{t('laporan.builder.tanpaKolom')}</MenuItem>
               {fieldDimensi
-                .filter((item) => !props.dimensi.includes(item.field))
+                .filter((item) => !props.dimensi.includes(item.alamat))
                 .map((item) => (
-                  <MenuItem key={item.field} value={item.field}>
+                  <MenuItem key={item.alamat} value={item.alamat}>
                     {label(item)}
                   </MenuItem>
                 ))}
@@ -274,7 +279,7 @@ export function PanelBuilder(props: PanelBuilderProps) {
           </Typography>
           <Stack spacing={1}>
             {props.metrik.map((item, index) => {
-              const meta = fieldMetrik.find((f) => f.field === item.field);
+              const meta = cariMeta(item.field, fieldMetrik);
               const opsiAgregat =
                 meta?.agregat ?? (['count', 'distinct'] as Agregat[]);
               return (
@@ -290,7 +295,7 @@ export function PanelBuilder(props: PanelBuilderProps) {
                     >
                       <MenuItem value="_baris">{t('laporan.builder.jumlahBaris')}</MenuItem>
                       {fieldMetrik.map((f) => (
-                        <MenuItem key={f.field} value={f.field}>
+                        <MenuItem key={f.alamat} value={f.alamat}>
                           {label(f)}
                         </MenuItem>
                       ))}
@@ -339,7 +344,7 @@ export function PanelBuilder(props: PanelBuilderProps) {
           </Typography>
           <Stack spacing={1}>
             {props.filter.map((item, index) => {
-              const meta = fieldFilter.find((f) => f.field === item.field);
+              const meta = cariMeta(item.field, fieldFilter);
               const opsiOp = meta ? operatorTersedia(meta) : (['eq'] as OpFilter[]);
               const opsiNilai = nilaiFilter[item.field] ?? [];
               const butuhNilai = item.op !== 'isNull' && item.op !== 'notNull';
@@ -357,7 +362,7 @@ export function PanelBuilder(props: PanelBuilderProps) {
                       }}
                     >
                       {fieldFilter.map((f) => (
-                        <MenuItem key={f.field} value={f.field}>
+                        <MenuItem key={f.alamat} value={f.alamat}>
                           {label(f)}
                         </MenuItem>
                       ))}

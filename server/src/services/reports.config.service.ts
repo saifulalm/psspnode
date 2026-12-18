@@ -2,11 +2,10 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { conflict, notFound, validationError } from '../lib/errors';
 import { writeAudit } from './audit.service';
-import { ambilDataset } from './reports.dataset';
+import { ambilDataset, cariField, FIELD_BARIS } from './reports.dataset';
 import type {
   FilterReport,
   MetrikReport,
-  QueryReportParams,
   SortReport,
 } from './reports.query.service';
 
@@ -111,6 +110,24 @@ export function validasiKonfigurasi(
     throw validationError('Metrik wajib dipilih', {
       metrik: 'Pilih minimal satu metrik',
     });
+  }
+
+  // Alamat field (native/naik/anak/katalog) harus benar-benar ADA di
+  // dataset — report tersimpan tak boleh menyimpan alamat ngawur.
+  const alamat = [
+    ...(konfigurasi.dimensi ?? []),
+    ...(konfigurasi.kolom ?? []),
+    ...(konfigurasi.metrik ?? []).map((metrik) => metrik.field),
+    ...(konfigurasi.filter ?? []).map((filter) => filter.field),
+  ];
+  for (const item of alamat) {
+    // `_baris` = metrik sintetis (jumlah baris), bukan kolom nyata.
+    if (item === FIELD_BARIS) continue;
+    if (!cariField(entry, item)) {
+      throw validationError('Field tidak dikenal', {
+        field: `Field "${item}" tidak tersedia pada dataset "${dataset}"`,
+      });
+    }
   }
 }
 
