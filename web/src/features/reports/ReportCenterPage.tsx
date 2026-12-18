@@ -38,6 +38,7 @@ import {
 import { TabelPivot } from './TabelPivot';
 import { Chart2D } from './chart/Chart2D';
 import { Chart3DBar } from './chart/Chart3DBar';
+import { ChartWaktu4D } from './chart/ChartWaktu4D';
 import { ChartHeatmap } from './chart/ChartHeatmap';
 import { ChartPeta } from './chart/ChartPeta';
 import { eksporCsv, eksporPdf } from './reportExport';
@@ -416,6 +417,8 @@ export function ReportCenterPage() {
             <ModernCard title={t('laporan.chart.judul')} subtitle={labelMetrikUtama}>
               {chart === 'bar3d' ? (
                 <Chart3DBar data={dataChart} format={format} />
+              ) : chart === 'waktu4d' ? (
+                <ChartWaktu4D hasil={hasil} format={format} />
               ) : chart === 'heatmap' ? (
                 <ChartHeatmap hasil={hasil} format={format} />
               ) : chart === 'peta' ? (

@@ -1,0 +1,30 @@
+feat(pssp-nodejs): R28 Report Center visual 4D waktu
+
+Report Center R26/R27 sudah bisa memotong data lintas tabel. R28
+menambahkan visual 4D: report dilihat sebagai volume 3D yang berjalan
+memanjang periode.
+
+Kontrak server tak berubah. Matriks pivot `baris x kolom` yang sudah ada
+justru IS rekaman 3D: X = entitas, Y = nilai metrik, Z = periode. R28
+hanya menambah satu field metadata `KolomPivot.tipe` supaya klien tahu
+kolom mana yang waktu (tahun_akademik) dan mana yang kategori biasa.
+
+- reports.query.service.ts: KolomPivot += tipe
+- reportData.ts: KolomPivot += tipe, JenisChart += 'waktu4d'
+- chart/ChartWaktu4D.tsx (baru): reshape matriks -> batang 3D (three.js
+  / React Three Fiber), slider waktu, animasi play 1 frame/detik,
+  tooltip hover, fallback saat WebGL tak ada
+- PanelBuilder/ReportCenterPage: opsi chart 4D + render
+- verify-report-waktu.mjs (baru): verifikasi live 8 pemeriksaan
+
+Aturan reshaping: `null` = tak ada baris => tak jadi batang (bukan tinggi
+0); `0` = nilai nyata nol => tetap jadi batang; server tetap mengirim
+angka final, klien hanya memformat dan memvisual.
+
+Verifikasi: server 451/451, web 552/552, typecheck bersih, build LOLOS,
+verify-report-waktu 8/8, e2e 21/21, browser E2E chart render dan animasi
+jalan (canvas 710x374, 967 warna unik di area chart, slider 0..6).
+
+Catatan: dimensi geografis wajib pakai alamat relasi `siswa.provinsi` —
+snapshot `pembayaran.provinsi` masih berisi nama pra-pemekaran
+("Provinsi Papua Induk") untuk 950 baris.

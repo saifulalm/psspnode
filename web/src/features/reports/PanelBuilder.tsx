@@ -42,6 +42,7 @@ import {
 /** Label jenis chart per bahasa. */
 const CHART_ID: Record<JenisChart, string> = {
   bar3d: 'Bar 3D',
+  waktu4d: '4D Waktu',
   bar: 'Bar',
   line: 'Garis',
   area: 'Area',
@@ -55,6 +56,7 @@ const CHART_ID: Record<JenisChart, string> = {
 /** Label jenis chart Bahasa Inggris. */
 const CHART_EN: Record<JenisChart, string> = {
   bar3d: '3D Bar',
+  waktu4d: '4D Time',
   bar: 'Bar',
   line: 'Line',
   area: 'Area',

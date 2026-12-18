@@ -113,6 +113,13 @@ export interface KolomPivot {
   sumberLabelEn?: string;
   /** Sisi relasi terhadap tabel sumber. */
   sisi?: 'native' | 'naik' | 'anak' | 'katalog';
+  /**
+   * Tipe logis field kolom.
+   *
+   * Kolom bertipe `tahun`/`tanggal` dipakai visual 4D waktu (R28) sebagai
+   * sumbu waktu (animasi), bukan kategori biasa.
+   */
+  tipe?: TipeLogisField;
   nilai: string[];
 }
 
@@ -175,11 +182,22 @@ export interface ReportTersimpan {
 }
 
 /** Jenis chart yang bisa dipilih. */
-export type JenisChart = 'bar3d' | 'bar' | 'line' | 'area' | 'donut' | 'treemap' | 'funnel' | 'heatmap' | 'peta';
+export type JenisChart =
+  | 'bar3d'
+  | 'waktu4d'
+  | 'bar'
+  | 'line'
+  | 'area'
+  | 'donut'
+  | 'treemap'
+  | 'funnel'
+  | 'heatmap'
+  | 'peta';
 
 /** Daftar jenis chart (urutan tampilan di builder). */
 export const JENIS_CHART: JenisChart[] = [
   'bar3d',
+  'waktu4d',
   'bar',
   'line',
   'area',

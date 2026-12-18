@@ -17,6 +17,7 @@ import {
   type Agregat,
   type DatasetReport,
   type FieldReport,
+  type TipeLogisField,
   DATASET_REGISTRY,
   FIELD_BARIS,
   ambilDataset,
@@ -119,6 +120,13 @@ export interface KolomPivot {
   sumberLabelEn?: string;
   /** Sisi relasi terhadap tabel sumber. */
   sisi?: 'native' | 'naik' | 'anak' | 'katalog';
+  /**
+   * Tipe logis field kolom.
+   *
+   * Penting untuk visual 4D waktu (R28): kolom bertipe `tahun`/`tanggal`
+   * diperlakukan sebagai sumbu waktu (animasi), bukan kategori biasa.
+   */
+  tipe?: TipeLogisField;
   nilai: string[];
 }
 
@@ -1215,6 +1223,7 @@ export async function jalankanPivot(
     sumberLabel: terpecah.meta.sumberLabel,
     sumberLabelEn: terpecah.meta.sumberLabelEn,
     sisi: terpecah.meta.sisi,
+    tipe: terpecah.meta.tipe,
     nilai: daftarKolom,
   }));
 

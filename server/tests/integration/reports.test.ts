@@ -211,6 +211,32 @@ describe('Report Center API', () => {
     expect(jabar.sel[0][1]).toBeNull();
   });
 
+  it('meta kolom membawa tipe logis (dipakai visual 4D waktu)', async () => {
+    const { agent } = await masuk(adminEmail);
+
+    const kolomTahun = await agent.post('/api/reports/query').send(
+      queryDasar({
+        dataset: 'pembayaran',
+        dimensi: ['tahun_akademik'],
+        kolom: ['tahun_akademik'],
+        metrik: [{ field: 'total_invoice', agregat: 'sum' }],
+      }),
+    );
+    expect(kolomTahun.status).toBe(200);
+    // Kolom bertipe `tahun` ⇒ sumbu waktu untuk animasi 4D.
+    expect(kolomTahun.body.data.kolom[0].tipe).toBe('tahun');
+
+    const kolomTeks = await agent.post('/api/reports/query').send(
+      queryDasar({
+        kolom: ['jenjang_pendidikan'],
+        metrik: [{ field: '_baris', agregat: 'count' }],
+      }),
+    );
+    expect(kolomTeks.status).toBe(200);
+    // Kolom kategori biasa ⇒ bukan sumbu waktu.
+    expect(kolomTeks.body.data.kolom[0].tipe).toBe('teks');
+  });
+
   it('avg tanpa data bernilai null, bukan 0', async () => {
     const { agent } = await masuk(adminEmail);
     const response = await agent.post('/api/reports/query').send(
