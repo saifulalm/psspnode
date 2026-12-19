@@ -108,6 +108,14 @@ const SKEMA: SkemaDataset = {
 };
 
 describe('Helper data Report Center', () => {
+  it('grafik ringkasan memakai agregat server, melewati data kosong, dan mempertahankan nol', async () => {
+    const modul = await import('./reportData');
+    expect(modul.dataRingkasanGrafik([
+      { nilai: ['Papua'], sel: [[null, 12]], metrik: [7] },
+      { nilai: ['Maluku'], sel: [[null, null]], metrik: [null] },
+      { nilai: ['Aceh'], sel: [[0, null]], metrik: [0] },
+    ])).toEqual([{ label: 'Papua', nilai: 7 }, { label: 'Aceh', nilai: 0 }]);
+  });
   it('kunci filter stabil & membedakan nilai berbeda', () => {
     expect(kunciFilter({ field: 'negara', op: 'eq', value: 'A' })).toBe(
       'negara:eq:A',

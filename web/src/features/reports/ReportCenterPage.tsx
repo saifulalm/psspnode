@@ -15,6 +15,7 @@ import {
   ubahReport,
 } from './reportApi';
 import {
+  dataRingkasanGrafik,
   formatAngka,
   labelField,
   labelMetrik,
@@ -283,21 +284,17 @@ export function ReportCenterPage() {
 
   /** Data chart 2D/3D — dari metrik utama. */
   const dataChart = useMemo(
-    () =>
-      (hasil?.baris ?? []).map((baris) => ({
-        label: baris.nilai.join(' / '),
-        nilai: baris.sel[0]?.[0] ?? 0,
-      })),
+    () => dataRingkasanGrafik(hasil?.baris ?? []),
     [hasil],
   );
 
-  /** Data peta — dari metrik utama. */
+  /** Data peta — agregat utama per wilayah, bukan sel kolom pertama. */
   const dataPeta = useMemo(
     () =>
-      (hasil?.baris ?? []).map((baris) => ({
-        label: baris.nilai[0] ?? baris.nilai.join(' / '),
-        nilai: baris.sel[0]?.[0] ?? 0,
-      })),
+      dataRingkasanGrafik(
+        hasil?.baris ?? [],
+        (baris) => baris.nilai[0] ?? baris.nilai.join(' / '),
+      ),
     [hasil],
   );
 

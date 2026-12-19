@@ -1,4 +1,5 @@
 import { Box, Typography } from '@mui/material';
+import { useI18n } from '../../i18n/I18nProvider';
 import { MODERN } from '../../theme/modernTokens';
 import type { HasilPivot } from './reportData';
 
@@ -25,6 +26,7 @@ export function TabelPivot({
   labelDimensi: string;
   labelMetrik: string;
 }) {
+  const { t } = useI18n();
   const labelKolom = hasil.kolom[0]?.nilai ?? [];
   const adaKolom = labelKolom.length > 0;
 
@@ -34,7 +36,7 @@ export function TabelPivot({
   if (hasil.baris.length === 0) return null;
 
   return (
-    <Box sx={{ overflowX: 'auto' }}>
+    <Box sx={{ overflow: 'auto', maxHeight: '460px' }}>
       <Box
         component="table"
         sx={{
@@ -43,6 +45,12 @@ export function TabelPivot({
           fontSize: 12.5,
           width: '100%',
           minWidth: 480,
+          '& thead th': {
+            position: 'sticky',
+            top: 0,
+            zIndex: 1,
+            backgroundColor: MODERN.surface,
+          },
         }}
       >
         <Box component="thead">
@@ -90,6 +98,21 @@ export function TabelPivot({
                     {labelMetrik}
                   </Box>
                 )}
+            {adaKolom ? (
+              <Box
+                component="th"
+                sx={{
+                  fontWeight: 600,
+                  color: MODERN.text,
+                  p: '8px 10px',
+                  borderBottom: `1px solid ${MODERN.rowDivider}`,
+                  whiteSpace: 'nowrap',
+                  textAlign: 'right',
+                }}
+              >
+                {t('laporan.hasil.total')}
+              </Box>
+            ) : null}
             {metrikTambahan.map((metrik) => (
               <Box
                 key={metrik.field}
@@ -146,6 +169,20 @@ export function TabelPivot({
                   </Box>
                 ),
               )}
+              {adaKolom ? (
+                <Box
+                  component="td"
+                  sx={{
+                    p: '8px 10px',
+                    borderBottom: `1px solid ${MODERN.rowDivider}`,
+                    textAlign: 'right',
+                    fontVariantNumeric: 'tabular-nums',
+                    fontWeight: 600,
+                  }}
+                >
+                  {baris.metrik[0] == null ? '—' : format(baris.metrik[0])}
+                </Box>
+              ) : null}
               {metrikTambahan.map((metrik, index) => {
                 const nilai = baris.metrik[index + 1];
                 return (

@@ -734,6 +734,7 @@ const id = {
   'laporan.desain.jalankanHint':
     'Konfigurasi berubah — jalankan ulang untuk memperbarui hasil.',
   'laporan.hasil.judul': 'Hasil Pivot',
+  'laporan.hasil.total': 'Total',
   'laporan.hasil.kosong': 'Belum ada hasil.',
   'laporan.hasil.meta':
     'Total {total} · {baris} baris · {waktu}',
@@ -1518,6 +1519,7 @@ const en: Record<KunciTerjemah, string> = {
   'laporan.desain.jalankanHint':
     'Configuration changed — run again to refresh the result.',
   'laporan.hasil.judul': 'Pivot Result',
+  'laporan.hasil.total': 'Total',
   'laporan.hasil.kosong': 'No result yet.',
   'laporan.hasil.meta': 'Total {total} · {baris} rows · {waktu}',
   'laporan.hasil.takAdaData': 'No data for this configuration.',

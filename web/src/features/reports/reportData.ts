@@ -583,6 +583,33 @@ export function kelompokField(
   return [...peta.values()];
 }
 
+/**
+ * Data grafik ringkasan dari baris pivot.
+ *
+ * Memakai agregat per baris dari server (`baris.metrik[0]`) — BUKAN sel
+ * kolom pertama — supaya grafik tetap konsisten dengan tabel & ekspor
+ * saat pivot punya dimensi kolom. Tanpa ini, grafik hanya menampilkan
+ * kolom pertama lalu memberi kesan berbeda dari tabel.
+ *
+ * Baris tanpa nilai (`null` = tak ada baris) dilewati; nilai `0` tetap
+ * ditampilkan karena itu angka nyata, bukan data kosong.
+ *
+ * @param baris     Baris pivot dari server.
+ * @param ambilLabel Fungsi penentu label kategori (default: semua label baris digabung).
+ */
+export function dataRingkasanGrafik(
+  baris: BarisPivot[],
+  ambilLabel: (baris: BarisPivot) => string = (item) => item.nilai.join(' / '),
+): { label: string; nilai: number }[] {
+  const hasil: { label: string; nilai: number }[] = [];
+  for (const item of baris) {
+    const nilai = item.metrik[0];
+    if (nilai === null || nilai === undefined) continue;
+    hasil.push({ label: ambilLabel(item), nilai });
+  }
+  return hasil;
+}
+
 /** Label agregasi Bahasa Indonesia. */
 export const AGREGAT_ID: Record<Agregat, string> = {
   sum: 'total',
