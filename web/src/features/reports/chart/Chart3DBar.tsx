@@ -3,7 +3,7 @@ import { Box, Typography } from '@mui/material';
 import { Canvas, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { MODERN } from '../../../theme/modernTokens';
+import { MODERN, MODERN_SHADOW } from '../../../theme/modernTokens';
 
 /**
  * Chart 3D Report Center — three.js lewat React Three Fiber.
@@ -38,6 +38,11 @@ function dukungWebGL(): boolean {
 /**
  * Scene 3D — batang dengan tinggi sesuai nilai.
  *
+ * R30 — redesign:
+ * - Pencahayaan studio (key/fill/rim) supaya bentuk batang terbaca.
+ * - Garis grid lantai sebagai penanda skala.
+ * - Batang diberi gradasi vertikal: terang di atas, pekat di bawah.
+ *
  * @param data      Data batang.
  * @param warna     Warna batang.
  * @param format    Pemformat angka untuk tooltip.
@@ -63,11 +68,19 @@ function SceneBatang({
   /** Jarak antar batang. */
   const jarak = 1.15;
 
-  /** Warna batang — gradasi halus dari bawah ke atas. */
+  /** Warna batang. */
   const warnaBatang = useMemo(() => new THREE.Color(warna), [warna]);
 
   /** Referensi mesh untuk animasi masuk (naik dari 0). */
   const grup = useRef<THREE.Group>(null);
+
+  /** Garis grid lantai (sumbu Referensi). */
+  const garisGrid = useMemo(() => {
+    const batas = Math.max(2, Math.ceil(Math.sqrt(data.length)) + 1);
+    const garis: number[] = [];
+    for (let i = -batas; i <= batas; i += 1) garis.push(i * 1.15);
+    return garis;
+  }, [data.length]);
 
   return (
     <group ref={grup}>
@@ -88,13 +101,26 @@ function SceneBatang({
                 onHover(null);
               }}
             >
-              <boxGeometry args={[0.8, tinggi, 0.8]} />
+              <boxGeometry args={[0.82, tinggi, 0.82]} />
               <meshStandardMaterial
                 color={warnaBatang}
-                roughness={0.35}
-                metalness={0.15}
+                roughness={0.42}
+                metalness={0.08}
                 emissive={warnaBatang}
-                emissiveIntensity={0.18}
+                emissiveIntensity={0.12}
+              />
+            </mesh>
+            {/* Puncak batang lebih terang — memberi kesan gradasi vertikal. */}
+            <mesh position={[0, tinggi - 0.02, 0]}>
+              <boxGeometry args={[0.84, 0.06, 0.84]} />
+              <meshStandardMaterial
+                color="#ffffff"
+                roughness={0.3}
+                metalness={0.1}
+                emissive={warnaBatang}
+                emissiveIntensity={0.5}
+                transparent
+                opacity={0.85}
               />
             </mesh>
             {/* Label kategori di bawah batang */}
@@ -110,17 +136,18 @@ function SceneBatang({
               {item.label.length > 18 ? `${item.label.slice(0, 17)}…` : item.label}
             </Text>
             {/* Nilai di atas batang — selalu menghadap kamera */}
-            <Html position={[0, tinggi + 0.12, 0]} center distanceFactor={8}>
+            <Html position={[0, tinggi + 0.14, 0]} center distanceFactor={8}>
               <Box
                 sx={{
                   fontSize: 11,
                   fontWeight: 700,
                   color: MODERN.text,
-                  background: 'rgba(255,255,255,0.92)',
+                  background: 'rgba(255,255,255,0.94)',
                   border: `1px solid ${MODERN.border}`,
-                  borderRadius: '4px',
-                  px: '5px',
-                  py: '1px',
+                  borderRadius: '6px',
+                  boxShadow: MODERN_SHADOW.sm,
+                  px: '6px',
+                  py: '2px',
                   whiteSpace: 'nowrap',
                   pointerEvents: 'none',
                 }}
@@ -133,10 +160,22 @@ function SceneBatang({
       })}
 
       {/* Lantai panggung */}
-      <mesh position={[0, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[data.length * jarak + 2, 3]} />
-        <meshStandardMaterial color={MODERN.surface} roughness={0.9} />
+      <mesh position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[data.length * jarak + 3, 5]} />
+        <meshStandardMaterial color={MODERN.surface} roughness={0.95} />
       </mesh>
+
+      {/* Garis bantu lantai — penanda skala tanpa sumbu 3D yang ramai. */}
+      {garisGrid.map((offset) => (
+        <mesh
+          key={`g-${offset}`}
+          position={[offset, -0.02, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[0.012, 5]} />
+          <meshBasicMaterial color={MODERN.border} />
+        </mesh>
+      ))}
 
       <OrbitControls
         enablePan={false}
@@ -145,9 +184,12 @@ function SceneBatang({
         maxPolarAngle={Math.PI / 2.05}
         autoRotate={false}
       />
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[4, 8, 6]} intensity={1.1} />
-      <directionalLight position={[-5, 4, -4]} intensity={0.4} />
+      {/* Pencahayaan studio: key + fill + rim + ambient lembut. */}
+      <ambientLight intensity={0.55} />
+      <hemisphereLight args={['#ffffff', '#E2E8F0', 0.6]} />
+      <directionalLight position={[4, 8, 6]} intensity={1.35} />
+      <directionalLight position={[-5, 4, -4]} intensity={0.45} />
+      <directionalLight position={[0, 3, -8]} intensity={0.3} />
     </group>
   );
 }
@@ -190,9 +232,12 @@ export function Chart3DBar({
           display: 'grid',
           placeItems: 'center',
           border: `1px solid ${MODERN.border}`,
-          borderRadius: '8px',
+          borderRadius: '10px',
+          background: MODERN.surfaceMuted,
           color: MODERN.textMuted,
           fontSize: 12.5,
+          textAlign: 'center',
+          px: 3,
         }}
       >
         WebGL tidak tersedia — chart 3D tak dapat ditampilkan.
@@ -201,7 +246,16 @@ export function Chart3DBar({
   }
 
   return (
-    <Box sx={{ position: 'relative', height: tinggi }}>
+    <Box
+      sx={{
+        position: 'relative',
+        height: tinggi,
+        border: `1px solid ${MODERN.border}`,
+        borderRadius: '10px',
+        overflow: 'hidden',
+        background: MODERN.surfaceMuted,
+      }}
+    >
       <Canvas camera={{ position: [0, 4.5, 8], fov: 45 }} dpr={[1, 2]}>
         <Suspense fallback={null}>
           <SceneBatang data={data} warna={warna} format={format} onHover={setHover} />
@@ -216,16 +270,31 @@ export function Chart3DBar({
             position: 'absolute',
             top: 10,
             left: 10,
-            bgcolor: MODERN.text,
-            color: '#fff',
-            borderRadius: '6px',
+            bgcolor: MODERN.surface,
+            border: `1px solid ${MODERN.border}`,
+            borderRadius: '8px',
+            boxShadow: MODERN_SHADOW.md,
             px: '10px',
-            py: '5px',
-            fontSize: 12,
+            py: '6px',
             pointerEvents: 'none',
           }}
         >
-          <strong>{hover.label}</strong>: {format(hover.nilai)}
+          <Typography
+            sx={{ fontSize: 11.5, fontWeight: 600, color: MODERN.text, lineHeight: 1.35 }}
+          >
+            {hover.label}
+          </Typography>
+          <Typography
+            sx={{
+              fontSize: 14,
+              fontWeight: 700,
+              color: MODERN.text,
+              fontVariantNumeric: 'tabular-nums',
+              lineHeight: 1.3,
+            }}
+          >
+            {format(hover.nilai)}
+          </Typography>
         </Box>
       ) : (
         <Typography
@@ -235,6 +304,10 @@ export function Chart3DBar({
             right: 10,
             fontSize: 10.5,
             color: MODERN.textMuted,
+            background: 'rgba(255,255,255,0.78)',
+            borderRadius: '6px',
+            px: '6px',
+            py: '2px',
             pointerEvents: 'none',
           }}
         >

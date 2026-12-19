@@ -1,17 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Stack } from '@mui/material';
 import { useI18n } from '../../i18n/I18nProvider';
 import { ModernPage } from '../../components/modern/ModernPage';
 import { ModernPageHeader } from '../../components/modern/ModernPageHeader';
-import { ModernCard } from '../../components/modern/ModernCard';
-import { MODERN } from '../../theme/modernTokens';
 import { pesanGalat } from '../../lib/pesanGalat';
 import {
   ambilDaftarReport,
@@ -39,15 +30,10 @@ import {
   type SkemaDataset,
   type ZonaField,
 } from './reportData';
-import { TabelPivot } from './TabelPivot';
-import { Chart2D } from './chart/Chart2D';
-import { Chart3DBar } from './chart/Chart3DBar';
-import { ChartWaktu4D } from './chart/ChartWaktu4D';
-import { ChartHeatmap } from './chart/ChartHeatmap';
-import { ChartPeta } from './chart/ChartPeta';
 import { eksporCsv, eksporPdf } from './reportExport';
 import { PanelBuilder } from './PanelBuilder';
 import { PanelField, ShelfZona } from './PanelDesain';
+import { PanelPresentasi } from './PanelPresentasi';
 import { PanelReportTersimpan } from './PanelReportTersimpan';
 
 /**
@@ -382,11 +368,9 @@ export function ReportCenterPage() {
         <PanelBuilder
           skema={skema}
           dataset={dataset}
-          chart={chart}
           limit={limit}
           memuat={memuat}
           onGantiDataset={gantiDataset}
-          onGantiChart={setChart}
           onGantiLimit={setLimit}
           onJalankan={jalankan}
         />
@@ -412,13 +396,16 @@ export function ReportCenterPage() {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: '360px minmax(0, 1fr)' },
+          // `minmax(0, 1fr)` — tanpa itu kolom ikut melebar mengikuti
+          // konten (canvas three.js), lalu halaman scroll horizontal
+          // di layar kecil.
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '360px minmax(0, 1fr)' },
           gap: '16px',
           alignItems: 'start',
         }}
       >
         {/* ── Kolom kiri: daftar field + report tersimpan ────────────────── */}
-        <Stack spacing={2}>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
           <PanelField
             skema={skemaAktif}
             zonaPenuh={zonaPenuh}
@@ -442,62 +429,20 @@ export function ReportCenterPage() {
           />
         </Stack>
 
-        {/* ── Kolom kanan: hasil pivot + chart ───────────────────────────── */}
-        <Stack spacing={2}>
-          <ModernCard
-            title={t('laporan.hasil.judul')}
-            subtitle={
-              hasil
-                ? t('laporan.hasil.meta', {
-                    total: format(hasil.total),
-                    baris: format(hasil.meta.barisTersaring),
-                    waktu: `${hasil.meta.took} ms`,
-                  })
-                : t('laporan.hasil.kosong')
-            }
-            action={
-              memuat ? <CircularProgress size={18} /> : undefined
-            }
-          >
-            {hasil && hasil.baris.length > 0 ? (
-              <TabelPivot
-                hasil={hasil}
-                format={format}
-                labelDimensi={labelDimensi}
-                labelMetrik={labelMetrikUtama}
-              />
-            ) : (
-              <Typography sx={{ fontSize: 13, color: MODERN.textMuted }}>
-                {t('laporan.hasil.takAdaData')}
-              </Typography>
-            )}
-          </ModernCard>
-
-          {hasil && hasil.baris.length > 0 ? (
-            <ModernCard title={t('laporan.chart.judul')} subtitle={labelMetrikUtama}>
-              {chart === 'bar3d' ? (
-                <Chart3DBar data={dataChart} format={format} />
-              ) : chart === 'waktu4d' ? (
-                <ChartWaktu4D hasil={hasil} format={format} />
-              ) : chart === 'heatmap' ? (
-                <ChartHeatmap hasil={hasil} format={format} />
-              ) : chart === 'peta' ? (
-                <ChartPeta
-                  data={dataPeta}
-                  mode={modePeta}
-                  format={format}
-                  kosong={t('laporan.chart.kosong')}
-                />
-              ) : (
-                <Chart2D
-                  data={dataChart}
-                  jenis={chart}
-                  format={format}
-                  labelSumbu={labelMetrikUtama}
-                />
-              )}
-            </ModernCard>
-          ) : null}
+        {/* ── Kolom kanan: presentasi hasil (chart + tabel) ───────────── */}
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          <PanelPresentasi
+            hasil={hasil}
+            memuat={memuat}
+            chart={chart}
+            onGantiChart={setChart}
+            format={format}
+            labelMetrik={labelMetrikUtama}
+            labelDimensi={labelDimensi}
+            dataChart={dataChart}
+            dataPeta={dataPeta}
+            modePeta={modePeta}
+          />
         </Stack>
       </Box>
     </ModernPage>

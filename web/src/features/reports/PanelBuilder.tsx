@@ -1,53 +1,23 @@
 import { FormControl, InputLabel, MenuItem, Select, Stack, TextField, Button } from '@mui/material';
 import { useI18n } from '../../i18n/I18nProvider';
 import { ModernCard } from '../../components/modern/ModernCard';
-import { JENIS_CHART, type JenisChart, type SkemaDataset } from './reportData';
+import type { SkemaDataset } from './reportData';
 
 /**
- * Toolbar Report Center (R29) — dataset, jenis chart, limit, jalankan.
+ * Toolbar Report Center (R30) — dataset, limit, jalankan.
  *
- * Penyusunan dimensi/metrik/filter kini dilakukan di panel desain
- * (`PanelField` + `ShelfZona`), bukan lagi lewat deretan dropdown. Toolbar
- * ini hanya memegang pilihan tingkat laporan.
+ * Penyusunan dimensi/metrik/filter dilakukan di panel desain
+ * (`PanelField` + `ShelfZona`). Pemilihan jenis chart dipindah ke
+ * switcher ikon di panel presentasi — lebih cepat dan tak duplikat.
  */
-
-/** Label jenis chart per bahasa. */
-const CHART_ID: Record<JenisChart, string> = {
-  bar3d: 'Bar 3D',
-  waktu4d: '4D Waktu',
-  bar: 'Bar',
-  line: 'Garis',
-  area: 'Area',
-  donut: 'Donut',
-  treemap: 'Treemap',
-  funnel: 'Funnel',
-  heatmap: 'Heatmap',
-  peta: 'Peta',
-};
-
-/** Label jenis chart Bahasa Inggris. */
-const CHART_EN: Record<JenisChart, string> = {
-  bar3d: '3D Bar',
-  waktu4d: '4D Time',
-  bar: 'Bar',
-  line: 'Line',
-  area: 'Area',
-  donut: 'Donut',
-  treemap: 'Treemap',
-  funnel: 'Funnel',
-  heatmap: 'Heatmap',
-  peta: 'Map',
-};
 
 /** Props PanelBuilder. */
 export interface PanelBuilderProps {
   skema: SkemaDataset[];
   dataset: string;
-  chart: JenisChart;
   limit: number;
   memuat: boolean;
   onGantiDataset: (kunci: string) => void;
-  onGantiChart: (chart: JenisChart) => void;
   onGantiLimit: (limit: number) => void;
   onJalankan: () => void;
 }
@@ -78,21 +48,6 @@ export function PanelBuilder(props: PanelBuilderProps) {
             {props.skema.map((item) => (
               <MenuItem key={item.kunci} value={item.kunci}>
                 {bahasa === 'en' ? item.labelEn : item.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <FormControl size="small" sx={{ minWidth: 148, flex: { sm: 1 } }}>
-          <InputLabel>{t('laporan.builder.chart')}</InputLabel>
-          <Select
-            label={t('laporan.builder.chart')}
-            value={props.chart}
-            onChange={(event) => props.onGantiChart(event.target.value as JenisChart)}
-          >
-            {JENIS_CHART.map((jenis) => (
-              <MenuItem key={jenis} value={jenis}>
-                {bahasa === 'en' ? CHART_EN[jenis] : CHART_ID[jenis]}
               </MenuItem>
             ))}
           </Select>

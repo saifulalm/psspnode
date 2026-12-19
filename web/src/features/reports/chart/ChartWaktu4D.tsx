@@ -3,7 +3,7 @@ import { Box, IconButton, Slider, Tooltip, Typography } from '@mui/material';
 import { Canvas, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { MODERN } from '../../../theme/modernTokens';
+import { MODERN, MODERN_SHADOW } from '../../../theme/modernTokens';
 import type { HasilPivot } from '../reportData';
 
 /**
@@ -307,9 +307,12 @@ export function ChartWaktu4D({
           display: 'grid',
           placeItems: 'center',
           border: `1px solid ${MODERN.border}`,
-          borderRadius: '8px',
+          borderRadius: '10px',
+          background: MODERN.surfaceMuted,
           color: MODERN.textMuted,
           fontSize: 12.5,
+          textAlign: 'center',
+          px: 3,
         }}
       >
         WebGL tidak tersedia — chart 4D tak dapat ditampilkan.
@@ -323,7 +326,16 @@ export function ChartWaktu4D({
 
   return (
     <Box>
-      <Box sx={{ position: 'relative', height: tinggi }}>
+      <Box
+        sx={{
+          position: 'relative',
+          height: tinggi,
+          border: `1px solid ${MODERN.border}`,
+          borderRadius: '10px',
+          overflow: 'hidden',
+          background: MODERN.surfaceMuted,
+        }}
+      >
         <Canvas camera={{ position: [0, 5, 9], fov: 45 }} dpr={[1, 2]}>
           <Suspense fallback={null}>
             <SceneWaktu
@@ -343,16 +355,36 @@ export function ChartWaktu4D({
               position: 'absolute',
               top: 10,
               left: 10,
-              bgcolor: MODERN.text,
-              color: '#fff',
-              borderRadius: '6px',
+              bgcolor: MODERN.surface,
+              border: `1px solid ${MODERN.border}`,
+              borderRadius: '8px',
+              boxShadow: MODERN_SHADOW.md,
               px: '10px',
-              py: '5px',
-              fontSize: 12,
+              py: '6px',
               pointerEvents: 'none',
             }}
           >
-            <strong>{hover.label}</strong>: {format(hover.nilai)}
+            <Typography
+              sx={{
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: MODERN.text,
+                lineHeight: 1.35,
+              }}
+            >
+              {hover.label}
+            </Typography>
+            <Typography
+              sx={{
+                fontSize: 14,
+                fontWeight: 700,
+                color: MODERN.text,
+                fontVariantNumeric: 'tabular-nums',
+                lineHeight: 1.3,
+              }}
+            >
+              {format(hover.nilai)}
+            </Typography>
           </Box>
         ) : (
           <Typography
@@ -362,6 +394,10 @@ export function ChartWaktu4D({
               right: 10,
               fontSize: 10.5,
               color: MODERN.textMuted,
+              background: 'rgba(255,255,255,0.78)',
+              borderRadius: '6px',
+              px: '6px',
+              py: '2px',
               pointerEvents: 'none',
             }}
           >

@@ -9,6 +9,7 @@ import {
   type TitikKabkota,
 } from '../../analysis/demografi/kabupatenTitik';
 import type { FeatureCollection } from 'geojson';
+import { LegendaSkala } from './chartKit';
 
 /**
  * Peta Report Center.
@@ -88,6 +89,12 @@ function Choropleth({
     [data],
   );
 
+  /** Nilai terkecil (bukan nol) — ujung bawah gradien. */
+  const minimum = useMemo(() => {
+    const nilai = data.reduce((acc, item) => Math.min(acc, item.nilai), Number.POSITIVE_INFINITY);
+    return Number.isFinite(nilai) ? nilai : 0;
+  }, [data]);
+
   /** Warna wilayah berdasarkan nilainya. */
   const warna = (nama: string): string => {
     const nilai = petaNilai.get(nama.toLowerCase());
@@ -97,42 +104,61 @@ function Choropleth({
     return `${MODERN.primary}${Math.round(30 + rasio * 195).toString(16).padStart(2, '0')}`;
   };
 
+  /** Warna untuk nilai angka — dipakai legenda skala. */
+  const warnaNilai = (nilai: number): string => {
+    if (!maks) return `${MODERN.primary}55`;
+    const rasio = Math.max(0, Math.min(1, nilai / maks));
+    return `${MODERN.primary}${Math.round(30 + rasio * 195).toString(16).padStart(2, '0')}`;
+  };
+
   return (
-    <ComposableMap
-      projection="geoMercator"
-      projectionConfig={{ scale: 780, center: [118, -2] }}
-      width={800}
-      height={420}
-      style={{ width: '100%', height: 'auto', display: 'block' }}
-    >
-      {geo ? (
-        <Geographies geography={geo}>
-          {({ geographies }) =>
-            geographies.map((geoItem) => {
-              const nama = String(
-                (geoItem.properties as { name?: string })?.name ?? '',
-              );
-              const nilai = petaNilai.get(nama.toLowerCase());
-              return (
-                <Geography
-                  key={geoItem.rsmKey}
-                  geography={geoItem}
-                  fill={warna(nama)}
-                  stroke={MODERN.surface}
-                  strokeWidth={0.5}
-                  tabIndex={-1}
-                  style={{ outline: 'none' }}
-                >
-                  {nilai !== undefined ? (
-                    <title>{`${nama}: ${format(nilai)}`}</title>
-                  ) : null}
-                </Geography>
-              );
-            })
-          }
-        </Geographies>
-      ) : null}
-    </ComposableMap>
+    <>
+      <ComposableMap
+        projection="geoMercator"
+        projectionConfig={{ scale: 780, center: [118, -2] }}
+        width={800}
+        height={420}
+        style={{ width: '100%', height: 'auto', display: 'block' }}
+      >
+        {geo ? (
+          <Geographies geography={geo}>
+            {({ geographies }) =>
+              geographies.map((geoItem) => {
+                const nama = String(
+                  (geoItem.properties as { name?: string })?.name ?? '',
+                );
+                const nilai = petaNilai.get(nama.toLowerCase());
+                return (
+                  <Geography
+                    key={geoItem.rsmKey}
+                    geography={geoItem}
+                    fill={warna(nama)}
+                    stroke={MODERN.surface}
+                    strokeWidth={0.6}
+                    tabIndex={-1}
+                    style={{ outline: 'none' }}
+                  >
+                    {nilai !== undefined ? (
+                      <title>{`${nama}: ${format(nilai)}`}</title>
+                    ) : null}
+                  </Geography>
+                );
+              })
+            }
+          </Geographies>
+        ) : null}
+      </ComposableMap>
+
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: '8px' }}>
+        <LegendaSkala
+          minimum={minimum}
+          maximum={maks}
+          warna={warnaNilai}
+          label="Nilai"
+          format={format}
+        />
+      </Box>
+    </>
   );
 }
 
@@ -197,6 +223,12 @@ function BubblePeta({
     [data],
   );
 
+  /** Nilai terkecil (bukan nol) — ujung bawah skala. */
+  const minimum = useMemo(() => {
+    const nilai = data.reduce((acc, item) => Math.min(acc, item.nilai), Number.POSITIVE_INFINITY);
+    return Number.isFinite(nilai) ? nilai : 0;
+  }, [data]);
+
   /** Bubble yang punya pasangan koordinat. */
   const bubble = useMemo(() => {
     const hasil: Array<{ nama: string; nilai: number; lon: number; lat: number; r: number }> = [];
@@ -215,45 +247,61 @@ function BubblePeta({
   }, [data, asset, maks]);
 
   return (
-    <ComposableMap
-      projection="geoMercator"
-      projectionConfig={{ scale: 780, center: [118, -2] }}
-      width={800}
-      height={420}
-      style={{ width: '100%', height: 'auto', display: 'block' }}
-    >
-      {outline ? (
-        <Geographies geography={outline}>
-          {({ geographies }) =>
-            geographies.map((geoItem) => (
-              <Geography
-                key={geoItem.rsmKey}
-                geography={geoItem}
-                fill={`${MODERN.primary}18`}
-                stroke={MODERN.surface}
-                strokeWidth={0.5}
-                tabIndex={-1}
-                style={{ outline: 'none' }}
-              />
-            ))
-          }
-        </Geographies>
-      ) : null}
+    <>
+      <ComposableMap
+        projection="geoMercator"
+        projectionConfig={{ scale: 780, center: [118, -2] }}
+        width={800}
+        height={420}
+        style={{ width: '100%', height: 'auto', display: 'block' }}
+      >
+        {outline ? (
+          <Geographies geography={outline}>
+            {({ geographies }) =>
+              geographies.map((geoItem) => (
+                <Geography
+                  key={geoItem.rsmKey}
+                  geography={geoItem}
+                  fill={`${MODERN.primary}18`}
+                  stroke={MODERN.surface}
+                  strokeWidth={0.6}
+                  tabIndex={-1}
+                  style={{ outline: 'none' }}
+                />
+              ))
+            }
+          </Geographies>
+        ) : null}
 
-      {bubble.map((item) => (
-        <Marker key={item.nama} coordinates={[item.lon, item.lat]}>
-          <circle
-            r={item.r}
-            fill={MODERN.primary}
-            fillOpacity={0.65}
-            stroke={MODERN.surface}
-            strokeWidth={1}
-          >
-            <title>{`${item.nama}: ${format(item.nilai)}`}</title>
-          </circle>
-        </Marker>
-      ))}
-    </ComposableMap>
+        {bubble.map((item) => (
+          <Marker key={item.nama} coordinates={[item.lon, item.lat]}>
+            <circle
+              r={item.r}
+              fill={MODERN.primary}
+              fillOpacity={0.6}
+              stroke={MODERN.surface}
+              strokeWidth={1.4}
+            >
+              <title>{`${item.nama}: ${format(item.nilai)}`}</title>
+            </circle>
+          </Marker>
+        ))}
+      </ComposableMap>
+
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: '8px' }}>
+        <LegendaSkala
+          minimum={minimum}
+          maximum={maks}
+          warna={(nilai) => {
+            if (!maks) return `${MODERN.primary}55`;
+            const rasio = Math.max(0, Math.min(1, nilai / maks));
+            return `${MODERN.primary}${Math.round(30 + rasio * 195).toString(16).padStart(2, '0')}`;
+          }}
+          label="Nilai"
+          format={format}
+        />
+      </Box>
+    </>
   );
 }
 
@@ -289,9 +337,11 @@ export function ChartPeta({
     <Box
       sx={{
         background: MODERN.surfaceMuted,
-        borderRadius: '8px',
+        borderRadius: '10px',
         overflow: 'hidden',
         border: `1px solid ${MODERN.border}`,
+        px: '8px',
+        pt: '4px',
       }}
     >
       {mode === 'bubble' ? (
