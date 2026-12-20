@@ -518,6 +518,7 @@ model Users {
   kabkota String?
   deleted_at DateTime?
   siswa Siswa?
+  forumPosting ForumPosting[]
   @@map("users")
 }
 
@@ -567,4 +568,19 @@ model ReportConfig {
 
   @@index([user_id])
   @@map("report_configs")
+}
+model ForumPosting {
+  id BigInt @id @default(autoincrement())
+  parent_id BigInt?
+  user_id BigInt
+  judul String? @db.VarChar(160)
+  isi String
+  created_at DateTime @default(now())
+  deleted_at DateTime?
+  penulis Users @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  induk ForumPosting? @relation("ForumBalasan", fields: [parent_id], references: [id], onDelete: Restrict)
+  balasan ForumPosting[] @relation("ForumBalasan")
+  @@index([parent_id, deleted_at, id])
+  @@index([user_id])
+  @@map("forum_posting")
 }

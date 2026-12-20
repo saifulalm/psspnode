@@ -45,18 +45,35 @@ const DUMMY_BCRYPT_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZd
  *
  * User yang di-soft-delete, berstatus non-aktif, atau belum terverifikasi
  * emailnya dianggap gagal login.
+ *
+ * @param opsi.mode `petugas` (default) menerima username ATAU email;
+ *                   `siswa` hanya menerima email dan hanya akun role `siswa`.
  */
-export async function login(username: string, password: string): Promise<CurrentUser> {
+export async function login(
+  username: string,
+  password: string,
+  opsi: { mode?: 'petugas' | 'siswa' } = {},
+): Promise<CurrentUser> {
   const identitas = username.trim();
+  const modeSiswa = opsi.mode === 'siswa';
+
+  // Mode siswa sengaja TIDAK mencocokkan `name`: nama yang kebetulan
+  // berbentuk email tidak boleh membuka jalur siswa.
+  if (modeSiswa && !identitas.includes('@')) {
+    await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+    throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+  }
 
   // Cari berdasarkan email ATAU username (nama). Legacy memakai
   // `where("name", $username)->orWhere("email", $username)`.
   const user = await prisma.users.findFirst({
     where: {
-      OR: [
-        { email: { equals: identitas, mode: 'insensitive' } },
-        { name: { equals: identitas, mode: 'insensitive' } },
-      ],
+      OR: modeSiswa
+        ? [{ email: { equals: identitas, mode: 'insensitive' } }]
+        : [
+            { email: { equals: identitas, mode: 'insensitive' } },
+            { name: { equals: identitas, mode: 'insensitive' } },
+          ],
       deleted_at: null,
     },
   });
@@ -86,6 +103,12 @@ export async function login(username: string, password: string): Promise<Current
 
   const valid = await bcrypt.compare(password, normalizeBcryptHash(user.password));
   if (!valid) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+  }
+
+  // Mode siswa hanya untuk akun role `siswa`. Akun petugas (atau role lain)
+  // ditolak di sini — sesi BELUM dibuat, jadi tak ada sesi baru.
+  if (modeSiswa && user.roles.trim().toLowerCase() !== 'siswa') {
     throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
   }
 

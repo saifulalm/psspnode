@@ -86,12 +86,12 @@ export interface PortalProfilData {
 
 /** Isian yang boleh dikirim akun siswa saat melengkapi profil. */
 export interface PortalProfilInput {
-  notelp?: string | null;
-  alamat?: string | null;
-  provinsi?: string | null;
-  kabkota?: string | null;
-  jkelamin?: 'Pria' | 'Wanita' | null;
-  tanggallahir?: string | null;
+  notelp?: string;
+  alamat?: string;
+  provinsi?: string;
+  kabkota?: string;
+  jkelamin?: 'Pria' | 'Wanita';
+  tanggallahir?: string;
 }
 
 /** Ambil profil milik akun yang login. */

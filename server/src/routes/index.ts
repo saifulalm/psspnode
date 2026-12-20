@@ -12,6 +12,7 @@ import { dokumenRouter } from './dokumen.routes';
 import { logRouter } from './log.routes';
 import { pembayaranRouter } from './pembayaran.routes';
 import { passwordRouter } from './password.routes';
+import { forumRouter } from './forum.routes';
 import { portalRouter } from './portal.routes';
 import { siswaRouter } from './siswa.routes';
 import { reportsRouter } from './reports.routes';
@@ -34,6 +35,7 @@ router.use('/password', passwordRouter);
 router.use('/uploads', uploadRouter);
 router.use('/users', userRouter);
 router.use('/portal', portalRouter);
+router.use('/forum', forumRouter);
 
 // Arsip & Dokumen (READ-ONLY) — path sama dengan nama tabel legacy.
 router.use('/', dokumenRouter);

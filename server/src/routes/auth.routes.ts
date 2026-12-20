@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { loginHandler, logoutHandler, meHandler } from '../controllers/auth.controller';
+import { loginHandler, studentLoginHandler, logoutHandler, meHandler } from '../controllers/auth.controller';
 import { requireAuth } from '../middleware/auth';
 import { validateBody } from '../middleware/errorHandler';
 import { loginRateLimiter } from '../middleware/rateLimit';
@@ -20,5 +20,6 @@ const loginSchema = z.object({
 });
 
 authRouter.post('/login', loginRateLimiter, validateBody(loginSchema), loginHandler);
+authRouter.post('/login/siswa', loginRateLimiter, validateBody(loginSchema), studentLoginHandler);
 authRouter.post('/logout', logoutHandler);
 authRouter.get('/me', requireAuth, meHandler);

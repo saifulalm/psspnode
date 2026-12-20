@@ -5,17 +5,16 @@ import { z } from 'zod';
  *
  * Hanya kolom yang boleh diubah sendiri oleh mahasiswa: kontak dan domisili.
  * Identitas akademik (nama, email login, NIK, status beasiswa) tetap wewenang
- * administrator, jadi tidak ada di skema ini dan diabaikan bila dikirim.
+ * administrator, jadi tidak ada di skema ini dan ditolak bila dikirim.
  */
 
-/** Teks opsional: string kosong diperlakukan sebagai `null`. */
+/** Kolom boleh tidak dikirim, tetapi nilai yang dikirim wajib terisi. */
 const teksOpsional = (maks: number) =>
   z
     .string()
     .trim()
     .max(maks, `Maksimal ${maks} karakter`)
-    .transform((nilai) => (nilai === '' ? null : nilai))
-    .nullable()
+    .min(1, 'Isian tidak boleh kosong')
     .optional();
 
 /** Tanggal lahir `YYYY-MM-DD`, harus tanggal nyata dan tidak di masa depan. */
@@ -36,15 +35,15 @@ export const portalProfilSchema = z
       .trim()
       .max(25, 'Maksimal 25 karakter')
       .regex(/^[0-9+()\-\s]*$/, 'Nomor telepon hanya boleh angka, spasi, +, -, dan tanda kurung')
-      .transform((nilai) => (nilai === '' ? null : nilai))
-      .nullable()
+      .min(1, 'Isian tidak boleh kosong')
       .optional(),
     alamat: teksOpsional(300),
     provinsi: teksOpsional(80),
     kabkota: teksOpsional(80),
-    jkelamin: z.enum(['Pria', 'Wanita'], { message: 'Pilih Pria atau Wanita' }).nullable().optional(),
-    tanggallahir: tanggalLahir.nullable().optional(),
+    jkelamin: z.enum(['Pria', 'Wanita'], { message: 'Pilih Pria atau Wanita' }).optional(),
+    tanggallahir: tanggalLahir.optional(),
   })
+  .strict()
   .refine((nilai) => Object.values(nilai).some((isi) => isi !== undefined), {
     message: 'Tidak ada data yang diubah',
   });

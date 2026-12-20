@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -99,18 +99,6 @@ function validasiIsian(isian: IsianProfil): Record<string, string> {
     }
   }
   return galat;
-}
-
-/** Bandingkan ke DB agar tombol simpan tahu ada perubahan yang nyata. */
-function adaPerubahan(isian: IsianProfil, awal: IsianProfil): boolean {
-  return (Object.keys(awal) as (keyof IsianProfil)[]).some(
-    (kunci) => isian[kunci].trim() !== awal[kunci].trim(),
-  );
-}
-
-function teksAtauKosong(nilai: string): string | null {
-  const rapi = nilai.trim();
-  return rapi === '' ? null : rapi;
 }
 
 function gayaInput() {
@@ -263,7 +251,13 @@ export function ProfilSiswaPage() {
     setIsian(dariServer);
   }, [profil.data]);
 
-  const kotor = useMemo(() => adaPerubahan(isian, awal), [isian, awal]);
+  const boleh = (kolom: keyof IsianProfil) => profil.data?.bolehDiubah.includes(kolom) === true;
+  const payload = Object.fromEntries(
+    (Object.keys(isian) as (keyof IsianProfil)[])
+      .filter((kolom) => boleh(kolom) && isian[kolom].trim())
+      .map((kolom) => [kolom, isian[kolom].trim()]),
+  ) as PortalProfilInput;
+  const kotor = Object.keys(payload).length > 0;
 
   const simpan = useMutation({
     mutationFn: (body: PortalProfilInput) => simpanPortalProfil(body),
@@ -281,26 +275,22 @@ export function ProfilSiswaPage() {
       if (kesalahan instanceof ApiError && kesalahan.fields) {
         setGalatKolom(kesalahan.fields);
       }
+      if (kesalahan instanceof ApiError && kesalahan.status === 422 && !kesalahan.fields) {
+        void profil.refetch();
+      }
       setGalatServer(pesanGalat(kesalahan, 'Profil belum bisa disimpan'));
     },
   });
 
   const kirim = () => {
-    const galatLokal = validasiIsian(isian);
+    const galatLokal = validasiIsian({ ...ISIAN_KOSONG, ...payload });
     if (Object.keys(galatLokal).length > 0) {
       setGalatKolom(galatLokal);
       setGalatServer(null);
       return;
     }
     setGalatKolom({});
-    simpan.mutate({
-      notelp: teksAtauKosong(isian.notelp),
-      alamat: teksAtauKosong(isian.alamat),
-      provinsi: teksAtauKosong(isian.provinsi),
-      kabkota: teksAtauKosong(isian.kabkota),
-      jkelamin: isian.jkelamin === '' ? null : (isian.jkelamin as 'Pria' | 'Wanita'),
-      tanggallahir: teksAtauKosong(isian.tanggallahir),
-    });
+    if (kotor && !simpan.isPending) simpan.mutate(payload);
   };
 
   const atur = (kunci: keyof IsianProfil) => (nilai: string) => {
@@ -323,7 +313,7 @@ export function ProfilSiswaPage() {
       <ModernPageHeader
         eyebrow="PORTAL MAHASISWA"
         title="Lengkapi profil"
-        subtitle="Perbarui kontak dan domisili Anda agar PSSP bisa menghubungi dan menyalurkan dokumen dengan tepat."
+        subtitle="Isi kolom yang masih kosong. Hubungi administrator untuk mengoreksi data tersimpan."
         meta={
           <Typography sx={{ fontSize: '0.8125rem', color: MODERN.textMuted }}>
             Nama, NIK, dan email login hanya bisa diubah administrator.
@@ -411,6 +401,7 @@ export function ProfilSiswaPage() {
                   <TextField
                     label="Nomor telepon / WhatsApp"
                     value={isian.notelp}
+                    disabled={!boleh('notelp') || simpan.isPending}
                     onChange={(event) => atur('notelp')(event.target.value)}
                     error={Boolean(galatKolom.notelp)}
                     helperText={galatKolom.notelp ?? 'Contoh: +62 812 3456 7890'}
@@ -429,6 +420,7 @@ export function ProfilSiswaPage() {
                     select
                     label="Jenis kelamin"
                     value={isian.jkelamin}
+                    disabled={!boleh('jkelamin') || simpan.isPending}
                     onChange={(event) => atur('jkelamin')(event.target.value)}
                     error={Boolean(galatKolom.jkelamin)}
                     helperText={galatKolom.jkelamin ?? ' '}
@@ -443,6 +435,7 @@ export function ProfilSiswaPage() {
                   <TextField
                     label="Provinsi"
                     value={isian.provinsi}
+                    disabled={!boleh('provinsi') || simpan.isPending}
                     onChange={(event) => atur('provinsi')(event.target.value)}
                     error={Boolean(galatKolom.provinsi)}
                     helperText={galatKolom.provinsi ?? 'Provinsi asal / domisili saat ini'}
@@ -453,6 +446,7 @@ export function ProfilSiswaPage() {
                   <TextField
                     label="Kabupaten / kota"
                     value={isian.kabkota}
+                    disabled={!boleh('kabkota') || simpan.isPending}
                     onChange={(event) => atur('kabkota')(event.target.value)}
                     error={Boolean(galatKolom.kabkota)}
                     helperText={galatKolom.kabkota ?? ' '}
@@ -464,6 +458,7 @@ export function ProfilSiswaPage() {
                     label="Tanggal lahir"
                     type="date"
                     value={isian.tanggallahir}
+                    disabled={!boleh('tanggallahir') || simpan.isPending}
                     onChange={(event) => atur('tanggallahir')(event.target.value)}
                     error={Boolean(galatKolom.tanggallahir)}
                     helperText={galatKolom.tanggallahir ?? ' '}
@@ -477,6 +472,7 @@ export function ProfilSiswaPage() {
                 <TextField
                   label="Alamat lengkap"
                   value={isian.alamat}
+                  disabled={!boleh('alamat') || simpan.isPending}
                   onChange={(event) => atur('alamat')(event.target.value)}
                   error={Boolean(galatKolom.alamat)}
                   helperText={galatKolom.alamat ?? 'Jalan, nomor, RT/RW, kelurahan, kode pos (opsional).'}

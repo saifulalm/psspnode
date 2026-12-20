@@ -13,6 +13,7 @@ export const RUTE = {
   dashboard: '/dashboard',
   portal: '/portal',
   portalProfil: '/portal/profil',
+  portalForum: '/portal/forum',
   siswa: '/siswa',
   siswaBaru: '/siswa/create',
   analysis: '/analysis',

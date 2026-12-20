@@ -3,6 +3,7 @@ import { Box, CircularProgress } from '@mui/material';
 import { useAuth } from './auth/AuthContext';
 import { AppShell } from './layouts/AppShell';
 import { LoginPage } from './features/auth/LoginPage';
+import { LoginSiswaPage } from './features/auth/LoginSiswaPage';
 import { LoginSaatMasuk } from './features/auth/LoginSaatMasuk';
 import { PasswordResetRequestPage } from './features/auth/PasswordResetRequestPage';
 import { PasswordResetUpdatePage } from './features/auth/PasswordResetUpdatePage';
@@ -16,6 +17,7 @@ import { DokumenListPage } from './features/dokumen/DokumenListPage';
 import { DokumenUploadListPage } from './features/dokumen-upload/DokumenUploadListPage';
 import { UserListPage } from './features/users/UserListPage';
 import { RolesPage } from './features/roles/RolesPage';
+import { ForumPage } from './features/forum/ForumPage';
 import { PortalPage } from './features/portal/PortalPage';
 import { ProfilSiswaPage } from './features/portal/ProfilSiswaPage';
 import { ProfilUniversitasPage } from './features/universitas/ProfilUniversitasPage';
@@ -50,6 +52,9 @@ export function App() {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* Login siswa — jalur terpisah: hanya email + akun role `siswa`.
+            Formulir petugas tetap di `/login` tanpa perubahan. */}
+        <Route path="/login/siswa" element={<LoginSiswaPage />} />
         {/* Modul password manager — dapat diakses tanpa login (user lupa
             password). Legacy memakai layout `info_layout`, bukan shell
             dengan sidebar. */}
@@ -93,6 +98,8 @@ export function App() {
               Read-only: tidak ada aksi tambah/ubah/hapus di halaman ini. */}
           <Route path="/portal" element={<PortalPage />} />
           <Route path="/portal/profil" element={<ProfilSiswaPage />} />
+          <Route path="/portal/forum" element={siswa || user.roles === 'administrator'
+            ? <ForumPage admin={!siswa} /> : <Navigate to="/" replace />} />
           <Route path="/siswa" element={<SiswaListPage />} />
           {/* "Data Entry" di nav menunjuk ke `siswa/create`; tanpa route ini
               menu jatuh ke dashboard. Formulir membuat siswa + beasiswa. */}

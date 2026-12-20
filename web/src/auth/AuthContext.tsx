@@ -24,7 +24,7 @@ export interface AuthContextValue {
   permissions: Record<string, Action[]>;
   /** True ketika proses pemuatan sesi awal masih berjalan. */
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, opsi?: { mode: 'siswa' }) => Promise<void>;
   logout: () => Promise<void>;
   /** Muat ulang sesi & permission dari server. */
   refresh: () => Promise<void>;
@@ -79,12 +79,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [refresh]);
 
   /** Login: kirim kredensial, simpan user + permission + token CSRF. */
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, opsi?: { mode: 'siswa' }) => {
+    const endpoint = opsi?.mode === 'siswa' ? '/api/auth/login/siswa' : '/api/auth/login';
     const response = await apiPost<{
       user: CurrentUser;
       permissions: Record<string, Action[]>;
       csrfToken: string;
-    }>('/api/auth/login', { username: email, password });
+    }>(endpoint, { username: email, password });
 
     setCsrfToken(response.data.csrfToken ?? null);
     setUser(response.data.user);

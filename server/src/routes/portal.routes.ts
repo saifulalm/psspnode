@@ -4,7 +4,7 @@ import {
   updatePortalProfilHandler,
 } from '../controllers/portal.controller';
 import { portalOverviewHandler } from '../controllers/user-admin.controller';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireCsrf } from '../middleware/auth';
 import { validateBody } from '../middleware/errorHandler';
 import { portalProfilSchema } from '../services/portal.schema';
 
@@ -22,6 +22,7 @@ portalRouter.get('/profil', requireAuth, getPortalProfilHandler);
 portalRouter.patch(
   '/profil',
   requireAuth,
+  requireCsrf,
   validateBody(portalProfilSchema),
   updatePortalProfilHandler,
 );

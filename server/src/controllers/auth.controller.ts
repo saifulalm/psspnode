@@ -82,6 +82,26 @@ export async function loginHandler(req: Request, res: Response): Promise<void> {
   });
 }
 
+/** POST /api/auth/login/siswa — email siswa saja. */
+export async function studentLoginHandler(req: Request, res: Response): Promise<void> {
+  const { username, password } = req.body as { username?: string; password?: string };
+  const user = await login(String(username ?? ''), String(password ?? ''), { mode: 'siswa' });
+  resetLoginRateLimit(req);
+  const csrfToken = randomBytes(32).toString('hex');
+  await new Promise<void>((resolve, reject) => {
+    req.session.regenerate((err) => (err ? reject(err) : resolve()));
+  });
+  req.session.user = user;
+  req.session.csrfToken = csrfToken;
+  res.cookie('csrf_token', csrfToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: req.secure,
+    maxAge: 8 * 60 * 60 * 1000,
+  });
+  res.json({ data: { user, permissions: buildPermissions(user.roles), csrfToken } });
+}
+
 /** POST /api/auth/logout */
 export function logoutHandler(req: Request, res: Response): void {
   req.session.destroy(() => {

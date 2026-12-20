@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import type { CurrentUser } from '@pssp/shared';
 import { prisma } from '../lib/prisma';
+import { writeAudit } from './audit.service';
+import type { PortalProfilInput } from './portal.schema';
 import { AppError } from '../lib/errors';
 import { resolveUploadRelativePath } from './upload.service';
 
@@ -14,7 +16,7 @@ import { resolveUploadRelativePath } from './upload.service';
  * wewenang administrator.
  */
 
-/** Cari baris `siswa` milik user login; tautkan lewat email bila belum tertaut. */
+/** Cari baris `siswa` berdasarkan tautan akun yang sudah terverifikasi. */
 export async function resolveStudentForUser(user: CurrentUser) {
   if (user.roles.trim().toLowerCase() !== 'siswa') {
     throw new AppError(403, 'FORBIDDEN', 'Portal hanya untuk akun siswa');
@@ -26,16 +28,7 @@ export async function resolveStudentForUser(user: CurrentUser) {
   });
   if (linked) return linked;
 
-  // Paritas legacy: akun siswa lama terhubung lewat email yang sama.
-  const byEmail = await prisma.siswa.findFirst({
-    where: { email: { equals: user.email, mode: 'insensitive' }, deleted_at: null },
-  });
-  if (!byEmail) return null;
-
-  return prisma.siswa.update({
-    where: { id: byEmail.id },
-    data: { user_id: userId },
-  });
+  return null;
 }
 
 export interface PortalOverview {
@@ -284,6 +277,10 @@ export interface PortalProfil {
   bolehDiubah: string[];
 }
 
+const KOLOM_MANDIRI = ['notelp', 'alamat', 'provinsi', 'kabkota', 'jkelamin', 'tanggallahir'] as const;
+const kosongMandiri = (nilai: string | Date | null) =>
+  nilai === null || (typeof nilai === 'string' && nilai.trim() === '');
+
 /** Ubah baris `siswa` menjadi profil + indikator kelengkapan. */
 function profilDariSiswa(siswa: {
   id: bigint;
@@ -328,7 +325,7 @@ function profilDariSiswa(siswa: {
       kosong,
       total: KOLOM_PROFIL.length,
     },
-    bolehDiubah: ['notelp', 'alamat', 'provinsi', 'kabkota', 'jkelamin', 'tanggallahir'],
+    bolehDiubah: KOLOM_MANDIRI.filter((kolom) => kosongMandiri(siswa[kolom])),
   };
 }
 
@@ -353,14 +350,7 @@ export async function getPortalProfil(user: CurrentUser): Promise<PortalProfil> 
  */
 export async function updatePortalProfil(
   user: CurrentUser,
-  input: {
-    notelp?: string | null;
-    alamat?: string | null;
-    provinsi?: string | null;
-    kabkota?: string | null;
-    jkelamin?: 'Pria' | 'Wanita' | null;
-    tanggallahir?: string | null;
-  },
+  input: PortalProfilInput,
 ): Promise<PortalProfil> {
   const siswa = await resolveStudentForUser(user);
   if (!siswa) {
@@ -371,24 +361,23 @@ export async function updatePortalProfil(
     );
   }
 
-  const data: {
-    notelp?: string | null;
-    alamat?: string | null;
-    provinsi?: string | null;
-    kabkota?: string | null;
-    jkelamin?: 'Pria' | 'Wanita' | null;
-    tanggallahir?: Date | null;
-  } = {};
+  const { tanggallahir, ...teks } = input;
+  const data = { ...teks, ...(tanggallahir ? { tanggallahir: new Date(`${tanggallahir}T00:00:00Z`) } : {}) };
+  const kolom = KOLOM_MANDIRI.filter((kunci) => input[kunci] !== undefined);
+  const konflik = () => new AppError(422, 'VALIDATION_ERROR',
+    'Kolom sudah terisi. Hubungi administrator untuk koreksi.');
+  if (kolom.some((kunci) => !kosongMandiri(siswa[kunci]))) throw konflik();
 
-  if (input.notelp !== undefined) data.notelp = input.notelp;
-  if (input.alamat !== undefined) data.alamat = input.alamat;
-  if (input.provinsi !== undefined) data.provinsi = input.provinsi;
-  if (input.kabkota !== undefined) data.kabkota = input.kabkota;
-  if (input.jkelamin !== undefined) data.jkelamin = input.jkelamin;
-  if (input.tanggallahir !== undefined) {
-    data.tanggallahir = input.tanggallahir === null ? null : new Date(`${input.tanggallahir}T00:00:00Z`);
-  }
-
-  const diperbarui = await prisma.siswa.update({ where: { id: siswa.id }, data });
-  return profilDariSiswa(diperbarui);
+  return prisma.$transaction(async (tx) => {
+    const awal = Object.fromEntries(kolom.map((kunci) => [kunci, siswa[kunci]]));
+    // PostgreSQL memeriksa ulang kondisi setelah menunggu penulis lain.
+    const hasil = await tx.siswa.updateMany({
+      where: { ...awal, id: siswa.id, user_id: BigInt(user.id), deleted_at: null },
+      data,
+    });
+    if (hasil.count !== 1) throw konflik();
+    await writeAudit({ tx, table: 'siswa', action: 'UPDATE', recordId: String(siswa.id),
+      userId: user.id, oldData: awal, newData: data });
+    return profilDariSiswa(await tx.siswa.findUniqueOrThrow({ where: { id: siswa.id } }));
+  });
 }

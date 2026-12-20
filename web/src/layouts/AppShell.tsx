@@ -162,13 +162,14 @@ export function AppShell({ children }: { children?: ReactNode }) {
     // hak `list` di ACL legacy, tetapi halaman ini memberi aksi kelola.
     const akun = admin ? filterNavItems(ACCOUNT_NAV, can) : [];
     const menu = filterNavItems(NAV_ITEMS, can, bolehDashboard);
+    const forum: NavItem = { path: 'portal/forum', label: 'Forum Siswa', icon: 'forum', page: 'home' };
     if (siswa) {
       // Akun siswa mendapat portal pribadi di urutan pertama; halaman lain
       // tetap read-only (server menolak semua aksi tulis & data mahasiswa lain).
       const portal: NavItem = { path: 'portal', label: 'Portal Saya', icon: 'school', page: 'home' };
-      return [portal, ...menu, ...akun];
+      return [portal, forum, ...menu, ...akun];
     }
-    return [...menu, ...akun];
+    return [...menu, ...(admin ? [forum] : []), ...akun];
   }, [can, bolehDashboard, user?.roles]);
   const menuAtas = useMemo(() => filterNavItems(NAV_TOP_RIGHT, can), [can]);
 

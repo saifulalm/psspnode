@@ -22,6 +22,8 @@ export async function resetDatabase(): Promise<void> {
   await prisma.jurusan.deleteMany();
   await prisma.universitas.deleteMany();
   await prisma.rolePermission.deleteMany();
+  await prisma.$executeRawUnsafe('DELETE FROM forum_posting WHERE parent_id IS NOT NULL');
+  await prisma.$executeRawUnsafe('DELETE FROM forum_posting');
   await prisma.users.deleteMany();
   // `dokumen_tipe` tak dihapus sebelumnya ⇒ baris `kode_tipe` yang dibuat
   // test unggahan tertinggal di run berikutnya dan bentrok UNIQUE.
@@ -95,6 +97,10 @@ export async function createSiswa(options: {
   kabkota?: string | null;
   nik?: string | null;
   jkelamin?: 'Pria' | 'Wanita' | null;
+  /** Akun login yang memiliki baris ini (kolom `siswa.user_id`). */
+  user_id?: number | null;
+  alamat?: string | null;
+  notelp?: string | null;
 }): Promise<number> {
   const siswa = await prisma.siswa.create({
     data: {
@@ -104,6 +110,9 @@ export async function createSiswa(options: {
       kabkota: options.kabkota ?? null,
       nik: options.nik ?? null,
       jkelamin: options.jkelamin ?? null,
+      user_id: options.user_id === undefined || options.user_id === null ? null : BigInt(options.user_id),
+      alamat: options.alamat ?? null,
+      notelp: options.notelp ?? null,
     },
   });
   return Number(siswa.id);

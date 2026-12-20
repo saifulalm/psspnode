@@ -43,6 +43,25 @@ describe('Auth API', () => {
     expect(cookies.some((c) => c.includes('HttpOnly'))).toBe(true);
   });
 
+  it('jalur siswa hanya membuat sesi dengan email akun siswa', async () => {
+    const email = uniqueEmail('siswa');
+    const nama = uniqueEmail('nama-siswa');
+    await createUser({ email, password: pass, roles: 'siswa', name: nama });
+    const app = buildApp();
+    for (const username of [nama, adminEmail]) {
+      const agent = request.agent(app);
+      const hasil = await agent.post('/api/auth/login/siswa').send({ username, password: pass });
+      expect(hasil.status).toBe(401);
+      expect(hasil.headers['set-cookie']).toBeUndefined();
+      expect((await agent.get('/api/auth/me')).status).toBe(401);
+    }
+    const agent = request.agent(app);
+    const hasil = await agent.post('/api/auth/login/siswa').send({ username: email, password: pass });
+    expect(hasil.status).toBe(200);
+    expect(hasil.body.data.user.roles).toBe('siswa');
+    expect((await agent.get('/api/auth/me')).body.data.user.email).toBe(email);
+  });
+
   it('login dengan password salah ditolak tanpa membocorkan keberadaan email', async () => {
     const app = buildApp();
     const response = await request(app).post('/api/auth/login').send({
