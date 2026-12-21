@@ -11,19 +11,21 @@
 #
 set -euo pipefail
 
-# Akar repo = folder induk dari skrip ini (bukan diasumsikan /var/www/...).
+# Akar repo = folder induk dari skrip ini (deploy/ ada di dalam repo).
+# Di server: repo di /var/www/psspnode  ->  skrip di /var/www/psspnode/deploy/deploy.sh
 AKAR_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$AKAR_REPO"
 
 echo "==> Deploy dari $AKAR_REPO"
 
-# 1. Dependensi SEMUA workspace + Prisma Client (via postinstall root).
-#    JANGAN `npm ci` di dalam server/ atau web/ — node_modules jadi parsial.
+# 1. Dependensi SEMUA workspace + Prisma Client (lewat postinstall root).
+#    JANGAN `npm ci` di dalam server/ atau web/ — node_modules jadi parsial
+#    (modul hoist ke root tak terpasang => TS2307 'recharts').
 echo "==> npm ci (root, semua workspace)"
 npm ci
 
 # 2. Prisma Client. Postinstall sudah mengurusnya; ulangi sebagai jaring aman
-#    bila .env baru saja diisi.
+#    bila .env baru saja diisi. Tanpa ini client tetap stub throw => TS2694.
 echo "==> prisma generate"
 npm run db:generate --workspace=server
 

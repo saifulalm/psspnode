@@ -86,11 +86,12 @@ Urutan ini mengasumsikan server baru belum punya data.
 
 ```bash
 # 1. aplikasi dan dependensi
-git clone <repo> /srv/pssp && cd /srv/pssp/pssp-nodejs
+git clone <repo> /var/www/psspnode && cd /var/www/psspnode
 npm ci                      # memasang dependensi SEMUA workspace (server + web)
 #    postinstall root otomatis menjalankan `prisma generate`. Jalankan selalu dari
 #    root: `npm ci` di dalam server/ atau web/ saja menghasilkan node_modules parsial
 #    (modul hoist seperti recharts, dan Prisma Client, tak terpasang).
+#    CATATAN: postinstall TIDAK pernah menimpa server/.env yang sudah ada.
 
 # 2. konfigurasi
 cd server
@@ -117,9 +118,10 @@ npm run build
 npm start
 ```
 
-Skrip `deploy/deploy.sh` menjalankan urutan ini otomatis (`npm ci` → `prisma
-generate` → `npm run build` → restart `pssp.service`). Pakai bila tidak ingin
-menjalankan langkah manual di atas satu per satu.
+Skrip `deploy/deploy.sh` menjalankan urutan install/build otomatis (`npm ci` →
+`prisma generate` → `npm run build` → restart `pssp.service`). Jalankan dari
+akar repo: `bash deploy/deploy.sh` (di server: `/var/www/psspnode`). Pakai bila
+tidak ingin menjalankan langkah manual di atas satu per satu.
 
 `restore.mjs` bekerja dengan urutan yang aman:
 
