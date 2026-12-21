@@ -5,6 +5,34 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UserListPage } from './UserListPage';
 
 /**
+ * AuthContext tiruan — administrator logged in, boleh ubah role.
+ *
+ * Tanpa mock ini `useAuthOptional()` mengembalikan null (tak ada
+ * provider) sehingga `can('users','edit')` false dan seluruh dropdown
+ * role terkunci — menguji kunci yang salah.
+ */
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({
+    user: { id: 1, name: 'Administrator PSSP', roles: 'administrator' },
+    permissions: {},
+    loading: false,
+    login: async () => {},
+    logout: async () => {},
+    refresh: async () => {},
+    can: () => true,
+  }),
+  useAuthOptional: () => ({
+    user: { id: 1, name: 'Administrator PSSP', roles: 'administrator' },
+    permissions: {},
+    loading: false,
+    login: async () => {},
+    logout: async () => {},
+    refresh: async () => {},
+    can: () => true,
+  }),
+}));
+
+/**
  * Kontrak halaman Manajemen User (R16).
  *
  * READ-ONLY: endpoint `GET /api/users/:id` & `PATCH /api/users/:id` belum
@@ -108,8 +136,9 @@ describe('UserListPage', () => {
 
     expect(screen.getByText('Papua')).toBeInTheDocument();
     expect(screen.getByText('Jayapura')).toBeInTheDocument();
-    // Role diterjemahkan ke Bahasa Indonesia (F45).
-    expect(screen.getByText('Administrator')).toBeInTheDocument();
+    // Role diterjemahkan ke Bahasa Indonesia (F45). Label role muncul di
+    // chip DAN di dropdown — pakai pencarian jamak.
+    expect(screen.getAllByText('Administrator').length).toBeGreaterThan(0);
     // "Provinsi" muncul 2× (role & kolom wilayah) — pakai getAllByText.
     expect(screen.getAllByText('Provinsi').length).toBeGreaterThan(0);
   });
@@ -269,5 +298,66 @@ describe('UserListPage', () => {
 
     expect(screen.getAllByText('Aktif').length).toBeGreaterThan(0);
     expect(screen.queryByText('active')).not.toBeInTheDocument();
+  });
+
+  it('akun siswa terkunci: dropdown role dinonaktifkan', async () => {
+    // Semua mahasiswa memakai satu role `siswa`. Akun yang tertaut ke
+    // baris peserta tak boleh dipindah ke role petugas — server menolak
+    // dengan `ROLE_SISWA_LOCKED`, dan UI juga mengunci dropdownnya.
+    pasangFetch([
+      {
+        id: 501,
+        name: 'Joko Susilo',
+        email: 'joko.susilo@pssp.ac.id',
+        roles: 'siswa',
+        provinsi: 'Papua',
+        kabkota: 'Jayapura',
+        account_status: 'active',
+        email_status: 'verified',
+        created_at: null,
+        siswa: { id: 77, nama: 'Joko Susilo' },
+      },
+    ]);
+    renderHalaman();
+
+    await waitFor(() => {
+      // Nama muncul di kolom akun DAN di kolom data peserta.
+      expect(screen.getAllByText('Joko Susilo').length).toBeGreaterThan(0);
+    });
+
+    const dropdown = screen.getByRole('combobox', { name: /Role untuk Joko Susilo/i });
+    expect(dropdown).toBeDisabled();
+    // Pesan alasannya tampil di rincian akun.
+    await userEvent.click(
+      screen.getByRole('button', { name: /Lihat rincian akun Joko Susilo/i }),
+    );
+    expect(await screen.findByText(/role terkunci/i)).toBeInTheDocument();
+  });
+
+  it('akun petugas boleh memilih role lain', async () => {
+    pasangFetch([
+      {
+        id: 502,
+        name: 'Operator Provinsi Papua',
+        email: 'provinsi@pssp.ac.id',
+        roles: 'provinsi',
+        provinsi: 'Papua',
+        kabkota: 'Jayapura',
+        account_status: 'active',
+        email_status: 'verified',
+        created_at: null,
+        siswa: null,
+      },
+    ]);
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByText('Operator Provinsi Papua')).toBeInTheDocument();
+    });
+
+    const dropdown = screen.getByRole('combobox', {
+      name: /Role untuk Operator Provinsi Papua/i,
+    });
+    expect(dropdown).not.toBeDisabled();
   });
 });

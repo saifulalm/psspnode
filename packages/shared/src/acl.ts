@@ -88,6 +88,151 @@ export function canAccessDashboard(role: string | undefined | null): boolean {
   return (DASHBOARD_ROLES as readonly string[]).includes(normalized);
 }
 
+/**
+ * Metadata tampilan tiap role.
+ *
+ * `display_name` & `description` disimpan di tabel `roles` (bisa disunting
+ * administrator), tapi nilai bawaan di sini supaya halaman tetap punya
+ * label ketika tabelnya kosong.
+ */
+export const ROLE_META: Record<Role, { label: string; description: string }> = {
+  administrator: {
+    label: 'Administrator',
+    description: 'Akses penuh seluruh modul aplikasi',
+  },
+  provinsi: {
+    label: 'Provinsi',
+    description: 'Akses terbatas pada wilayah provinsi',
+  },
+  kabkota: {
+    label: 'Kab/Kota',
+    description: 'Akses terbatas pada wilayah kabupaten/kota',
+  },
+  kemendagri: {
+    label: 'Kemendagri',
+    description: 'Akses nasional (semua provinsi)',
+  },
+  kemenlu: {
+    label: 'Kemenlu',
+    description: 'Akses diplomatik',
+  },
+  gubernur: {
+    label: 'Gubernur',
+    description: 'Akses utama wilayah provinsi',
+  },
+  siswa: {
+    label: 'Siswa',
+    description: 'Akses data pribadi di portal mahasiswa',
+  },
+};
+
+/**
+ * Role tunggal untuk seluruh mahasiswa.
+ *
+ * Semua peserta adalah role `siswa` — tak ada role "mhs"/"mahasiswa".
+ * Akun yang tertaut ke baris `siswa` terkunci pada role ini.
+ */
+export const ROLE_SISWA: Role = 'siswa';
+
+/**
+ * Halaman yang dikecualikan untuk role `siswa` di level server.
+ *
+ * ACL legacy memberi role `siswa` aksi `list`/`view` pada halaman-halaman
+ * ini (paritas `libs/ACL.php`), padahal isinya bukan data pribadi peserta:
+ * daftar akun petugas, jejak audit aplikasi, dan registry role. Server
+ * menutupnya lewat guard `requireNotSiswa` (`server/src/middleware/
+ * blokirSiswa.ts`) **tanpa** mengubah matriks ACL, supaya paritas tetap
+ * utuh.
+ *
+ * Daftar ini dipakai backend untuk menandai sel matriks sebagai
+ * "dibatasi" supaya tampilan tak menyesatkan administrator (halaman
+ * `users` tak bisa dibuka siswa walau matriks legacy mencentang `list`).
+ */
+export const SISWA_BLOKED_PAGES: readonly string[] = [
+  'users',
+  'roles',
+  'role_permissions',
+  'app_logs',
+  'audit_log',
+];
+
+/**
+ * Apakah nama role (apa pun ejaan/kapitalisasinya) adalah role siswa.
+ *
+ * @param role Nama role dari database.
+ */
+export function isRoleSiswa(role: string | null | undefined): boolean {
+  if (typeof role !== 'string') return false;
+  return role.trim().toLowerCase() === ROLE_SISWA;
+}
+
+/**
+ * Label halaman untuk matriks hak akses.
+ *
+ * Halaman yang tak punya item menu tetap perlu label — tanpa ini tabel
+ * matriks menampilkan nama teknis (`role_permissions`) yang tak dimengerti
+ * administrator.
+ */
+export const PAGE_LABELS: Record<string, string> = {
+  users: 'Manajemen User',
+  roles: 'Roles',
+  role_permissions: 'Role Permissions',
+  home: 'Dashboard',
+  v_analysis: 'Analysis',
+  v_akademik: 'Data Akademik',
+  v_alumni: 'Data Alumni',
+  v_biodata: 'Data Biodata',
+  role: 'Peran Akun',
+  // Halaman master & modul — dipakai di matriks Role Permissions supaya
+  // administrator tak perlu menebak arti `m_kabkota` atau `v_cdc_log`.
+  m_country: 'Negara',
+  m_provinsi: 'Master Provinsi',
+  m_stateprovince: 'Provinsi (Negara)',
+  m_kabkota: 'Master Kabupaten/Kota',
+  m_kecamatan: 'Master Kecamatan',
+  m_kelurahan: 'Master Kelurahan',
+  m_tahun_akademik: 'Tahun Akademik',
+  m_semester: 'Semester',
+  siswa: 'Data Peserta',
+  beasiswa: 'Profil Beasiswa',
+  pembayaran: 'Invoice & Transkrip',
+  universitas: 'Profil Universitas',
+  jurusan: 'Jurusan',
+  dokumen: 'Arsip & Dokumen',
+  dokumen_tipe: 'Tipe Dokumen',
+  dokumen_upload: 'Upload Dokumen',
+  indeks_akademik: 'Indeks Akademik',
+  alumni: 'Alumni',
+  authors: 'Penulis',
+  news: 'Berita',
+  categories: 'Kategori',
+  kontakdarurat: 'Kontak Darurat',
+  app_logs: 'App Logs',
+  audit_log: 'Audit Log',
+  v_apps_log: 'Laporan App Log',
+  v_cdc_log: 'Log CDC',
+  v_cdc_log_report: 'Laporan Log CDC',
+  xpagelog: 'Log Halaman',
+};
+
+/**
+ * Label tiap aksi hak akses.
+ */
+export const ACTION_LABELS: Record<Action, string> = {
+  list: 'Lihat daftar',
+  view: 'Lihat rincian',
+  add: 'Tambah',
+  edit: 'Ubah',
+  delete: 'Hapus',
+  editfield: 'Ubah field',
+  import_data: 'Impor data',
+  printpreview: 'Pratinjau cetak',
+  preview: 'Pratinjau',
+  userregister: 'Daftar pengguna',
+  accountedit: 'Ubah akun',
+  accountview: 'Lihat akun',
+};
+
 /** role -> { halaman -> [aksi yang diizinkan] } */
 export const ROLE_PAGES: Record<Role, Record<string, Action[]>> = {
   administrator: {

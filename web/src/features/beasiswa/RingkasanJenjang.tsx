@@ -236,13 +236,13 @@ export function RingkasanJenjang<T extends TransaksiRiwayat>({
 function Keterangan({ label, nilai, catatan }: { label: string; nilai: string; catatan: string }) {
   return (
     <Box sx={{ minWidth: 0 }}>
-      <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, letterSpacing: '.01em' }}>
+      <Typography sx={{ fontSize: '12px', color: MODERN.textMuted, letterSpacing: '.01em' }}>
         {label}
       </Typography>
       <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text, lineHeight: 1.35 }}>
         {nilai}
       </Typography>
-      <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, lineHeight: 1.4 }}>
+      <Typography sx={{ fontSize: '12px', color: MODERN.textMuted, lineHeight: 1.4 }}>
         {catatan}
       </Typography>
     </Box>

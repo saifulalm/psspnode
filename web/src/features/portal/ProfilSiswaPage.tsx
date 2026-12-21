@@ -136,7 +136,7 @@ function KartuKelengkapan({ data }: { data: PortalProfilData }) {
             component="p"
             sx={{
               m: 0,
-              fontSize: '0.6875rem',
+              fontSize: '12px',
               fontWeight: 700,
               letterSpacing: '0.1em',
               textTransform: 'uppercase',
@@ -220,7 +220,7 @@ function KartuKelengkapan({ data }: { data: PortalProfilData }) {
 function BarisIdentitas({ label, nilai }: { label: string; nilai: string }) {
   return (
     <Box sx={{ py: '10px', borderBottom: `1px solid ${MODERN.rowDivider}` }}>
-      <Typography sx={{ fontSize: '0.6875rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: MODERN.textMuted }}>
+      <Typography sx={{ fontSize: '12px', letterSpacing: '0.08em', textTransform: 'uppercase', color: MODERN.textMuted }}>
         {label}
       </Typography>
       <Typography sx={{ mt: '2px', fontSize: '0.875rem', color: MODERN.text, overflowWrap: 'anywhere' }}>

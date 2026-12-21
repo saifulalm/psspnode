@@ -31,8 +31,11 @@ describe('SideNav', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Link Arsip')).toBeInTheDocument();
+    // Induk "Arsip & Dokumen" sudah mengarah ke `/dokumen`, jadi child
+    // dengan path yang sama dibuang — tak ada "/dokumen" ganda di sidebar.
+    expect(screen.getByText('Arsip & Dokumen')).toBeInTheDocument();
     expect(screen.getByText('Upload Dokumen')).toBeInTheDocument();
+    expect(screen.queryByText('Link Arsip')).not.toBeInTheDocument();
   });
 
   it('ikon memakai span material-icons, bukan SVG MUI', () => {
@@ -67,5 +70,39 @@ describe('SideNav', () => {
 
     await userEvent.click(screen.getByText('Profil Beasiswa'));
     expect(onNavigate).toHaveBeenCalledWith('beasiswa');
+  });
+
+  /**
+   * Grouping sidebar: judul kelompok muncul satu kali per kelompok, di atas
+   * item pertama kelompok itu. Judul yang sama tak boleh diulang.
+   */
+  it('merender judul kelompok menu satu kali per kelompok', () => {
+    render(
+      <MemoryRouter>
+        <SideNav items={NAV_ITEMS} collapsed={false} activePath="siswa" onNavigate={() => {}} />
+      </MemoryRouter>,
+    );
+
+    const judul = screen.getAllByTestId('judul-kelompok-menu');
+    const teks = judul.map((el) => el.textContent);
+
+    // Tak ada judul yang sama muncul dua kali.
+    expect(new Set(teks).size).toBe(teks.length);
+
+    // Setiap kelompok di nav tampil judulnya.
+    const kelompok = NAV_ITEMS.map((item) => item.group).filter(Boolean);
+    for (const nama of new Set(kelompok)) {
+      expect(teks).toContain(nama);
+    }
+  });
+
+  it('judul kelompok disembunyikan saat sidebar collapsed', () => {
+    render(
+      <MemoryRouter>
+        <SideNav items={NAV_ITEMS} collapsed activePath="siswa" onNavigate={() => {}} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryAllByTestId('judul-kelompok-menu')).toHaveLength(0);
   });
 });

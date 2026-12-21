@@ -14,6 +14,7 @@ import { loginAgent } from '../helpers/api';
 describe('Dashboard, Users & Permissions API', () => {
   const adminEmail = uniqueEmail('admin');
   const provEmail = uniqueEmail('prov');
+  const siswaEmail = uniqueEmail('siswa-akun');
   const PASS = 'Admin123!';
 
   let app: ReturnType<typeof buildApp>;
@@ -30,6 +31,7 @@ describe('Dashboard, Users & Permissions API', () => {
       provinsi: 'Papua',
       kabkota: 'Jayapura',
     });
+    await createUser({ email: siswaEmail, password: PASS, roles: 'siswa' });
 
     // 3 siswa di Papua, 2 siswa di Jawa Barat.
     for (let i = 1; i <= 3; i += 1) {
@@ -108,6 +110,16 @@ describe('Dashboard, Users & Permissions API', () => {
   it('GET /api/users tanpa login ditolak 401', async () => {
     const response = await request(app).get('/api/users');
     expect(response.status).toBe(401);
+  });
+
+  it('role siswa ditolak pada endpoint administrasi akun', async () => {
+    // ACL legacy memberi role `siswa` `list` pada halaman `users`. Karena
+    // semua mahasiswa satu role, jalur itu bocorkan daftar seluruh akun —
+    // jadi guard `requireNotSiswa` menutupnya tanpa mengubah matriks ACL.
+    const siswa = await loginAgent(app, siswaEmail, PASS);
+    expect((await siswa.agent.get('/api/users')).status).toBe(403);
+    expect((await siswa.agent.get('/api/users/permissions')).status).toBe(403);
+    expect((await siswa.agent.get('/api/users/students/options?search=a')).status).toBe(403);
   });
 
   it('GET /api/permissions/me mengembalikan peta halaman -> aksi', async () => {

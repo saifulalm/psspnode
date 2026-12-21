@@ -67,7 +67,7 @@ export function Panel({
             {judul}
           </Typography>
           {catatan ? (
-            <Typography sx={{ fontSize: 12, color: MODERN.textMuted, mt: '4px' }}>
+            <Typography sx={{ fontSize: 13, color: MODERN.textMuted, mt: '4px' }}>
               {catatan}
             </Typography>
           ) : null}
@@ -133,7 +133,7 @@ export function KartuKpi({
       <Box sx={{ minWidth: 0 }}>
         <Typography
           sx={{
-            fontSize: 11,
+            fontSize: 12.5,
             color: MODERN.textMuted,
             textTransform: 'uppercase',
             letterSpacing: '0.04em',
@@ -155,7 +155,7 @@ export function KartuKpi({
           {nilai}
         </Typography>
         {catatan ? (
-          <Typography sx={{ fontSize: 11, color: MODERN.textMuted, mt: '2px' }}>
+          <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted, mt: '2px' }}>
             {catatan}
           </Typography>
         ) : null}
@@ -213,7 +213,7 @@ export function BarisSebaran({
       <Box sx={{ minWidth: 0 }}>
         <Typography
           sx={{
-            fontSize: 12.5,
+            fontSize: 13,
             color: MODERN.text,
             whiteSpace: 'nowrap',
             overflow: 'hidden',
@@ -249,7 +249,7 @@ export function BarisSebaran({
         >
           {total}
         </Typography>
-        <Typography sx={{ fontSize: 11, color: MODERN.textMuted, fontVariantNumeric: 'tabular-nums' }}>
+        <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted, fontVariantNumeric: 'tabular-nums' }}>
           {porsi}%
         </Typography>
       </Box>
@@ -282,7 +282,7 @@ export function ItemLegenda({
       />
       <Typography
         sx={{
-          fontSize: 12,
+          fontSize: 13,
           color: MODERN.text,
           whiteSpace: 'nowrap',
           overflow: 'hidden',
@@ -295,7 +295,7 @@ export function ItemLegenda({
       {nilai ? (
         <Typography
           sx={{
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: 600,
             color: MODERN.text,
             fontVariantNumeric: 'tabular-nums',

@@ -37,9 +37,9 @@ describe('LoginSiswaPage', () => {
       </MemoryRouter>,
     );
 
-    await userEvent.type(screen.getByLabelText(/^Email/i), 'siswa@pssp.test');
-    await userEvent.type(screen.getByLabelText(/^Kata Sandi/i), 'Siswa123!');
-    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }));
+    await userEvent.type(screen.getByLabelText('Email Terdaftar'), 'siswa@pssp.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'Siswa123!');
+    await userEvent.click(screen.getByRole('button', { name: /^Login/ }));
 
     await waitFor(() => {
       expect(loginMock).toHaveBeenCalledWith('siswa@pssp.test', 'Siswa123!', { mode: 'siswa' });
@@ -56,9 +56,9 @@ describe('LoginSiswaPage', () => {
       </MemoryRouter>,
     );
 
-    await userEvent.type(screen.getByLabelText(/^Email/i), 'siswa@pssp.test');
-    await userEvent.type(screen.getByLabelText(/^Kata Sandi/i), 'salah');
-    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }));
+    await userEvent.type(screen.getByLabelText('Email Terdaftar'), 'siswa@pssp.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'salah');
+    await userEvent.click(screen.getByRole('button', { name: /^Login/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Kredensial salah');
     expect(navigateMock).not.toHaveBeenCalled();

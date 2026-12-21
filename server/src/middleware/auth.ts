@@ -34,6 +34,49 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
 }
 
 /**
+ * Guard "wajib ganti kata sandi".
+ *
+ * Akun siswa yang dibuat otomatis dengan kata sandi awal (`Pssp123`) punya
+ * flag `must_change_password`. Selama flag itu menyala, pengguna hanya boleh
+ * memakai endpoint yang memang dibutuhkan untuk mengganti kata sandi —
+ * endpoint lain menolak dengan 403.
+ *
+ * Penegakan dilakukan di SERVER, bukan hanya redirect di frontend: kalau
+ * hanya sisi UI, permintaan langsung ke API tetap bisa melewati.
+ *
+ * Endpoint yang tetap boleh diakses saat flag menyala:
+ * - `GET  /api/auth/me` — frontend perlu tahu statusnya,
+ * - `POST /api/password/ganti` — tempat mengganti kata sandi,
+ * - `POST /api/auth/logout` — supaya pengguna bisa keluar.
+ */
+export function requirePasswordChangeDone(req: Request, _res: Response, next: NextFunction): void {
+  const user = req.session?.user;
+  if (!user?.wajib_ganti_password) {
+    next();
+    return;
+  }
+
+  const path = req.path;
+  const boleh =
+    path === '/auth/me' ||
+    path === '/password/ganti' ||
+    path === '/auth/logout';
+
+  if (boleh) {
+    next();
+    return;
+  }
+
+  next(
+    new AppError(
+      403,
+      'PASSWORD_CHANGE_REQUIRED',
+      'Anda harus mengganti kata sandi terlebih dahulu sebelum memakai aplikasi.',
+    ),
+  );
+}
+
+/**
  * Guard CSRF double-submit cookie.
  *
  * Token dibaca dari cookie `csrf_token` (httpOnly, dibuat saat login) dan

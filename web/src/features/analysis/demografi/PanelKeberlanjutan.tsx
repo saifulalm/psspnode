@@ -58,7 +58,7 @@ export function PanelKeberlanjutan({
             }}
           >
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: 12.5, color: MODERN.text }}>
+              <Typography sx={{ fontSize: 13, color: MODERN.text }}>
                 {terjemahLabel(item.label, t)}
               </Typography>
               <Box
@@ -94,7 +94,7 @@ export function PanelKeberlanjutan({
               </Typography>
               <Typography
                 sx={{
-                  fontSize: 11,
+                  fontSize: 12.5,
                   color: MODERN.textMuted,
                   fontVariantNumeric: 'tabular-nums',
                 }}
@@ -130,7 +130,7 @@ export function PanelKeberlanjutan({
           </Typography>
           <Typography
             sx={{
-              fontSize: 12,
+              fontSize: 13,
               color: MODERN.textMuted,
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -181,7 +181,7 @@ export function PanelKeberlanjutan({
           />
         </Box>
 
-        <Typography sx={{ fontSize: 11, color: MODERN.textMuted }}>
+        <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
           {t('demografi.tepatWaktu.catatan')}
         </Typography>
       </Box>
@@ -210,10 +210,10 @@ function ItemMini({
           flexShrink: 0,
         }}
       />
-      <Typography sx={{ fontSize: 11.5, color: MODERN.textMuted }}>{label}</Typography>
+      <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>{label}</Typography>
       <Typography
         sx={{
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: 600,
           color: MODERN.text,
           fontVariantNumeric: 'tabular-nums',

@@ -119,7 +119,7 @@ export function ModernStatusTabs({ tabs, value, onChange, label }: ModernStatusT
                   height: 18,
                   padding: '0 5px',
                   borderRadius: `${MODERN_RADIUS.pill}px`,
-                  fontSize: '0.625rem',
+                  fontSize: '12px',
                   fontWeight: 700,
                   background: aktif ? 'rgba(255,255,255,.22)' : MODERN.surfaceMuted,
                   color: aktif ? '#fff' : MODERN.textMuted,

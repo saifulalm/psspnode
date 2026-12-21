@@ -18,12 +18,26 @@ export async function resetDatabase(): Promise<void> {
   await prisma.dokumenUpload.deleteMany();
   await prisma.indeksAkademik.deleteMany();
   await prisma.pembayaran.deleteMany();
+  // `siswa_akses` & `dokumen_upload` punya FK ke `siswa` ⇒ dihapus lebih dulu.
+  await prisma.$executeRawUnsafe('DELETE FROM siswa_akses');
   await prisma.siswa.deleteMany();
   await prisma.jurusan.deleteMany();
   await prisma.universitas.deleteMany();
   await prisma.rolePermission.deleteMany();
   await prisma.$executeRawUnsafe('DELETE FROM forum_posting WHERE parent_id IS NOT NULL');
   await prisma.$executeRawUnsafe('DELETE FROM forum_posting');
+  // Kategori forum dipulihkan ke nilai seed: test moderasi mengubah nama &
+  // urutan, dan perubahan itu akan merusak test lain pada run berikutnya.
+  await prisma.$executeRawUnsafe(`
+    UPDATE forum_kategori AS k SET nama = s.nama, deskripsi = s.deskripsi, urutan = s.urutan
+    FROM (VALUES
+      ('umum', 'Umum', 'Diskusi bebas seputar program beasiswa PSSP.', 1),
+      ('beasiswa', 'Beasiswa', 'Pendaftaran, persyaratan, dan pengumuman beasiswa.', 2),
+      ('akademik', 'Akademik', 'Perkuliahan, KRS, IPK, dan urusan kampus.', 3),
+      ('kampus', 'Kehidupan Kampus', 'Asrama, organisasi, dan keseharian mahasiswa.', 4)
+    ) AS s(slug, nama, deskripsi, urutan) WHERE k.slug = s.slug`);
+  // Pengaturan forum juga diubah test moderasi.
+  await prisma.$executeRawUnsafe(`DELETE FROM forum_pengaturan`);
   await prisma.users.deleteMany();
   // `dokumen_tipe` tak dihapus sebelumnya ⇒ baris `kode_tipe` yang dibuat
   // test unggahan tertinggal di run berikutnya dan bentrok UNIQUE.

@@ -27,7 +27,9 @@ import { useI18n } from '../../../i18n/I18nProvider';
  * - tombol notifikasi — SEBUAH placeholder yang jujur: klik menampilkan
  *   tooltip "belum tersedia". Jangan pernah jadi kontrol yang mengaku
  *   bekerja padahal tak ada apa pun di belakangnya,
- * - avatar profil (nama + peran) — read-only.
+ * - avatar profil (nama saja) — read-only. Peran SENGAJA tidak ditampilkan:
+ *   halaman yang bisa dibuka sudah menentukan perannya sendiri, jadi label
+ *   peran hanya mengulang informasi yang sudah jelas.
  *
  * @param cari      Nilai pencarian aktif.
  * @param onCari    Callback saat nilai pencarian berubah.
@@ -42,14 +44,10 @@ export function DashboardHeader({
   onCari: (nilai: string) => void;
   children?: React.ReactNode;
 }) {
-  const { t, bahasa } = useI18n();
+  const { t } = useI18n();
   // `useAuthOptional` (bukan `useAuth`) supaya komponen ini juga bisa
   // dirender di luar provider — mis. pada test halaman yang tak butuh sesi.
   const { user } = useAuthOptional() ?? { user: null };
-
-  // Nama peran ditampilkan apa adanya (nilai DB), jadi tak ada kamus
-  // terjemahan yang bisa gagal.
-  const peran = user?.roles?.trim() ?? '';
 
   /** Inisial untuk avatar — maksimal 2 huruf. */
   const inisial = useMemo(() => {
@@ -64,11 +62,11 @@ export function DashboardHeader({
     <Box sx={{ mb: '16px' }}>
       {/* Breadcrumb */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', mb: '8px' }}>
-        <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>
+        <Typography sx={{ fontSize: 13, color: MODERN.textMuted }}>
           {t('demografi.header.dashboard')}
         </Typography>
-        <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>/</Typography>
-        <Typography sx={{ fontSize: 12, fontWeight: 600, color: MODERN.text }}>
+        <Typography sx={{ fontSize: 13, color: MODERN.textMuted }}>/</Typography>
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: MODERN.text }}>
           {t('demografi.header.analisis')}
         </Typography>
       </Box>
@@ -118,7 +116,7 @@ export function DashboardHeader({
             sx={{
               width: { xs: 160, sm: 240 },
               '& .MuiOutlinedInput-root': {
-                fontSize: 12.5,
+                fontSize: 13,
                 borderRadius: `${MODERN_RADIUS.control}px`,
                 background: MODERN.surface,
               },
@@ -164,7 +162,7 @@ export function DashboardHeader({
                 color: '#fff',
                 display: 'grid',
                 placeItems: 'center',
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: 700,
               }}
             >
@@ -173,7 +171,7 @@ export function DashboardHeader({
             <Box sx={{ minWidth: 0 }}>
               <Typography
                 sx={{
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: 600,
                   color: MODERN.text,
                   lineHeight: 1.2,
@@ -185,9 +183,6 @@ export function DashboardHeader({
                 title={user?.name ?? ''}
               >
                 {user?.name ?? t('demografi.header.tanpaProfil')}
-              </Typography>
-              <Typography sx={{ fontSize: 10.5, color: MODERN.textMuted }}>
-                {peran || (bahasa === 'en' ? 'No role' : 'Tanpa peran')}
               </Typography>
             </Box>
           </Box>

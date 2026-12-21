@@ -1,12 +1,15 @@
 import type { Request, Response } from 'express';
 import {
+  gantiPasswordSendiri,
   requestPasswordReset,
   resetPassword,
 } from '../services/password-reset.service';
 import type {
+  GantiPasswordInput,
   RequestResetInput,
   ResetPasswordInput,
 } from '../services/password.schema';
+import { unauthorized } from '../lib/errors';
 
 /**
  * Controller modul password manager.
@@ -59,6 +62,38 @@ export async function resetPasswordHandler(req: Request, res: Response): Promise
     serverIp: req.ip ?? null,
     requestUrl: req.originalUrl ?? null,
   });
+
+  res.json({ data: { success: true } });
+}
+
+/**
+ * POST /api/password/ganti — pengguna yang sudah login mengganti kata
+ * sandinya sendiri.
+ *
+ * Dipakai untuk kasus "akun dibuat dengan kata sandi awal, wajib diganti
+ * saat masuk pertama". Endpoint ini memerlukan session login yang valid
+ * DAN kata sandi lama yang benar.
+ */
+export async function gantiPasswordHandler(req: Request, res: Response): Promise<void> {
+  const user = req.session?.user;
+  if (!user) {
+    throw unauthorized();
+  }
+
+  const body = req.body as GantiPasswordInput;
+
+  await gantiPasswordSendiri({
+    userId: user.id,
+    passwordLama: body.password_lama,
+    password: body.password,
+    cpassword: body.cpassword,
+    serverIp: req.ip ?? null,
+    requestUrl: req.originalUrl ?? null,
+  });
+
+  // Flag pada session ikut dimatikan — kalau tidak, guard server masih
+  // menolak semua endpoint lain walau password sudah diganti.
+  req.session.user = { ...user, wajib_ganti_password: false };
 
   res.json({ data: { success: true } });
 }

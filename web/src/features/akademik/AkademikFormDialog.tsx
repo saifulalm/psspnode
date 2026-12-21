@@ -141,7 +141,7 @@ function FieldLbl({ children }: { children: ReactNode }) {
       component="span"
       sx={{
         display: 'block',
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 700,
         letterSpacing: '0.08em',
         textTransform: 'uppercase',
@@ -224,7 +224,7 @@ function KepalaDialog({
       <Typography
         component="p"
         sx={{
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 700,
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
@@ -305,7 +305,7 @@ function Bagian({
             placeItems: 'center',
             bgcolor: PETA.accentSoft,
             color: PETA.accentDark,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 700,
             mt: '1px',
           }}
@@ -409,7 +409,7 @@ function BarisSaran({
       </Typography>
       <Typography
         component="span"
-        sx={{ fontSize: 11.5, color: PETA.muted, flex: '0 0 auto', fontVariantNumeric: 'tabular-nums' }}
+        sx={{ fontSize: 12.5, color: PETA.muted, flex: '0 0 auto', fontVariantNumeric: 'tabular-nums' }}
       >
         {meta}
       </Typography>
@@ -436,7 +436,7 @@ function JudulPanel({ judul, ikon }: { judul: string; ikon: ReactNode }) {
       </Box>
       <Typography
         component="h3"
-        sx={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: PETA.faint }}
+        sx={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: PETA.faint }}
       >
         {judul}
       </Typography>
@@ -491,7 +491,7 @@ function PanelCocok({
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: PETA.faint }}>
             <InfoOutlinedIcon sx={{ fontSize: 15 }} />
-            <Typography sx={{ fontSize: 11.5 }}>
+            <Typography sx={{ fontSize: 12.5 }}>
               Nama menjadi kunci pencocokan, jadi ejaan harus sama dengan data mahasiswa.
             </Typography>
           </Box>
@@ -541,7 +541,7 @@ function PanelCocok({
                     sx={{
                       bgcolor: PETA.surfaceMuted,
                       color: PETA.text,
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       borderRadius: `${PETA_RADIUS.pill}px`,
                       border: `1px solid ${PETA.border}`,
                     }}
@@ -582,7 +582,7 @@ function PanelCocok({
                   <Typography sx={{ fontSize: 12, fontWeight: 700, color: PETA.warning }}>
                     Nama ini sudah ada di katalog
                   </Typography>
-                  <Typography sx={{ fontSize: 11.5, color: PETA.text, mt: '3px', lineHeight: 1.5 }}>
+                  <Typography sx={{ fontSize: 12.5, color: PETA.text, mt: '3px', lineHeight: 1.5 }}>
                     {kampus.katalog.map((row) => row.nama_universitas).join(' · ')} — simpan sebagai
                     data baru hanya bila memang kampus berbeda.
                   </Typography>
@@ -592,7 +592,7 @@ function PanelCocok({
           ) : kampus?.jumlahMahasiswa ? (
             <Stack direction="row" spacing={0.75} alignItems="center">
               <CheckCircleRoundedIcon sx={{ fontSize: 15, color: PETA.success }} />
-              <Typography sx={{ fontSize: 11.5, color: PETA.muted }}>
+              <Typography sx={{ fontSize: 12.5, color: PETA.muted }}>
                 Nama ini terhubung ke data mahasiswa aktif.
               </Typography>
             </Stack>
@@ -640,7 +640,7 @@ function PanelCocok({
                   <Typography sx={{ fontSize: 12, fontWeight: 700, color: PETA.warning }}>
                     Jurusan ini sudah terdaftar
                   </Typography>
-                  <Typography sx={{ fontSize: 11.5, color: PETA.text, mt: '3px', lineHeight: 1.5 }}>
+                  <Typography sx={{ fontSize: 12.5, color: PETA.text, mt: '3px', lineHeight: 1.5 }}>
                     {jurusan.katalog.map((row) => row.jurusan).join(' · ')} sudah ada di kampus ini.
                   </Typography>
                 </Box>
@@ -649,7 +649,7 @@ function PanelCocok({
           ) : jurusan?.jumlahMahasiswa ? (
             <Stack direction="row" spacing={0.75} alignItems="center">
               <CheckCircleRoundedIcon sx={{ fontSize: 15, color: PETA.success }} />
-              <Typography sx={{ fontSize: 11.5, color: PETA.muted }}>
+              <Typography sx={{ fontSize: 12.5, color: PETA.muted }}>
                 Pasangan kampus dan jurusan ini cocok dengan data mahasiswa aktif.
               </Typography>
             </Stack>
@@ -660,7 +660,7 @@ function PanelCocok({
       {memuat && hasil ? (
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 1.5, color: PETA.faint }}>
           <CircularProgress size={11} sx={{ color: PETA.faint }} />
-          <Typography sx={{ fontSize: 11 }}>Memperbarui…</Typography>
+          <Typography sx={{ fontSize: 12 }}>Memperbarui…</Typography>
         </Stack>
       ) : null}
     </Box>
@@ -782,7 +782,7 @@ function KakiDialog({
         flexWrap: 'wrap',
       }}
     >
-      <Typography sx={{ mr: 'auto', fontSize: 11.5, color: PETA.faint, display: { xs: 'none', sm: 'block' } }}>
+      <Typography sx={{ mr: 'auto', fontSize: 12.5, color: PETA.faint, display: { xs: 'none', sm: 'block' } }}>
         {keterangan}
       </Typography>
       <Button
@@ -1351,7 +1351,7 @@ export function KonfirmasiHapusDialog({
         <Typography
           component="p"
           sx={{
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 700,
             letterSpacing: '0.12em',
             textTransform: 'uppercase',

@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { type CurrentUser } from '@pssp/shared';
 import { prisma } from '../lib/prisma';
 import { buildListQuery, type BuiltListQuery } from '../repositories/query';
-import { buildPembayaranScopePredicate } from './scope.service';
+import { buildPembayaranScopePredicate, buildSiswaScopePredicate } from './scope.service';
 
 /**
  * Service list & detail Pembayaran (Invoice & Transkrip).
@@ -410,7 +410,11 @@ export async function getPembayaranOptions(
   provinsi: string[];
   kabkota: string[];
 }> {
-  const scope = buildPembayaranScopePredicate<Prisma.SiswaWhereInput>(user);
+  // `siswa` adalah tabel yang di-query, bukan relasi — jadi predicate-nya
+  // memakai kolom `siswa` sendiri (`buildSiswaScopePredicate`). Versi relasi
+  // (`buildPembayaranScopePredicate`) menghasilkan `{ siswa: {...} }` yang
+  // tidak dikenal Prisma di sini dan menggagalkan endpoint.
+  const scope = buildSiswaScopePredicate<Prisma.SiswaWhereInput>(user);
 
   const [tahun, semester, jenjang, siswa] = await Promise.all([
     prisma.mTahunAkademik.findMany({

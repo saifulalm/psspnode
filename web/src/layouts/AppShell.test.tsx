@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppShell, filterNavItems } from '../layouts/AppShell';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '../auth/AuthContext';
 import { NAV_ITEMS, type NavItem } from '@pssp/shared';
 
@@ -66,6 +67,9 @@ describe('filterNavItems', () => {
 });
 
 describe('AppShell', () => {
+  /** Klien query bersih — AppShell memakai react-query untuk akses fitur siswa. */
+  const klien = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
   it('merender navbar atas dan sidebar gelap', () => {
     vi.stubGlobal(
       'fetch',
@@ -75,11 +79,13 @@ describe('AppShell', () => {
     );
 
     const { container } = render(
-      <MemoryRouter>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={klien()}>
+        <MemoryRouter>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     // Navbar: elemen dengan data-testid="legacy-navbar"
@@ -97,11 +103,13 @@ describe('AppShell', () => {
     );
 
     const { container } = render(
-      <MemoryRouter>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={klien()}>
+        <MemoryRouter>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const navbar = container.querySelector('[data-testid="legacy-navbar"]') as HTMLElement;
@@ -120,11 +128,13 @@ describe('AppShell', () => {
     );
 
     render(
-      <MemoryRouter>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={klien()}>
+        <MemoryRouter>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     // Tidak login → tetap harus ada tombol dropdown user di navbar.
@@ -176,11 +186,13 @@ describe('AppShell', () => {
     );
 
     render(
-      <MemoryRouter>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={klien()}>
+        <MemoryRouter>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     // Menu "Dashboard" (page `home`) harus lolos saringan ACL.
@@ -223,11 +235,13 @@ describe('AppShell', () => {
     );
 
     render(
-      <MemoryRouter>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={klien()}>
+        <MemoryRouter>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     // Tunggu session termuat, lalu pastikan Dashboard tidak dirender.
@@ -281,11 +295,13 @@ describe('AppShell', () => {
     );
 
     render(
-      <MemoryRouter>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={klien()}>
+        <MemoryRouter>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     // Tunggu session termuat lewat item menu lain yang boleh diakses.

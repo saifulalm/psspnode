@@ -14,14 +14,19 @@ export const JENIS_CHART_UI: {
   ikon: string;
   kunci: KunciTerjemah;
 }[] = [
-  { jenis: 'bar3d', ikon: 'view_in_ar', kunci: 'laporan.chart.jenis.bar3d' },
+  /* Ikon dipilih HANYA dari nama yang ada di font `MaterialIcons-Regular`
+     (Material Icons v1.011, 2016). Nama Material Symbols (`bar_chart`,
+     `area_chart`, `grid_view`, `filter_alt`, `view_in_ar`,
+     `insert_chart_outlined`) TIDAK ada di font ini dan dirender sebagai
+     teks biasa. */
+  { jenis: 'bar3d', ikon: '3d_rotation', kunci: 'laporan.chart.jenis.bar3d' },
   { jenis: 'waktu4d', ikon: 'schedule', kunci: 'laporan.chart.jenis.waktu4d' },
-  { jenis: 'bar', ikon: 'bar_chart', kunci: 'laporan.chart.jenis.bar' },
+  { jenis: 'bar', ikon: 'insert_chart', kunci: 'laporan.chart.jenis.bar' },
   { jenis: 'line', ikon: 'show_chart', kunci: 'laporan.chart.jenis.line' },
-  { jenis: 'area', ikon: 'area_chart', kunci: 'laporan.chart.jenis.area' },
+  { jenis: 'area', ikon: 'multiline_chart', kunci: 'laporan.chart.jenis.area' },
   { jenis: 'donut', ikon: 'donut_large', kunci: 'laporan.chart.jenis.donut' },
-  { jenis: 'treemap', ikon: 'grid_view', kunci: 'laporan.chart.jenis.treemap' },
-  { jenis: 'funnel', ikon: 'filter_alt', kunci: 'laporan.chart.jenis.funnel' },
+  { jenis: 'treemap', ikon: 'view_module', kunci: 'laporan.chart.jenis.treemap' },
+  { jenis: 'funnel', ikon: 'filter_list', kunci: 'laporan.chart.jenis.funnel' },
   { jenis: 'heatmap', ikon: 'grid_on', kunci: 'laporan.chart.jenis.heatmap' },
   { jenis: 'peta', ikon: 'map', kunci: 'laporan.chart.jenis.peta' },
 ];
@@ -96,7 +101,7 @@ export function PlaceholderChart({
               marginBottom: '6px',
             }}
           >
-            insert_chart_outlined
+            insert_chart
           </span>
         )}
         <Typography
@@ -105,7 +110,7 @@ export function PlaceholderChart({
           {judul}
         </Typography>
         {!memuat && pesan ? (
-          <Typography sx={{ fontSize: 11.5, color: MODERN.textMuted }}>
+          <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
             {pesan}
           </Typography>
         ) : null}

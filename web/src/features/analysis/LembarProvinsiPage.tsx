@@ -179,7 +179,7 @@ export function LembarProvinsiPage() {
         <Box sx={{ minWidth: 0 }}>
           <Typography
             sx={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 700,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
@@ -260,7 +260,7 @@ export function LembarProvinsiPage() {
         <Typography sx={{ fontSize: 12, fontWeight: 700, color: PETA.text }}>
           {t('analisis.provinsi.stripJudul')}
         </Typography>
-        <Typography sx={{ fontSize: 11.5, color: PETA.muted, mt: '2px', mb: '12px' }}>
+        <Typography sx={{ fontSize: 12.5, color: PETA.muted, mt: '2px', mb: '12px' }}>
           {t('analisis.provinsi.stripCatatan')}
         </Typography>
 
@@ -536,7 +536,7 @@ export function LembarProvinsiPage() {
                 catatan={t('analisis.provinsi.perStatusCatatan')}
                 testId="panel-status"
               >
-                <Typography sx={{ fontSize: 11.5, color: PETA.faint, mt: '4px' }}>
+                <Typography sx={{ fontSize: 12.5, color: PETA.faint, mt: '4px' }}>
                   {t('analisis.dimensi.status_siswa')}
                 </Typography>
                 <SebaranBaris
@@ -544,7 +544,7 @@ export function LembarProvinsiPage() {
                   onKlik={(nilai) => bukaDetail('status_siswa', nilai)}
                   kosong={t('analisis.kosongStatus')}
                 />
-                <Typography sx={{ fontSize: 11.5, color: PETA.faint, mt: '8px' }}>
+                <Typography sx={{ fontSize: 12.5, color: PETA.faint, mt: '8px' }}>
                   {t('analisis.dimensi.status_beasiswa')}
                 </Typography>
                 <SebaranBaris

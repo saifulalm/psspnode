@@ -78,7 +78,7 @@ function Eyebrow({ children }: { children: string }) {
         m: 0,
         mb: '10px',
         fontFamily: ATRIUM_TEXT_FONT,
-        fontSize: '11px',
+        fontSize: '12px',
         fontWeight: 600,
         letterSpacing: '0.2em',
         textTransform: 'uppercase',
@@ -174,7 +174,7 @@ function BarisJurusan({
             m: 0,
             mt: '2px',
             fontFamily: ATRIUM_TEXT_FONT,
-            fontSize: '11.5px',
+            fontSize: '12px',
             color: ATRIUM.muted,
             whiteSpace: 'nowrap',
             fontVariantNumeric: 'tabular-nums',
@@ -237,7 +237,7 @@ function PanelDetail({
           component="p"
           sx={{
             m: 0,
-            fontSize: '10.5px',
+            fontSize: '12px',
             fontWeight: 600,
             letterSpacing: '0.16em',
             textTransform: 'uppercase',
@@ -302,7 +302,7 @@ function PanelDetail({
               border: `1px solid ${ATRIUM.border}`,
             }}
           >
-            <Typography sx={{ m: 0, fontSize: '10.5px', letterSpacing: '0.08em', textTransform: 'uppercase', color: ATRIUM.faint }}>
+            <Typography sx={{ m: 0, fontSize: '12px', letterSpacing: '0.08em', textTransform: 'uppercase', color: ATRIUM.faint }}>
               Mahasiswa aktif
             </Typography>
             <Typography
@@ -317,7 +317,7 @@ function PanelDetail({
               }}
             >
               {baris.mahasiswaAktif ?? 0}
-              <Box component="span" sx={{ ml: '5px', fontFamily: ATRIUM_TEXT_FONT, fontSize: '11.5px', color: ATRIUM.muted }}>
+              <Box component="span" sx={{ ml: '5px', fontFamily: ATRIUM_TEXT_FONT, fontSize: '12px', color: ATRIUM.muted }}>
                 orang
               </Box>
             </Typography>
@@ -330,7 +330,7 @@ function PanelDetail({
               border: `1px solid ${ATRIUM.border}`,
             }}
           >
-            <Typography sx={{ m: 0, fontSize: '10.5px', letterSpacing: '0.08em', textTransform: 'uppercase', color: ATRIUM.faint }}>
+            <Typography sx={{ m: 0, fontSize: '12px', letterSpacing: '0.08em', textTransform: 'uppercase', color: ATRIUM.faint }}>
               Status kampus
             </Typography>
             <Typography
@@ -351,7 +351,7 @@ function PanelDetail({
               }}
             >
               <Typography
-                sx={{ m: 0, fontSize: '10.5px', letterSpacing: '0.08em', textTransform: 'uppercase', color: ATRIUM.faint }}
+                sx={{ m: 0, fontSize: '12px', letterSpacing: '0.08em', textTransform: 'uppercase', color: ATRIUM.faint }}
               >
                 {item.label}
               </Typography>

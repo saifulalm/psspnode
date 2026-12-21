@@ -202,7 +202,7 @@ export function ModernFileUpload({
                   sx={{
                     display: 'inline-block',
                     mt: '2px',
-                    fontSize: '0.6875rem',
+                    fontSize: '12px',
                     color: MODERN.primary,
                     textDecoration: 'none',
                     '&:hover': { textDecoration: 'underline' },
@@ -285,7 +285,7 @@ export function ModernFileUpload({
         <Typography
           component="p"
           role="alert"
-          sx={{ fontSize: '0.6875rem', color: MODERN.danger }}
+          sx={{ fontSize: '12px', color: MODERN.danger }}
         >
           {pesanLokal ?? error}
         </Typography>

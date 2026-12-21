@@ -165,7 +165,7 @@ export function PembayaranUploadField({
         />
       </Box>
 
-      <Typography sx={{ mt: '4px', fontSize: '0.72rem', color: MODERN.textMuted }}>
+      <Typography sx={{ mt: '4px', fontSize: '12px', color: MODERN.textMuted }}>
         {pembayaranId === null
           ? 'Berkas akan diunggah setelah data disimpan.'
           : 'PDF, Word, Excel, atau gambar — maksimal 10 MB.'}

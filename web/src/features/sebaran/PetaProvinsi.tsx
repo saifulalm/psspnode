@@ -295,7 +295,7 @@ export function PetaProvinsi({ data, terpilih, onPilih, tinggiMin = 300 }: Props
                 textAnchor="middle"
                 style={{
                   fontFamily: "'Inter', system-ui, sans-serif",
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: 600,
                   letterSpacing: '0.18em',
                   fill: PETA.mapLabel,
@@ -348,7 +348,7 @@ export function PetaProvinsi({ data, terpilih, onPilih, tinggiMin = 300 }: Props
                     dominantBaseline="central"
                     style={{
                       fontFamily: "'Inter', system-ui, sans-serif",
-                      fontSize: Math.max(9, Math.min(14, item.r * 0.85)),
+                      fontSize: Math.max(12, Math.min(14, item.r * 0.85)),
                       fontWeight: 700,
                       fill: gelap ? '#FFFFFF' : PETA.accentDark,
                       fontVariantNumeric: 'tabular-nums',
@@ -383,7 +383,7 @@ export function PetaProvinsi({ data, terpilih, onPilih, tinggiMin = 300 }: Props
           >
             <Typography
               sx={{
-                fontSize: 10,
+                fontSize: 12,
                 letterSpacing: '0.12em',
                 textTransform: 'uppercase',
                 color: PETA.faint,
@@ -408,7 +408,7 @@ export function PetaProvinsi({ data, terpilih, onPilih, tinggiMin = 300 }: Props
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <Typography
             sx={{
-              fontSize: 11,
+              fontSize: 12,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
               color: PETA.faint,
@@ -452,7 +452,7 @@ export function PetaProvinsi({ data, terpilih, onPilih, tinggiMin = 300 }: Props
 
         <Typography
           id="peta-keterangan"
-          sx={{ fontSize: 11, color: PETA.muted, mt: 0.75, lineHeight: 1.5 }}
+          sx={{ fontSize: 12, color: PETA.muted, mt: 0.75, lineHeight: 1.5 }}
         >
           Batas 32 provinsi: superpikar/indonesia-geojson (BAKOSURTANAL/growasia).
           Enam provinsi Pulau Papua (termasuk pemekaran 2022) memakai batas Kemendagri via

@@ -74,7 +74,7 @@ export function StatCards({ data }: StatCardsProps) {
       label: 'Rata-rata IPK',
       caption: 'Dari data penerima beasiswa',
       value: formatIpk(data.rerataIpk),
-      icon: 'insights',
+      icon: 'trending_up',
       warna: MODERN.warning,
       latar: MODERN.warningLight,
     },

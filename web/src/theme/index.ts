@@ -96,6 +96,18 @@ export function buildTheme(mode: 'light' | 'dark' = 'light'): Theme {
       MuiOutlinedInput: {
         styleOverrides: {
           root: { borderRadius: LEGACY_SIZE.radius },
+          // Label MUI `size="small"` menyusut ke 0.75rem (11.25px) — di bawah
+          // ambang baca 12px. Naikkan ke 12px supaya label tetap terbaca.
+          notchedOutline: {
+            '& legend': { fontSize: '0.75rem' },
+          },
+        },
+      },
+      MuiInputLabel: {
+        styleOverrides: {
+          root: {
+            '&.MuiInputLabel-sizeSmall': { fontSize: '0.75rem' },
+          },
         },
       },
       MuiTableCell: {

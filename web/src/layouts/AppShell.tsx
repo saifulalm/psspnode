@@ -10,6 +10,7 @@ import {
   type NavItem,
 } from '@pssp/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useAksesSiswa } from '../auth/useAksesSiswa';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from '../i18n/LanguageSwitcher';
 import { KUNCI_MENU } from '../i18n/kamus';
@@ -155,13 +156,19 @@ export function AppShell({ children }: { children?: ReactNode }) {
   // mendapat 403 saat diklik.
   const bolehDashboard = canAccessDashboard(user?.roles);
 
+  const { bolehHalaman } = useAksesSiswa();
+
   const menuUtama = useMemo(() => {
     const admin = user?.roles?.trim().toLowerCase() === 'administrator';
     const siswa = user?.roles?.trim().toLowerCase() === 'siswa';
     // Menu akun & akses hanya untuk administrator — role lain memang punya
     // hak `list` di ACL legacy, tetapi halaman ini memberi aksi kelola.
     const akun = admin ? filterNavItems(ACCOUNT_NAV, can) : [];
-    const menu = filterNavItems(NAV_ITEMS, can, bolehDashboard);
+    // Menu yang fiturnya dimatikan administrator disembunyikan untuk siswa.
+    // Server tetap menolak endpoint-nya (403) — ini hanya kenyamanan UI.
+    const menu = filterNavItems(NAV_ITEMS, can, bolehDashboard).filter(
+      (item) => !siswa || bolehHalaman(item.page),
+    );
     const forum: NavItem = { path: 'portal/forum', label: 'Forum Siswa', icon: 'forum', page: 'home' };
     if (siswa) {
       // Akun siswa mendapat portal pribadi di urutan pertama; halaman lain
@@ -170,7 +177,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       return [portal, forum, ...menu, ...akun];
     }
     return [...menu, ...(admin ? [forum] : []), ...akun];
-  }, [can, bolehDashboard, user?.roles]);
+  }, [can, bolehDashboard, user?.roles, bolehHalaman]);
   const menuAtas = useMemo(() => filterNavItems(NAV_TOP_RIGHT, can), [can]);
 
   // Label menu diterjemahkan menurut bahasa aktif; path tetap sama sehingga
@@ -245,7 +252,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
             </Box>
             <Box
               sx={{
-                fontSize: '0.6875rem',
+                fontSize: '0.75rem',
                 fontWeight: 500,
                 color: MODERN.textMuted,
                 display: { xs: 'none', sm: 'block' },

@@ -8,6 +8,7 @@ import { ModernStatCard } from '../../components/modern/ModernStatCard';
 import { ModernInfoRow } from '../../components/modern/ModernInfoRow';
 import { ModernEmptyState } from '../../components/modern/ModernEmptyState';
 import { useAuth } from '../../auth/AuthContext';
+import { useAksesSiswa } from '../../auth/useAksesSiswa';
 import { pesanGalat } from '../../lib/pesanGalat';
 import { MODERN, MODERN_RADIUS } from '../../theme/modernTokens';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -63,7 +64,7 @@ function StatusPembayaran({ status }: { status: string | null }) {
         px: '9px',
         py: '2px',
         borderRadius: `${MODERN_RADIUS.chip}px`,
-        fontSize: '0.6875rem',
+        fontSize: '12px',
         fontWeight: 700,
         whiteSpace: 'nowrap',
         color: lunas ? MODERN.success : adaStatus ? MODERN.warning : MODERN.textMuted,
@@ -82,7 +83,13 @@ function StatusPembayaran({ status }: { status: string | null }) {
 /** Isi portal setelah data tersedia. */
 function PortalContent({ data }: { data: PortalData }) {
   const { t } = useI18n();
+  const { boleh } = useAksesSiswa();
   const { siswa, akademik, ringkasan, pembayaran, dokumen } = data;
+  // Kartu yang fiturnya dimatikan administrator disembunyikan; server tetap
+  // menolak endpoint modulnya (403) bila dipanggil langsung.
+  const bolehBeasiswa = boleh('beasiswa');
+  const bolehPembayaran = boleh('pembayaran');
+  const bolehDokumen = boleh('dokumen');
 
   return (
     <>
@@ -130,7 +137,7 @@ function PortalContent({ data }: { data: PortalData }) {
                 px: '8px',
                 py: '2px',
                 borderRadius: `${MODERN_RADIUS.chip}px`,
-                fontSize: '0.6875rem',
+                fontSize: '12px',
                 fontWeight: 700,
                 color: MODERN.success,
                 background: MODERN.successLight,
@@ -144,7 +151,7 @@ function PortalContent({ data }: { data: PortalData }) {
                 px: '8px',
                 py: '2px',
                 borderRadius: `${MODERN_RADIUS.chip}px`,
-                fontSize: '0.6875rem',
+                fontSize: '12px',
                 fontWeight: 700,
                 color: MODERN.textTable,
                 background: MODERN.surfaceMuted,
@@ -164,15 +171,15 @@ function PortalContent({ data }: { data: PortalData }) {
           mb: '16px',
         }}
       >
-        <ModernStatCard label="Invoice" value={String(ringkasan.total_tagihan)} icon="receipt_long" caption="Total tagihan" />
-        <ModernStatCard label="Sudah dibayar" value={String(ringkasan.sudah_dibayar)} icon="check_circle" caption="Lunas" accent={MODERN.success} />
-        <ModernStatCard label="Belum dibayar" value={String(ringkasan.belum_dibayar)} icon="schedule" caption="Perlu tindak lanjut" accent={MODERN.warning} />
-        <ModernStatCard label="Dokumen" value={String(ringkasan.dokumen)} icon="folder_open" caption="Tersimpan" accent={MODERN.info} />
+        {bolehPembayaran && <ModernStatCard label="Invoice" value={String(ringkasan.total_tagihan)} icon="receipt" caption="Total tagihan" />}
+        {bolehPembayaran && <ModernStatCard label="Sudah dibayar" value={String(ringkasan.sudah_dibayar)} icon="check_circle" caption="Lunas" accent={MODERN.success} />}
+        {bolehPembayaran && <ModernStatCard label="Belum dibayar" value={String(ringkasan.belum_dibayar)} icon="schedule" caption="Perlu tindak lanjut" accent={MODERN.warning} />}
+        {bolehDokumen && <ModernStatCard label="Dokumen" value={String(ringkasan.dokumen)} icon="folder_open" caption="Tersimpan" accent={MODERN.info} />}
       </Box>
 
       <Box sx={{ display: 'grid', gap: '16px', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) minmax(0, 1.4fr)' } }}>
         <Box sx={{ display: 'grid', gap: '16px', alignContent: 'start' }}>
-          <ModernCard title={t('portal.akademik')} subtitle={t('portal.akademikSub')}>
+          {bolehBeasiswa && <ModernCard title={t('portal.akademik')} subtitle={t('portal.akademikSub')}>
             <Box sx={{ p: '16px', display: 'grid', gap: '10px' }}>
               <ModernInfoRow label="Universitas" value={akademik?.universitas} />
               <ModernInfoRow label="Jurusan" value={akademik?.jurusan} />
@@ -189,7 +196,7 @@ function PortalContent({ data }: { data: PortalData }) {
               />
               <ModernInfoRow label="Status beasiswa" value={akademik?.status_beasiswa} />
             </Box>
-          </ModernCard>
+          </ModernCard>}
 
           <ModernCard title={t('portal.identitas')} subtitle={t('portal.identitasSub')}>
             <Box sx={{ p: '16px', display: 'grid', gap: '10px' }}>
@@ -204,13 +211,13 @@ function PortalContent({ data }: { data: PortalData }) {
         </Box>
 
         <Box sx={{ display: 'grid', gap: '16px', alignContent: 'start' }}>
-          <ModernCard
+          {bolehPembayaran && <ModernCard
             title={t('portal.riwayat')}
             subtitle={t('portal.riwayatSub', { jumlah: pembayaran.length, total: nominal(ringkasan.nominal_tagihan, akademik?.pembiayaan.mata_uang) })}
           >
             {pembayaran.length === 0 ? (
               <ModernEmptyState
-                icon="receipt_long"
+                icon="receipt"
                 title={t('portal.tanpaInvoice')}
                 description="Invoice akan muncul di sini setelah administrator menerbitkannya."
               />
@@ -261,7 +268,7 @@ function PortalContent({ data }: { data: PortalData }) {
                             Invoice
                           </Button>
                         ) : (
-                          <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted }}>
+                          <Typography sx={{ fontSize: '12px', color: MODERN.textMuted }}>
                             Berkas belum tersedia
                           </Typography>
                         )}
@@ -285,12 +292,12 @@ function PortalContent({ data }: { data: PortalData }) {
                 })}
               </Box>
             )}
-          </ModernCard>
+          </ModernCard>}
 
-          <ModernCard title={t('portal.dokumen')} subtitle={t('portal.dokumenSub')}>
+          {bolehDokumen && <ModernCard title={t('portal.dokumen')} subtitle={t('portal.dokumenSub')}>
             {dokumen.length === 0 ? (
               <ModernEmptyState
-                icon="folder_off"
+                icon="folder_open"
                 title={t('portal.tanpaDokumen')}
                 description="Dokumen yang diunggah administrator akan tampil di sini."
               />
@@ -339,7 +346,7 @@ function PortalContent({ data }: { data: PortalData }) {
                 ))}
               </Box>
             )}
-          </ModernCard>
+          </ModernCard>}
         </Box>
       </Box>
     </>

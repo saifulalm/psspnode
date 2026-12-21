@@ -30,6 +30,32 @@ export function requirePermission(page: string, action: Action) {
 }
 
 /**
+ * Guard peran eksplisit.
+ *
+ * `requirePermission` memakai matriks ACL legacy, dan role `siswa` memang
+ * punya `list` pada halaman `users`. Untuk tindakan yang KHUSUS administrator
+ * (mis. mengatur akses siswa), matriks itu tak cukup — peran diperiksa
+ * langsung.
+ *
+ * @param roles Peran yang boleh.
+ */
+export function requireRole(...roles: string[]) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const user = req.session?.user;
+    if (!user) {
+      next(unauthorized());
+      return;
+    }
+    const peran = user.roles.trim().toLowerCase();
+    if (!roles.map((nilai) => nilai.toLowerCase()).includes(peran)) {
+      next(forbidden('Halaman ini khusus administrator'));
+      return;
+    }
+    next();
+  };
+}
+
+/**
  * Guard akses isi halaman Dashboard.
  *
  * Paritas dengan legacy `app/views/partials/home/index.php`: dashboard

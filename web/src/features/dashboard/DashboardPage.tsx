@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 import { Alert, Box, Grid, Typography } from '@mui/material';
 import { STATUS_BEASISWA, STATUS_SISWA, canAccessDashboard } from '@pssp/shared';
 import { ModernPage } from '../../components/modern/ModernPage';
@@ -91,6 +92,12 @@ export function DashboardPage() {
   const { t } = useI18n();
   const [filter, setFilter] = useState<DashboardFilterState>(FILTER_KOSONG);
   const { user } = useAuth();
+  const lokasi = useLocation();
+
+  // R32: halaman ini dipindah ke menu "Analysis" (`/analysis`). Judul
+  // mengikuti menu yang sedang dibuka supaya dua halaman berbeda tidak
+  // memakai judul "Dashboard" yang sama.
+  const judul = lokasi.pathname.startsWith('/analysis') ? t('nav.analysis') : t('nav.dashboard');
 
   // Role `siswa`/`gubernur`/`kemenlu` tak melihat isi dashboard.
   //
@@ -182,10 +189,10 @@ export function DashboardPage() {
     return (
       <ModernPage>
         <ModernPageHeader
-          title={t('nav.dashboard')}
+          title={judul}
           subtitle={t('dasbor.sub')}
         />
-        <ModernCard title={t('nav.dashboard')} subtitle="Ringkasan tidak tersedia untuk peran Anda">
+        <ModernCard title={judul} subtitle="Ringkasan tidak tersedia untuk peran Anda">
           <Box sx={{ textAlign: 'center', py: '32px' }}>
             <Typography variant="body2" sx={{ color: MODERN.textMuted }}>
               Ringkasan dashboard hanya tersedia untuk Administrator, Kemendagri,
@@ -204,7 +211,7 @@ export function DashboardPage() {
   return (
     <ModernPage>
       <ModernPageHeader
-        title={t('nav.dashboard')}
+        title={judul}
         subtitle={t('dasbor.sub')}
       />
 

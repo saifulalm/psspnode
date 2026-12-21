@@ -116,7 +116,7 @@ export function PetaNegara({
       </Box>
 
       {tanpaGeo.length > 0 ? (
-        <Typography sx={{ fontSize: 11, color: MODERN.textMuted }}>
+        <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
           {t('demografi.petaNegara.tanpaGeo', {
             jumlah: format(tanpaGeo.length),
             nama: tanpaGeo.map((item) => item.nama).join(', '),

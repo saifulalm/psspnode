@@ -325,7 +325,7 @@ function KartuJenjang({ baris, aktif }: { baris: BeasiswaBaris; aktif: boolean }
               background: MODERN.primary,
               color: '#fff',
               fontWeight: 600,
-              fontSize: '0.6875rem',
+              fontSize: '12px',
             }}
           />
         ) : null}
@@ -519,7 +519,7 @@ export function BeasiswaDetailDrawer({
                     background: MODERN.primary,
                     color: '#fff',
                     fontWeight: 600,
-                    fontSize: '0.6875rem',
+                    fontSize: '12px',
                   }}
                 />
               ) : null}

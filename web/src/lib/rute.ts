@@ -26,6 +26,8 @@ export const RUTE = {
   dokumen: '/dokumen',
   dokumenUpload: '/dokumen-upload',
   users: '/users',
+  /** Pengaturan fitur per siswa (khusus administrator). */
+  aksesSiswa: '/akses-siswa',
   roles: '/roles',
   rolePermissions: '/role-permissions',
   profilUniversitas: '/profil-universitas',

@@ -103,7 +103,7 @@ export function ModernStatCard({
       </Typography>
 
       {caption ? (
-        <Typography component="span" sx={{ fontSize: '0.6875rem', color: MODERN.textMuted }}>
+        <Typography component="span" sx={{ fontSize: '12px', color: MODERN.textMuted }}>
           {caption}
         </Typography>
       ) : null}

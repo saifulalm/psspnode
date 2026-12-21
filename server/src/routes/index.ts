@@ -14,10 +14,13 @@ import { pembayaranRouter } from './pembayaran.routes';
 import { passwordRouter } from './password.routes';
 import { forumRouter } from './forum.routes';
 import { portalRouter } from './portal.routes';
+import { aksesSiswaRouter } from './siswa-akses.routes';
 import { siswaRouter } from './siswa.routes';
 import { reportsRouter } from './reports.routes';
+import { roleRouter } from './role.routes';
 import { uploadRouter } from './upload.routes';
 import { userRouter, permissionRouter } from './user.routes';
+import { requirePasswordChangeDone } from '../middleware/auth';
 
 /**
  * Router utama API.
@@ -26,6 +29,10 @@ import { userRouter, permissionRouter } from './user.routes';
 export const router = Router();
 
 router.use('/auth', authRouter);
+// Guard "wajib ganti kata sandi" dipasang SETELAH router auth (supaya
+// `/api/auth/me`, `/api/auth/ganti-password`, dan `/api/auth/logout` tetap
+// bisa dipakai) dan SEBELUM router domain lain.
+router.use(requirePasswordChangeDone);
 router.use('/siswa', siswaRouter);
 router.use('/beasiswa', beasiswaRouter);
 router.use('/pembayaran', pembayaranRouter);
@@ -34,7 +41,9 @@ router.use('/reports', reportsRouter);
 router.use('/password', passwordRouter);
 router.use('/uploads', uploadRouter);
 router.use('/users', userRouter);
+router.use('/roles', roleRouter);
 router.use('/portal', portalRouter);
+router.use('/akses-siswa', aksesSiswaRouter);
 router.use('/forum', forumRouter);
 
 // Arsip & Dokumen (READ-ONLY) — path sama dengan nama tabel legacy.

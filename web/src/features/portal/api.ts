@@ -94,6 +94,19 @@ export interface PortalProfilInput {
   tanggallahir?: string;
 }
 
+/** Satu fitur beserta asal keputusannya (`GET /api/portal/akses`). */
+export interface FiturAkses {
+  fitur: 'beasiswa' | 'pembayaran' | 'dokumen' | 'universitas';
+  diizinkan: boolean;
+  /** `true` bila nilai berasal dari centang administrator, bukan default data. */
+  diatur: boolean;
+}
+
+/** Akses fitur milik akun siswa yang login. */
+export function fetchPortalAkses() {
+  return apiGet<FiturAkses[]>('/api/portal/akses');
+}
+
 /** Ambil profil milik akun yang login. */
 export function fetchPortalProfil() {
   return apiGet<PortalProfilData>('/api/portal/profil');

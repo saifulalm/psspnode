@@ -324,7 +324,7 @@ export function GlobeCanvas({ data, selected, onSelect }: GlobeCanvasProps) {
                   m: 0,
                   minWidth: 30,
                   textAlign: 'right',
-                  fontSize: 10,
+                  fontSize: 12,
                   color: PETA.faint,
                   ...PETA_NUMERIC,
                 }}
@@ -335,7 +335,7 @@ export function GlobeCanvas({ data, selected, onSelect }: GlobeCanvasProps) {
                 <Box
                   component="span"
                   sx={{
-                    fontSize: 8.5,
+                    fontSize: 12,
                     fontWeight: 700,
                     letterSpacing: '0.08em',
                     textTransform: 'uppercase',
@@ -351,7 +351,7 @@ export function GlobeCanvas({ data, selected, onSelect }: GlobeCanvasProps) {
               ) : null}
             </Box>
           ))}
-          <Typography component="p" sx={{ m: 0, mt: '6px', fontSize: 9.5, color: PETA.faint }}>
+          <Typography component="p" sx={{ m: 0, mt: '6px', fontSize: 12, color: PETA.faint }}>
             Klik untuk memfilter
           </Typography>
         </Box>

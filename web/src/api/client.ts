@@ -130,6 +130,11 @@ export function apiPatch<T>(path: string, body?: unknown, options: RequestOption
   return apiRequest<T>(path, { ...options, method: 'PATCH', body });
 }
 
+/** Permintaan PUT. */
+export function apiPut<T>(path: string, body?: unknown, options: RequestOptions = {}) {
+  return apiRequest<T>(path, { ...options, method: 'PUT', body });
+}
+
 /** Permintaan DELETE. */
 export function apiDelete<T>(path: string, options: RequestOptions = {}): Promise<ApiSuccess<T>> {
   return apiRequest<T>(path, { ...options, method: 'DELETE' });

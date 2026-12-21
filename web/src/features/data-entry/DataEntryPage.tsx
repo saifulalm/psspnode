@@ -268,7 +268,7 @@ export function DataEntryPage() {
 
       <Typography
         sx={{
-          fontSize: 11,
+          fontSize: 12,
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
           color: PETA.accent,

@@ -77,7 +77,7 @@ export function SideNav({
             px: '20px',
             pt: '20px',
             pb: '8px',
-            fontSize: '0.625rem',
+            fontSize: '0.75rem',
             fontWeight: 700,
             letterSpacing: '.14em',
             textTransform: 'uppercase',
@@ -100,14 +100,40 @@ export function SideNav({
           gap: '1px',
         }}
       >
-        {items.map((item) => {
+        {items.map((item, index) => {
           const punyaAnak = Boolean(item.children && item.children.length > 0);
           const aktif = activePath === item.path;
           const anakAktif = (item.children ?? []).some((anak) => anak.path === activePath);
           const disorot = aktif || anakAktif;
 
+          // Judul kelompok hanya muncul saat kelompok BERUBAH — judul yang
+          // sama tidak diulang untuk tiap item. Item tanpa `group` memakai
+          // kelompok kosong supaya tidak membuat judul acak di tengah daftar.
+          const kelompok = item.group ?? '';
+          const kelompokSebelumnya = index > 0 ? (items[index - 1].group ?? '') : '';
+          const tampilkanJudul = !collapsed && kelompok !== '' && kelompok !== kelompokSebelumnya;
+
           return (
             <Box component="li" key={item.path} sx={{ listStyle: 'none', m: 0 }}>
+              {tampilkanJudul ? (
+                <Box
+                  data-testid="judul-kelompok-menu"
+                  sx={{
+                    px: '10px',
+                    pt: index === 0 ? '2px' : '14px',
+                    pb: '4px',
+                    // Minimal 12px — judul kelompok harus tetap terbaca.
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    letterSpacing: '.12em',
+                    textTransform: 'uppercase',
+                    color: MODERN.textMuted,
+                  }}
+                >
+                  {kelompok}
+                </Box>
+              ) : null}
+
               <Box
                 component={Link}
                 to={`/${item.path}`}

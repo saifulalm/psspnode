@@ -65,7 +65,7 @@ export function ModernInfoRow({ label, value, labelWidth = 132, hint }: ModernIn
           {tampil(value)}
         </Typography>
         {hint ? (
-          <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, lineHeight: 1.4 }}>
+          <Typography sx={{ fontSize: '12px', color: MODERN.textMuted, lineHeight: 1.4 }}>
             {hint}
           </Typography>
         ) : null}

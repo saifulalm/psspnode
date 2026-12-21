@@ -50,7 +50,7 @@ export function warnaKategori(index: number): string {
  */
 export const GAYA_SUMBU = {
   stroke: MODERN.textMuted,
-  fontSize: 11,
+  fontSize: 12,
   tickLine: false,
   axisLine: false,
   tick: { fill: MODERN.textMuted },
@@ -119,7 +119,7 @@ export function TooltipChart(props: PropsTooltipChart) {
       <Typography
         component="p"
         sx={{
-          fontSize: 11.5,
+          fontSize: 12.5,
           fontWeight: 600,
           color: MODERN.text,
           lineHeight: 1.35,
@@ -152,7 +152,7 @@ export function TooltipChart(props: PropsTooltipChart) {
           {format(angka)}
         </Typography>
         {labelSeri ? (
-          <Typography component="span" sx={{ fontSize: 11, color: MODERN.textMuted }}>
+          <Typography component="span" sx={{ fontSize: 12, color: MODERN.textMuted }}>
             {labelSeri}
           </Typography>
         ) : null}
@@ -160,7 +160,7 @@ export function TooltipChart(props: PropsTooltipChart) {
       {persen !== null ? (
         <Typography
           component="p"
-          sx={{ fontSize: 10.5, color: MODERN.textMuted, mt: '2px' }}
+          sx={{ fontSize: 12, color: MODERN.textMuted, mt: '2px' }}
         >
           {`${persen.toFixed(1)}% ${labelPorsi ?? 'dari total'}`}
         </Typography>
@@ -201,7 +201,7 @@ export function LegendaSkala({
     <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
       <Typography
         component="span"
-        sx={{ fontSize: 10.5, color: MODERN.textMuted, whiteSpace: 'nowrap' }}
+        sx={{ fontSize: 12, color: MODERN.textMuted, whiteSpace: 'nowrap' }}
       >
         {label}
       </Typography>
@@ -224,7 +224,7 @@ export function LegendaSkala({
       <Typography
         component="span"
         sx={{
-          fontSize: 10.5,
+          fontSize: 12,
           color: MODERN.textMuted,
           fontVariantNumeric: 'tabular-nums',
           whiteSpace: 'nowrap',
@@ -350,7 +350,7 @@ export function StripRingkasan({
         >
           <Typography
             component="p"
-            sx={{ fontSize: 10.5, color: MODERN.textMuted, mb: '1px' }}
+            sx={{ fontSize: 12, color: MODERN.textMuted, mb: '1px' }}
           >
             {item.label}
           </Typography>

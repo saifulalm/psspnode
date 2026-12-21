@@ -148,7 +148,7 @@ export function BarisSebaran({
         <Typography sx={{ fontSize: 13, fontWeight: 600, color: PETA.text, ...PETA_NUMERIC }}>
           {total}
         </Typography>
-        <Typography sx={{ fontSize: 11, color: PETA.faint, ...PETA_NUMERIC }}>{porsi}%</Typography>
+        <Typography sx={{ fontSize: 12, color: PETA.faint, ...PETA_NUMERIC }}>{porsi}%</Typography>
       </Box>
     </Box>
   );
@@ -176,7 +176,7 @@ export function KartuKpi({
     >
       <Typography
         sx={{
-          fontSize: 11,
+          fontSize: 12,
           color: PETA.faint,
           textTransform: 'uppercase',
           letterSpacing: '0.04em',
@@ -198,7 +198,7 @@ export function KartuKpi({
         {nilai}
       </Typography>
       {catatan ? (
-        <Typography sx={{ fontSize: 11, color: PETA.muted, mt: '2px' }}>{catatan}</Typography>
+        <Typography sx={{ fontSize: 12, color: PETA.muted, mt: '2px' }}>{catatan}</Typography>
       ) : null}
     </Box>
   );

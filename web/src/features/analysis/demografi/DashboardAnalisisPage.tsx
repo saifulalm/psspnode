@@ -164,7 +164,7 @@ export function DashboardAnalisisPage() {
       <DashboardHeader cari={cari} onCari={setCari}>
         {cari.trim() !== '' ? (
           <Box sx={{ mt: '8px' }}>
-            <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>
+            <Typography sx={{ fontSize: 13, color: MODERN.textMuted }}>
               {jumlahCari > 0
                 ? t('demografi.header.hasilCari', {
                     jumlah: format(jumlahCari),
@@ -371,20 +371,20 @@ export function DashboardAnalisisPage() {
             boxShadow: MODERN_SHADOW.sm,
           }}
         >
-          <Typography sx={{ fontSize: 12, fontWeight: 600, color: MODERN.text }}>
+          <Typography sx={{ fontSize: 13, fontWeight: 600, color: MODERN.text }}>
             {t('demografi.satuan.judul')}
           </Typography>
           <Stack spacing="4px" sx={{ mt: '6px' }}>
-            <Typography sx={{ fontSize: 11.5, color: MODERN.textMuted }}>
+            <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
               {t('demografi.satuan.penerima', {
                 peserta: format(data.kpi.penerimaBeasiswa),
                 baris: format(data.kpi.barisBeasiswa),
               })}
             </Typography>
-            <Typography sx={{ fontSize: 11.5, color: MODERN.textMuted }}>
+            <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
               {t('demografi.satuan.baris')}
             </Typography>
-            <Typography sx={{ fontSize: 11.5, color: MODERN.textMuted }}>
+            <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
               {t('demografi.satuan.gender')}
             </Typography>
           </Stack>

@@ -12,6 +12,7 @@ import {
 } from '../controllers/user-admin.controller';
 import { requireAuth, requireCsrf } from '../middleware/auth';
 import { requirePermission } from '../middleware/rbac';
+import { requireNotSiswa } from '../middleware/blokirSiswa';
 import { validateBody, validateQuery } from '../middleware/errorHandler';
 import { roleUpdateSchema, studentOptionQuerySchema } from '../services/user-admin.schema';
 
@@ -33,6 +34,7 @@ userRouter.get('/permissions/me', requireAuth, myPermissionsHandler);
 userRouter.get(
   '/students/options',
   requireAuth,
+  requireNotSiswa(),
   requirePermission('users', 'list'),
   validateQuery(studentOptionQuerySchema),
   studentOptionsHandler,
@@ -46,11 +48,16 @@ userRouter.post(
   createStudentAccountHandler,
 );
 
-userRouter.get('/', requireAuth, requirePermission('users', 'list'), listUsersHandler);
+// Daftar akun & matriks role: role `siswa` DITOLAK. ACL legacy memberi
+// role `siswa` aksi `list` pada halaman `users` (paritas `libs/ACL.php`),
+// tapi karena semua mahasiswa satu role, jalur itu membocorkan daftar
+// seluruh akun. Matriks ACL sendiri tak diubah — paritas tetap utuh.
+userRouter.get('/', requireAuth, requireNotSiswa(), requirePermission('users', 'list'), listUsersHandler);
 
 userRouter.get(
   '/permissions',
   requireAuth,
+  requireNotSiswa(),
   requirePermission('users', 'list'),
   permissionMatrixHandler,
 );

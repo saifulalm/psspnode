@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { ensureForum } from './ensure-forum.mjs';
+import { ensureSiswaAkses } from './ensure-siswa-akses.mjs';
 
 /**
  * Menyiapkan database test terpisah (`<nama_db>_test`) dengan menyalin
@@ -159,6 +160,7 @@ async function main() {
   }
 
   await ensureForum(target);
+  await ensureSiswaAkses(target);
   const hasil = await target.$queryRawUnsafe(`
     SELECT count(*)::int AS jumlah FROM pg_tables WHERE schemaname = 'public'
   `);

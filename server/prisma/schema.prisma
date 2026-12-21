@@ -459,6 +459,7 @@ model Siswa {
   updated_at DateTime?
   deleted_at DateTime?
   beasiswaSiswa Beasiswa[]
+  aksesSiswa SiswaAkses[]
   dokumenSiswa Dokumen[]
   dokumen_uploadSiswa DokumenUpload[]
   indeks_akademikSiswa IndeksAkademik[]
@@ -512,6 +513,8 @@ model Users {
   roles String
   password_expire_date DateTime?
   password_reset_key String?
+  /** Akun wajib mengganti kata sandi sebelum boleh memakai aplikasi. */
+  must_change_password Boolean @default(false) @map("must_change_password")
   created_at DateTime?
   updated_at DateTime?
   provinsi String?
@@ -569,18 +572,66 @@ model ReportConfig {
   @@index([user_id])
   @@map("report_configs")
 }
+model ForumKategori {
+  id        BigInt         @id @default(autoincrement())
+  slug      String        @unique @db.VarChar(80)
+  nama      String        @db.VarChar(120)
+  deskripsi String?
+  urutan    Int           @default(0)
+  created_at DateTime     @default(now())
+  updated_at DateTime     @default(now())
+  topik     ForumPosting[]
+  @@map("forum_kategori")
+}
+
+/// Pengaturan forum (baris tunggal `id = 1`) — nama & deskripsi yang diatur administrator.
+model ForumPengaturan {
+  id         Int      @id @default(1)
+  nama       String   @db.VarChar(120)
+  deskripsi  String?
+  updated_at DateTime @default(now())
+  updated_by BigInt?
+  @@map("forum_pengaturan")
+}
+
+/// Hak akses fitur per siswa — administrator menentukan centang per siswa.
+/// Baris hanya ada bila administrator pernah mengaturnya; bila belum ada,
+/// server memakai default turunan data (lihat `siswa-akses.service.ts`).
+model SiswaAkses {
+  id         BigInt   @id @default(autoincrement())
+  siswa_id   BigInt
+  fitur      String   @db.VarChar(40)
+  diizinkan  Boolean  @default(false)
+  diatur_oleh BigInt?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  siswa      Siswa    @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  @@unique([siswa_id, fitur])
+  @@index([siswa_id])
+  @@map("siswa_akses")
+}
+
 model ForumPosting {
   id BigInt @id @default(autoincrement())
   parent_id BigInt?
   user_id BigInt
+  kategori_id BigInt
   judul String? @db.VarChar(160)
   isi String
+  /** Jumlah kali topik dibuka — ditampilkan di kolom "dilihat" ala forum umum. */
+  views Int @default(0)
+  /** Topik disematkan di atas daftar kategori. */
+  dipin Boolean @default(false)
+  /** Topik terkunci — masih dibaca, tak bisa dibalas. */
+  dikunci Boolean @default(false)
   created_at DateTime @default(now())
   deleted_at DateTime?
   penulis Users @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  kategori ForumKategori @relation(fields: [kategori_id], references: [id], onDelete: Restrict)
   induk ForumPosting? @relation("ForumBalasan", fields: [parent_id], references: [id], onDelete: Restrict)
   balasan ForumPosting[] @relation("ForumBalasan")
   @@index([parent_id, deleted_at, id])
   @@index([user_id])
+  @@index([kategori_id, dipin, id])
   @@map("forum_posting")
 }

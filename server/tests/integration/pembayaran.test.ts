@@ -468,6 +468,24 @@ describe('Pembayaran — opsi dropdown', () => {
     expect(response.body.data.provinsi).toContain('Papua');
     expect(response.body.data.kabkota).toContain('Jayapura');
   });
+
+  it('role provinsi mendapat opsi tanpa error validasi Prisma', async () => {
+    // Regresi: predicate row-scope versi relasi (`{ siswa: {...} }`) tak
+    // dikenal Prisma saat query ke tabel `siswa` → 500 PrismaClientValidationError.
+    await createSiswa({
+      nama: 'Nanda Putri',
+      email: uniqueEmail('siswa'),
+      provinsi: 'Papua',
+      kabkota: 'Jayapura',
+    });
+
+    const { agent } = await loginAgent(app, provinsiEmail, 'Rahasia123!');
+    const response = await agent.get('/api/pembayaran/options');
+
+    expect(response.status).toBe(200);
+    // Row-scope province: hanya provinsi Papua.
+    expect(response.body.data.provinsi).toEqual(['Papua']);
+  });
 });
 
 describe('Beasiswa multi-jenjang — GET /api/siswa/:id/beasiswa', () => {

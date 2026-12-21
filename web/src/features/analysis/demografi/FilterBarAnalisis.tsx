@@ -91,7 +91,7 @@ export function FilterBarAnalisis({
             startIcon={<RestartAltOutlinedIcon />}
             onClick={onReset}
             disabled={!adaFilter || sibuk}
-            sx={{ fontSize: 12, textTransform: 'none' }}
+            sx={{ fontSize: 13, textTransform: 'none' }}
           >
             {t('demografi.filter.reset')}
           </Button>
@@ -101,7 +101,7 @@ export function FilterBarAnalisis({
             startIcon={<FileDownloadOutlinedIcon />}
             onClick={onUnduh}
             disabled={sibuk}
-            sx={{ fontSize: 12, textTransform: 'none' }}
+            sx={{ fontSize: 13, textTransform: 'none' }}
           >
             {t('demografi.filter.unduh')}
           </Button>
@@ -220,7 +220,7 @@ function Dropdown({
         id={`${id}-label`}
         htmlFor={id}
         sx={{
-          fontSize: 11,
+          fontSize: 12.5,
           color: MODERN.textMuted,
           '&.Mui-focused': { color: MODERN.primary },
         }}
@@ -234,7 +234,7 @@ function Dropdown({
         onChange={(event) => onUbah(event.target.value)}
         displayEmpty
         sx={{
-          fontSize: 12.5,
+          fontSize: 13,
           borderRadius: `${MODERN_RADIUS.control}px`,
           '& .MuiSelect-select': { py: '10px' },
         }}
@@ -246,7 +246,7 @@ function Dropdown({
           </MenuItem>
         ) : (
           opsi.map((isi) => (
-            <MenuItem key={isi} value={isi} sx={{ fontSize: 12.5 }}>
+            <MenuItem key={isi} value={isi} sx={{ fontSize: 13 }}>
               {isi}
             </MenuItem>
           ))

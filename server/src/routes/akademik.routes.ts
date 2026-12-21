@@ -15,6 +15,7 @@ import {
 } from '../controllers/akademik.controller';
 import { requireAuth } from '../middleware/auth';
 import { requirePermission } from '../middleware/rbac';
+import { requireFiturSiswa } from '../middleware/fiturSiswa';
 import { validateBody, validateQuery } from '../middleware/errorHandler';
 import {
   cocokAkademikQuerySchema,
@@ -36,7 +37,9 @@ import {
  * (`add`/`edit`/`delete`) persis seperti matriks ACL legacy.
  */
 export const universitasRouter = Router();
-universitasRouter.use(requireAuth);
+
+// Role siswa hanya melihat modul yang diaktifkan administrator untuk dirinya.
+universitasRouter.use(requireAuth, requireFiturSiswa('universitas'));
 
 universitasRouter.get(
   '/',
@@ -68,7 +71,8 @@ universitasRouter.delete(
 );
 
 export const jurusanRouter = Router();
-jurusanRouter.use(requireAuth);
+// Jurusan & ringkasan akademik termasuk modul "Profil Universitas".
+jurusanRouter.use(requireAuth, requireFiturSiswa('universitas'));
 jurusanRouter.get(
   '/',
   requirePermission('jurusan', 'list'),
@@ -94,7 +98,8 @@ jurusanRouter.delete(
 );
 
 export const akademikRouter = Router();
-akademikRouter.use(requireAuth);
+// Jurusan & ringkasan akademik termasuk modul "Profil Universitas".
+akademikRouter.use(requireAuth, requireFiturSiswa('universitas'));
 akademikRouter.get(
   '/ringkasan',
   requirePermission('universitas', 'list'),

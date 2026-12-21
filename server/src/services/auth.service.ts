@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import type { CurrentUser } from '@pssp/shared';
 import { prisma } from '../lib/prisma';
 import { AppError } from '../lib/errors';
+import { cariSiswaByEmail, pastikanAkunSiswa } from './siswa-akun.service';
 
 /**
  * Normalisasi prefix hash bcrypt.
@@ -46,6 +47,12 @@ const DUMMY_BCRYPT_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZd
  * User yang di-soft-delete, berstatus non-aktif, atau belum terverifikasi
  * emailnya dianggap gagal login.
  *
+ * MODE SISWA (beda dari petugas): alamat login adalah EMAIL profil peserta.
+ * Bila peserta dengan email itu belum punya akun, akun dibuat otomatis dengan
+ * kata sandi awal `Pssp123` dan flag `must_change_password` — jadi siswa bisa
+ * langsung masuk tanpa menunggu administrator, tapi WAJIB mengganti kata
+ * sandi pada masuk pertama.
+ *
  * @param opsi.mode `petugas` (default) menerima username ATAU email;
  *                   `siswa` hanya menerima email dan hanya akun role `siswa`.
  */
@@ -64,16 +71,18 @@ export async function login(
     throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
   }
 
+  if (modeSiswa) {
+    return loginSiswa(identitas, password);
+  }
+
   // Cari berdasarkan email ATAU username (nama). Legacy memakai
   // `where("name", $username)->orWhere("email", $username)`.
   const user = await prisma.users.findFirst({
     where: {
-      OR: modeSiswa
-        ? [{ email: { equals: identitas, mode: 'insensitive' } }]
-        : [
-            { email: { equals: identitas, mode: 'insensitive' } },
-            { name: { equals: identitas, mode: 'insensitive' } },
-          ],
+      OR: [
+        { email: { equals: identitas, mode: 'insensitive' } },
+        { name: { equals: identitas, mode: 'insensitive' } },
+      ],
       deleted_at: null,
     },
   });
@@ -115,6 +124,121 @@ export async function login(
   return toCurrentUser(user);
 }
 
+/**
+ * Login siswa — alamat login adalah EMAIL profil peserta.
+ *
+ * Alur:
+ * 1. cari baris `siswa` berdasarkan email profil,
+ * 2. bila belum punya akun → buat otomatis (kata sandi awal `Pssp123`,
+ *    `must_change_password = true`),
+ * 3. verifikasi kata sandi seperti login biasa.
+ *
+ * Pesan error tetap tunggal (`INVALID_CREDENTIALS`) supaya tak membocorkan
+ * email mana yang terdaftar.
+ *
+ * @param email Email profil yang diketik.
+ * @param password Kata sandi yang diketik.
+ */
+async function loginSiswa(email: string, password: string): Promise<CurrentUser> {
+  const siswa = await cariSiswaByEmail(email);
+
+  // Akun siswa LAMA boleh tetap masuk walau baris `siswa`-nya belum ada
+  // (akun lama tidak boleh ikut berubah). Profil dipakai untuk membuat
+  // akun baru, bukan untuk memblokir akun yang sudah ada.
+  if (!siswa) {
+    const userLama = await prisma.users.findFirst({
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+        roles: { equals: 'siswa', mode: 'insensitive' },
+        deleted_at: null,
+      },
+    });
+
+    if (!userLama) {
+      await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+      throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+    }
+
+    return verifikasiSiswa(userLama, password);
+  }
+
+  // Belum punya akun → buat sekarang dengan kata sandi awal.
+  // Kegagalan di sini (mis. email bentrok dengan akun role lain) tak boleh
+  // membocorkan informasi soal email mana yang terdaftar — jadi dikembalikan
+  // sebagai kredensial tak sah, sama seperti kasus lain.
+  if (!siswa.user_id) {
+    try {
+      await pastikanAkunSiswa(Number(siswa.id));
+    } catch {
+      await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+      throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+    }
+  }
+
+  const user = await prisma.users.findFirst({
+    where: {
+      email: { equals: email, mode: 'insensitive' },
+      deleted_at: null,
+    },
+  });
+
+  if (!user) {
+    await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+    throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+  }
+
+  return verifikasiSiswa(user, password);
+}
+
+/**
+ * Verifikasi kata sandi akun siswa + cek status akun.
+ *
+ * @param user Baris `users` kandidat.
+ * @param password Kata sandi yang diketik.
+ */
+async function verifikasiSiswa(
+  user: {
+    id: bigint;
+    name: string;
+    email: string;
+    password: string;
+    roles: string;
+    provinsi: string | null;
+    kabkota: string | null;
+    profile_photo: string | null;
+    must_change_password: boolean;
+    email_status?: string | null;
+    account_status?: string | null;
+  },
+  password: string,
+): Promise<CurrentUser> {
+  if (user.roles.trim().toLowerCase() !== 'siswa') {
+    await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+    throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+  }
+
+  if ((user.email_status ?? '').toLowerCase() !== 'verified') {
+    throw new AppError(
+      403,
+      'EMAIL_NOT_VERIFIED',
+      'Email Anda belum diverifikasi. Silakan hubungi administrator untuk verifikasi.',
+    );
+  }
+
+  const statusAkun = (user.account_status ?? '').toLowerCase();
+  if (!LOGIN_ALLOWED_ACCOUNT_STATUS.includes(statusAkun as 'active' | 'pending')) {
+    await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+    throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+  }
+
+  const valid = await bcrypt.compare(password, normalizeBcryptHash(user.password));
+  if (!valid) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS);
+  }
+
+  return toCurrentUser(user);
+}
+
 /** Ambil profil user berdasarkan id (dipakai `GET /api/auth/me`). */
 export async function getUserById(id: number): Promise<CurrentUser | null> {
   const user = await prisma.users.findFirst({
@@ -132,6 +256,7 @@ export function toCurrentUser(user: {
   provinsi: string | null;
   kabkota: string | null;
   profile_photo: string | null;
+  must_change_password?: boolean | null;
 }): CurrentUser {
   return {
     id: Number(user.id),
@@ -141,5 +266,6 @@ export function toCurrentUser(user: {
     provinsi: user.provinsi,
     kabkota: user.kabkota,
     profile_photo: user.profile_photo,
+    wajib_ganti_password: user.must_change_password === true,
   };
 }

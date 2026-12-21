@@ -47,7 +47,7 @@ export function LanguageSwitcher() {
               minWidth: 32,
               px: '7px',
               borderRadius: '6px',
-              fontSize: '0.6875rem',
+              fontSize: '0.75rem',
               fontWeight: 700,
               letterSpacing: '.04em',
               bgcolor: aktif ? MODERN.surface : 'transparent',

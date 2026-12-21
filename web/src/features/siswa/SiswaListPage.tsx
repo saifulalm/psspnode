@@ -366,18 +366,18 @@ export function SiswaListPage() {
           mb: '20px',
         }}
       >
-        <ModernStatCard label={t('siswa.kpiTotal')} value={String(total)} icon="groups" caption={t('siswa.kpiTotalCatatan')} />
+        <ModernStatCard label={t('siswa.kpiTotal')} value={String(total)} icon="group" caption={t('siswa.kpiTotalCatatan')} />
         <ModernStatCard
           label={t('siswa.kpiPria')}
           value={String(pria)}
-          icon="male"
+          icon="person_outline"
           accent={MODERN.info}
           caption={t('siswa.kpiHalaman')}
         />
         <ModernStatCard
           label={t('siswa.kpiWanita')}
           value={String(wanita)}
-          icon="female"
+          icon="person"
           accent={MODERN.primary}
           caption={t('siswa.kpiHalaman')}
         />

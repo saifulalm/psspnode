@@ -166,7 +166,7 @@ export function CampusStage({ label, tinggi = 460 }: CampusStageProps) {
           bottom: '12px',
           m: 0,
           fontFamily: ATRIUM_TEXT_FONT,
-          fontSize: '11px',
+          fontSize: '12px',
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
           color: ATRIUM.faint,

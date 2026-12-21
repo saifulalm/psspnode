@@ -16,6 +16,18 @@ export const requestResetSchema = z.object({
 });
 
 /**
+ * Body penggantian kata sandi oleh pengguna yang sedang login.
+ *
+ * `password_lama` wajib — pemeriksaan session saja tak cukup, kata sandi
+ * lama harus dicocokkan sebelum boleh mengganti.
+ */
+export const gantiPasswordSchema = z.object({
+  password_lama: z.string().min(1, 'Kata sandi lama wajib diisi'),
+  password: z.string().min(8, 'Kata sandi minimal 8 karakter'),
+  cpassword: z.string().min(8, 'Konfirmasi kata sandi minimal 8 karakter'),
+});
+
+/**
  * Body penetapan kata sandi baru.
  *
  * `password` dan `cpassword` keduanya wajib — kecocokannya diperiksa di
@@ -33,6 +45,9 @@ export const resetPasswordSchema = z.object({
 
 /** Tipe body permintaan tautan reset. */
 export type RequestResetInput = z.infer<typeof requestResetSchema>;
+
+/** Tipe body penggantian kata sandi. */
+export type GantiPasswordInput = z.infer<typeof gantiPasswordSchema>;
 
 /** Tipe body penetapan kata sandi baru. */
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

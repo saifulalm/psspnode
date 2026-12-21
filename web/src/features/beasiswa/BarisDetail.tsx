@@ -52,7 +52,7 @@ export function BarisDetail({
           {kosong ? t('umum.belumTercatat') : value}
         </Typography>
         {hint ? (
-          <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '2px', lineHeight: 1.45 }}>
+          <Typography sx={{ fontSize: '12px', color: MODERN.textMuted, mt: '2px', lineHeight: 1.45 }}>
             {hint}
           </Typography>
         ) : null}

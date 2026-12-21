@@ -430,7 +430,7 @@ export function AnalisisDetailPanel({
   const barisChip = (label: string, isi: ReactNode) => (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
       <Typography
-        sx={{ fontSize: 11, fontWeight: 700, color: PETA.faint, minWidth: 52, flexShrink: 0 }}
+        sx={{ fontSize: 12, fontWeight: 700, color: PETA.faint, minWidth: 52, flexShrink: 0 }}
       >
         {label}
       </Typography>
@@ -485,7 +485,7 @@ export function AnalisisDetailPanel({
             <Typography
               component="p"
               sx={{
-                fontSize: 10.5,
+                fontSize: 12,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
                 fontWeight: 700,
@@ -887,28 +887,28 @@ export function AnalisisDetailPanel({
                         <Chip
                           size="small"
                           label={t('analisis.detailJenjangAwal', { jenjang: row.jenjangAwal })}
-                          sx={{ height: 22, fontSize: 11, bgcolor: PETA.accentSoft, color: PETA.accent }}
+                          sx={{ height: 22, fontSize: 12, bgcolor: PETA.accentSoft, color: PETA.accent }}
                         />
                       ) : null}
                       {dimensi !== 'jenjang' && row.jenjang ? (
                         <Chip
                           size="small"
                           label={row.jenjang}
-                          sx={{ height: 22, fontSize: 11, bgcolor: PETA.surfaceMuted }}
+                          sx={{ height: 22, fontSize: 12, bgcolor: PETA.surfaceMuted }}
                         />
                       ) : null}
                       {dimensi !== 'status_siswa' && row.statusSiswa ? (
                         <Chip
                           size="small"
                           label={row.statusSiswa}
-                          sx={{ height: 22, fontSize: 11, bgcolor: PETA.surfaceMuted }}
+                          sx={{ height: 22, fontSize: 12, bgcolor: PETA.surfaceMuted }}
                         />
                       ) : null}
                       {dimensi !== 'status_beasiswa' && row.statusBeasiswa ? (
                         <Chip
                           size="small"
                           label={row.statusBeasiswa}
-                          sx={{ height: 22, fontSize: 11, bgcolor: PETA.surfaceMuted }}
+                          sx={{ height: 22, fontSize: 12, bgcolor: PETA.surfaceMuted }}
                         />
                       ) : null}
                       {row.ipk === null ? null : (
@@ -917,7 +917,7 @@ export function AnalisisDetailPanel({
                           label={`IPK ${row.ipk.toFixed(2)}`}
                           sx={{
                             height: 22,
-                            fontSize: 11,
+                            fontSize: 12,
                             ...PETA_NUMERIC,
                             bgcolor: PETA.accentSoft,
                             color: PETA.accentDark,

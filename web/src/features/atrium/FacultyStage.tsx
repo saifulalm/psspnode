@@ -152,7 +152,7 @@ export function FacultyStage({ kampus, jurusanTerpilih, onPilih, tinggi = 420 }:
           left: '14px',
           bottom: '10px',
           m: 0,
-          fontSize: '10.5px',
+          fontSize: '12px',
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
           color: ATRIUM.faint,

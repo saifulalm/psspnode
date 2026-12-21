@@ -3,6 +3,7 @@ import {
   getPortalProfilHandler,
   updatePortalProfilHandler,
 } from '../controllers/portal.controller';
+import { aksesSiswaSendiriHandler } from '../controllers/siswa-akses.controller';
 import { portalOverviewHandler } from '../controllers/user-admin.controller';
 import { requireAuth, requireCsrf } from '../middleware/auth';
 import { validateBody } from '../middleware/errorHandler';
@@ -19,6 +20,9 @@ export const portalRouter = Router();
 
 portalRouter.get('/me', requireAuth, portalOverviewHandler);
 portalRouter.get('/profil', requireAuth, getPortalProfilHandler);
+
+// Akses fitur milik siswa yang login — sumber kebenaran menu portal.
+portalRouter.get('/akses', requireAuth, aksesSiswaSendiriHandler);
 portalRouter.patch(
   '/profil',
   requireAuth,

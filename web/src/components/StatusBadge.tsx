@@ -40,7 +40,8 @@ export function StatusBadge({ value }: StatusBadgeProps) {
       style={{
         display: 'inline-block',
         padding: '0.25em 0.4em',
-        fontSize: '75%',
+        // 75% relatif menyusut ke 10.5px pada parent 14px — pakai 12px absolut.
+        fontSize: '12px',
         fontWeight: 700,
         lineHeight: 1,
         textAlign: 'center',

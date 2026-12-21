@@ -210,7 +210,7 @@ export function AppLogDetailModal({ baris, onClose }: AppLogDetailModalProps) {
           }}
         >
           <span className="material-icons" style={{ fontSize: 20 }}>
-            receipt_long
+            receipt
           </span>
         </Box>
 
@@ -269,14 +269,14 @@ export function AppLogDetailModal({ baris, onClose }: AppLogDetailModalProps) {
               py: { xs: '16px', sm: '18px' },
             }}
           >
-            <Section judul="Peristiwa" ikon="bolt">
+            <Section judul="Peristiwa" ikon="flash_on">
               <ModernInfoRow label="Waktu" value={formatWaktuLokal(baris.timestamp)} />
               <ModernInfoRow label="Aksi" value={baris.action} />
               <ModernInfoRow label="Tabel" value={baris.table_name} />
               <ModernInfoRow label="Record ID" value={baris.record_id} />
             </Section>
 
-            <Section judul="Akses" ikon="badge">
+            <Section judul="Akses" ikon="verified_user">
               <ModernInfoRow label="User ID" value={baris.user_id} />
               <ModernInfoRow label="IP Server" value={baris.server_ip} />
               <ModernInfoRow label="URL" value={baris.request_url} labelWidth={104} />
@@ -284,7 +284,7 @@ export function AppLogDetailModal({ baris, onClose }: AppLogDetailModalProps) {
 
             <Section
               judul="Request Data"
-              ikon="data_object"
+              ikon="code"
               aksi={
                 <Button
                   size="small"
@@ -334,7 +334,7 @@ export function AppLogDetailModal({ baris, onClose }: AppLogDetailModalProps) {
             </Section>
 
             {baris.sql_query ? (
-              <Section judul="SQL Query" ikon="database">
+              <Section judul="SQL Query" ikon="storage">
                 <BlokTeks teks={baris.sql_query} tinggiMaks={200} />
               </Section>
             ) : null}

@@ -51,7 +51,7 @@ export function PanelIpk({
       testId="panel-ipk"
     >
       {ipk.total === 0 ? (
-        <Box sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
+        <Box sx={{ fontSize: 13, color: MODERN.textMuted }}>
           {t('demografi.ipk.takAdaData')}
         </Box>
       ) : (
@@ -84,7 +84,7 @@ export function PanelIpk({
                 >
                   <Typography
                     sx={{
-                      fontSize: 10,
+                      fontSize: 12,
                       color: MODERN.textMuted,
                       fontVariantNumeric: 'tabular-nums',
                       mb: '2px',
@@ -113,7 +113,7 @@ export function PanelIpk({
                   />
                   <Typography
                     sx={{
-                      fontSize: 9.5,
+                      fontSize: 12,
                       color: MODERN.textMuted,
                       mt: '4px',
                       fontVariantNumeric: 'tabular-nums',
@@ -159,7 +159,7 @@ export function PanelIpk({
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: 12.5, color: MODERN.text }}>
+                  <Typography sx={{ fontSize: 13, color: MODERN.text }}>
                     {terjemahLabel(item.label, t)}
                   </Typography>
                   <Box
@@ -194,7 +194,7 @@ export function PanelIpk({
                   </Typography>
                   <Typography
                     sx={{
-                      fontSize: 11,
+                      fontSize: 12.5,
                       color: MODERN.textMuted,
                       fontVariantNumeric: 'tabular-nums',
                     }}

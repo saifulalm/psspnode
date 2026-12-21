@@ -34,7 +34,7 @@ export function PanelSebaran({
   return (
     <Panel judul={judul} catatan={catatan} testId={testId}>
       {daftar.length === 0 ? (
-        <Box sx={{ fontSize: 12.5, color: MODERN.textMuted }}>{kosong}</Box>
+        <Box sx={{ fontSize: 13, color: MODERN.textMuted }}>{kosong}</Box>
       ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           {daftar.map((item) => (

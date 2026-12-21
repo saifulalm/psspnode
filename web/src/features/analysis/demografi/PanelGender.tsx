@@ -48,7 +48,7 @@ export function PanelGender({
   return (
     <Panel judul={judul} catatan={catatan} testId="panel-gender">
       {daftar.length === 0 || total === 0 ? (
-        <Box sx={{ fontSize: 12.5, color: MODERN.textMuted }}>{kosong}</Box>
+        <Box sx={{ fontSize: 13, color: MODERN.textMuted }}>{kosong}</Box>
       ) : (
         <>
           {/* Busur semi-lingkaran */}
@@ -110,7 +110,7 @@ export function PanelGender({
               >
                 {format(total)}
               </Typography>
-              <Typography sx={{ fontSize: 10, color: MODERN.textMuted }}>
+              <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>
                 {t('demografi.gender.total')}
               </Typography>
             </Box>
@@ -128,12 +128,12 @@ export function PanelGender({
                     gap: '8px',
                   }}
                 >
-                  <Typography sx={{ fontSize: 12.5, color: MODERN.text }}>
+                  <Typography sx={{ fontSize: 13, color: MODERN.text }}>
                     {item.label}
                   </Typography>
                   <Typography
                     sx={{
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: 600,
                       color: MODERN.text,
                       fontVariantNumeric: 'tabular-nums',

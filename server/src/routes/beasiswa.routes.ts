@@ -10,6 +10,7 @@ import {
 } from '../controllers/beasiswa.controller';
 import { requireAuth, requireCsrf } from '../middleware/auth';
 import { requirePermission } from '../middleware/rbac';
+import { requireFiturSiswa } from '../middleware/fiturSiswa';
 import { validateBody, validateQuery } from '../middleware/errorHandler';
 import { beasiswaQuerySchema } from '../repositories/query.schema';
 import {
@@ -22,6 +23,9 @@ import {
  * RBAC ditegakkan di server — menyembunyikan tombol di UI bukan penjaga tunggal.
  */
 export const beasiswaRouter = Router();
+
+// Role siswa hanya melihat modul yang diaktifkan administrator untuk dirinya.
+beasiswaRouter.use(requireAuth, requireFiturSiswa('beasiswa'));
 
 beasiswaRouter.get(
   '/',

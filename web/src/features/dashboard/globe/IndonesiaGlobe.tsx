@@ -226,7 +226,7 @@ function PilarData({
                     border: `1px solid ${PETA.borderStrong}`,
                     boxShadow: '0 6px 18px rgba(27,26,23,0.16)',
                     color: PETA.text,
-                    fontSize: 11,
+                    fontSize: 12,
                     lineHeight: 1.3,
                     whiteSpace: 'nowrap',
                   }}
@@ -238,7 +238,7 @@ function PilarData({
                   {teratas ? (
                     <span
                       style={{
-                        fontSize: 8.5,
+                        fontSize: 12,
                         fontWeight: 700,
                         letterSpacing: '0.08em',
                         textTransform: 'uppercase',

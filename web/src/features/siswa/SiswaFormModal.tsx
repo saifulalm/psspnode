@@ -1472,7 +1472,7 @@ function PanelBeasiswa({
             >
               Jenjang Kedua
             </Typography>
-            <Typography component="p" sx={{ fontSize: '0.6875rem', color: MODERN.textMuted }}>
+            <Typography component="p" sx={{ fontSize: '12px', color: MODERN.textMuted }}>
               Opsional — untuk peserta yang melanjutkan ke jenjang berikutnya
             </Typography>
           </Box>
@@ -1879,7 +1879,7 @@ function RingkasanBaris({ label, nilai }: { label: string; nilai?: string | null
         minWidth: 0,
       }}
     >
-      <Typography component="span" sx={{ display: 'block', fontSize: '0.6875rem', color: MODERN.textMuted }}>
+      <Typography component="span" sx={{ display: 'block', fontSize: '12px', color: MODERN.textMuted }}>
         {label}
       </Typography>
       <Typography
@@ -1972,7 +1972,7 @@ function KartuBagian({ judul, deskripsi, ikon, children }: KartuBagianProps) {
             {judul}
           </Typography>
           {deskripsi ? (
-            <Typography component="p" sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, lineHeight: 1.3 }}>
+            <Typography component="p" sx={{ fontSize: '12px', color: MODERN.textMuted, lineHeight: 1.3 }}>
               {deskripsi}
             </Typography>
           ) : null}

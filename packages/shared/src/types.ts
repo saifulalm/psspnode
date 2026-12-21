@@ -37,6 +37,14 @@ export interface CurrentUser {
   provinsi: string | null;
   kabkota: string | null;
   profile_photo: string | null;
+  /**
+   * Akun wajib mengganti kata sandi sebelum boleh memakai aplikasi.
+   *
+   * TRUE hanya untuk akun siswa yang dibuat otomatis dengan kata sandi
+   * awal — saat pertama masuk wajib mengganti kata sandi itu. Server yang
+   * menegakkan (bukan cuma redirect di UI).
+   */
+  wajib_ganti_password: boolean;
 }
 
 /** Hasil `GET /api/auth/me` — user + hak akses. */

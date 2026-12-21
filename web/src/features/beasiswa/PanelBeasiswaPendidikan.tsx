@@ -100,7 +100,7 @@ function KotakKpi({
     >
       <Typography
         sx={{
-          fontSize: '0.625rem',
+          fontSize: '12px',
           fontWeight: 700,
           letterSpacing: '0.04em',
           color: MODERN.textMuted,
@@ -122,7 +122,7 @@ function KotakKpi({
         {nilai ?? '—'}
       </Typography>
       {hint ? (
-        <Typography sx={{ mt: '2px', fontSize: '0.625rem', color: MODERN.textMuted, lineHeight: 1.4 }}>
+        <Typography sx={{ mt: '2px', fontSize: '12px', color: MODERN.textMuted, lineHeight: 1.4 }}>
           {hint}
         </Typography>
       ) : null}
@@ -183,7 +183,7 @@ function LegendaStatusAkademik() {
         borderTop: `1px dashed ${MODERN.border}`,
       }}
     >
-      <Typography sx={{ fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.04em', color: MODERN.textMuted, textTransform: 'uppercase' }}>
+      <Typography sx={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.04em', color: MODERN.textMuted, textTransform: 'uppercase' }}>
         Keterangan Status Akademik
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '10px', mt: '6px' }}>
@@ -198,7 +198,7 @@ function LegendaStatusAkademik() {
                 background: PETA_STATUS_AKADEMIK[kategori].warna,
               }}
             />
-            <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted }}>{kategori}</Typography>
+            <Typography sx={{ fontSize: '12px', color: MODERN.textMuted }}>{kategori}</Typography>
           </Box>
         ))}
       </Box>
@@ -256,7 +256,7 @@ function TabelRiwayatPendidikan({ baris }: { baris: BeasiswaBaris[] }) {
                 sx={{
                   background: MODERN.text,
                   color: '#FFFFFF',
-                  fontSize: '0.6875rem',
+                  fontSize: '12px',
                   fontWeight: 700,
                   letterSpacing: '0.03em',
                   whiteSpace: 'nowrap',
@@ -441,7 +441,7 @@ export function PanelBeasiswaPendidikan({
                 >
                   <Typography
                     sx={{
-                      fontSize: '0.625rem',
+                      fontSize: '12px',
                       fontWeight: 700,
                       letterSpacing: '0.04em',
                       color: MODERN.textMuted,
@@ -527,7 +527,7 @@ export function PanelBeasiswaPendidikan({
             >
               <Typography
                 sx={{
-                  fontSize: '0.625rem',
+                  fontSize: '12px',
                   fontWeight: 700,
                   letterSpacing: '0.04em',
                   color: MODERN.textMuted,
@@ -599,7 +599,7 @@ export function PanelBeasiswaPendidikan({
             >
               <Typography
                 sx={{
-                  fontSize: '0.625rem',
+                  fontSize: '12px',
                   fontWeight: 700,
                   letterSpacing: '0.04em',
                   color: MODERN.textMuted,
@@ -625,7 +625,7 @@ export function PanelBeasiswaPendidikan({
             >
               <Typography
                 sx={{
-                  fontSize: '0.625rem',
+                  fontSize: '12px',
                   fontWeight: 700,
                   letterSpacing: '0.04em',
                   color: MODERN.success,

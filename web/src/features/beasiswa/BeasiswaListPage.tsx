@@ -332,7 +332,7 @@ export function BeasiswaListPage() {
                     alignItems: 'center',
                     padding: '2px 8px',
                     borderRadius: '999px',
-                    fontSize: '0.6875rem',
+                    fontSize: '12px',
                     fontWeight: 700,
                     background: MODERN.primaryLight,
                     color: MODERN.primary,

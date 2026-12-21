@@ -261,7 +261,7 @@ export function Chart2D({
               >
                 {format(total)}
               </Typography>
-              <Typography sx={{ fontSize: 10.5, color: MODERN.textMuted }}>
+              <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>
                 {labelSumbu ?? ''}
               </Typography>
             </Box>
@@ -327,7 +327,7 @@ export function Chart2D({
               </Typography>
               <Typography
                 sx={{
-                  fontSize: 11,
+                  fontSize: 12,
                   color: MODERN.textMuted,
                   width: 46,
                   textAlign: 'right',

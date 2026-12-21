@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { ModernStatCard } from './ModernStatCard';
@@ -16,12 +16,12 @@ import { ModernAnimations } from './ModernAnimations';
  */
 describe('Komponen modern R12', () => {
   it('kartu statistik menampilkan label, nilai, dan ikon', () => {
-    render(<ModernStatCard label="IPK" value="3.75" icon="insights" caption="Rata-rata" />);
+    render(<ModernStatCard label="IPK" value="3.75" icon="trending_up" caption="Rata-rata" />);
 
     expect(screen.getByText('IPK')).toBeInTheDocument();
     expect(screen.getByText('3.75')).toBeInTheDocument();
     expect(screen.getByText('Rata-rata')).toBeInTheDocument();
-    expect(screen.getByText('insights')).toBeInTheDocument();
+    expect(screen.getByText('trending_up')).toBeInTheDocument();
   });
 
   it('chip status menampilkan awalan label bila diberikan', () => {
@@ -65,59 +65,86 @@ describe('Komponen modern R12', () => {
   it('SEMUA ikon yang dipakai tersedia di font Material Icons lama', () => {
     // Font `MaterialIcons-Regular` di repo ini adalah **Material Icons v1.011
     // (2016)** — bukan Material Symbols. Sebagian nama ikon modern
-    // (mis. `insights`, `fact_check`, `badge`) TIDAK ADA di sana, sehingga
-    // ikon dirender sebagai TEKS LITERAL (kotak kosong di layar).
+    // (mis. `insights`, `bar_chart`, `groups`) TIDAK ADA di sana, sehingga
+    // ikon dirender sebagai TEKS LITERAL (kata di layar), bukan glyph.
     //
-    // Cara verifikasi yang andal: nama ikon Material dipetakan ke LIGATURE
-    // di tabel `cmap` font, yang tak bisa dibaca dari nama glyph
-    // (`post` v3.0 tidak menyimpan nama glyph). Jadi ikon's존재 diuji
-    // lewat RENDER: glyph selalu berukuran 1em (lebar tetap saat
-    // font-size 100px), sedangkan ikon yang tak ada dirender sebagai teks
-    // biasa yang lebarnya ikut panjang teks.
+    // Cara verifikasi yang andal: ukur lebar glyph di BROWSER dengan font
+    // termuat — ikon yang ada selalu 1em (lebar 24px pada font-size 24px),
+    // sedangkan nama yang tak ada dirender sebagai teks biasa yang lebarnya
+    // ikut panjang kata. jsdom tak punya layout engine, jadi unit test di
+    // sini hanya bisa membandingkan dengan daftar hasil pengukuran nyata.
     //
-    // Font diuji di sini TIDAK dimuat — jadi pengukuran dilakukan lewat
-    // stylesheet `@font-face` yang sama dengan aplikasi (dicek lewat
-    // fixture DOM + CSS minimal).
-
-    const dipakai = [
-      'person', 'school', 'done_all', 'label', 'location_on', 'public',
-      'account_balance_wallet', 'book', 'card_giftcard', 'contact_mail',
-      'date_range', 'grade', 'stars',
-    ];
-
-    // Font tak bisa diukur di jsdom (tak ada layout engine). Yang bisa
-    // dilakukan di unit test: pastikan daftar ikon yang dipakai memang
-    // BUKAN nama ikon modern yang tak tersedia — daftar "larangan" ini
-    // berasal dari pengukuran nyata di browser (lebar > 1em = fallback).
+    // Daftar di bawah dihasilkan dari pengukuran lebar glyph di BROWSER
+    // atas seluruh nama ikon yang dipakai repo. Cara mengukur ulang:
+    //   const ctx = document.createElement('canvas').getContext('2d');
+    //   await document.fonts.load('24px "Material Icons"', 'home');
+    //   ctx.font = '24px "Material Icons"';
+    //   ctx.measureText('bar_chart').width;  // 24 = ADA, lain = teks biasa
+    // PENTING: halaman app harus sudah dimuat (bukan `about:blank`), kalau
+    // tidak font tak ada dan SEMUA nama terukur > 24.
     const TIDAK_TERSEDIA_DI_FONT_LAMA = [
-      'insights', 'workspace_premium', 'badge', 'fact_check', 'payments',
-      'description', 'trending_up', 'account_box', 'task_alt', 'menu_book',
+      // Material Symbols — tak ada di v1.011.
+      'admin_panel_settings', 'analytics', 'area_chart', 'badge', 'bar_chart',
+      'fact_check', 'female', 'filter_alt', 'folder_off', 'grid_view',
+      'group_off', 'groups', 'insights', 'lock_reset', 'male',
+      'manage_accounts', 'menu_book', 'outgoing_mail', 'payments',
+      'receipt_long', 'rule_settings', 'shield', 'task_alt', 'view_in_ar',
+      'workspace_premium', 'insert_chart_outlined', 'bolt', 'data_object',
+      'database', 'drag_indicator',
     ];
 
     const dipakaiSemua = new Set<string>();
-    // Kumpulkan nama ikon dari semua sumber yang memakai font Material Icons.
-    for (const file of [
-      'components/modern/ModernStatCard.tsx',
-      'components/modern/ModernStepper.tsx',
-      'features/beasiswa/BeasiswaDetailDrawer.tsx',
-      'features/siswa/SiswaFormModal.tsx',
-    ]) {
-      const isi = readFileSync(resolve(__dirname, '..', '..', '..', 'src', file), 'utf8');
-      for (const match of isi.matchAll(/(?:ikon|icon)[:=]\s*['"]([a-z_]+)['"]/g)) {
-        dipakaiSemua.add(match[1]!);
+    // Pindai SEMUA file sumber — bukan daftar pilihan. Ikon rusak bisa
+    // muncul di halaman mana pun, dan halaman yang tak pernah dirender
+    // saat tes (mis. Report Center) paling gampang luput.
+    const pindai = (dir: string) => {
+      for (const nama of readdirSync(dir, { withFileTypes: true })) {
+        const jalur = resolve(dir, nama.name);
+        if (nama.isDirectory()) {
+          pindai(jalur);
+          continue;
+        }
+        if (!/\.(ts|tsx)$/.test(nama.name)) continue;
+        if (nama.name.includes('.test.')) continue;
+        const isi = readFileSync(jalur, 'utf8');
+        for (const match of isi.matchAll(/(?:ikon|icon)\s*[:=]\s*['"]([a-z_0-9]+)['"]/g)) {
+          dipakaiSemua.add(match[1]!);
+        }
       }
+    };
+    pindai(resolve(__dirname, '..', '..'));
+
+    // Nav sidebar & menu akun — ikonnya string literal di array.
+    const nav = readFileSync(
+      resolve(__dirname, '..', '..', '..', '..', 'packages', 'shared', 'src', 'nav.ts'),
+      'utf8',
+    );
+    for (const match of nav.matchAll(/icon:\s*'([a-z_0-9]+)'/g)) {
+      dipakaiSemua.add(match[1]!);
     }
 
     // Tidak boleh ada ikon dari daftar terlarang.
     const terlarang = [...dipakaiSemua].filter((n) => TIDAK_TERSEDIA_DI_FONT_LAMA.includes(n));
     expect(terlarang).toEqual([]);
 
-    // Semua ikon yang dipakai harus ada di daftar ikon yang sudah
-    // diverifikasi lewat render di browser.
+    // Semua ikon yang dipakai harus ada di daftar yang sudah diverifikasi
+    // lewat pengukuran nyata di browser.
     const terverifikasi = new Set([
-      ...dipakai, 'close', 'check', 'arrow_back', 'arrow_forward', 'add',
+      'close', 'check', 'arrow_back', 'arrow_forward', 'add',
       'menu', 'refresh', 'visibility', 'edit', 'clear', 'print', 'search',
       'inbox', 'filter_list', 'chevron_left', 'chevron_right',
+      'done_all', 'label', 'location_on', 'public', 'account_balance_wallet',
+      'card_giftcard', 'contact_mail', 'date_range', 'grade', 'stars',
+      // Hasil pengukuran browser: ikon pengganti & ikon lama yang valid.
+      '3d_rotation', 'autorenew', 'insert_chart', 'multiline_chart',
+      'view_module', 'trending_up', 'group', 'person', 'person_outline',
+      'receipt', 'folder_open', 'supervisor_account', 'tune', 'security',
+      'send', 'verified_user', 'home', 'beenhere', 'attach_money',
+      'account_balance', 'remove_red_eye', 'map', 'book', 'business',
+      'folder_shared', 'archive', 'cloud_upload', 'schedule', 'check_circle',
+      'forum', 'people', 'school', 'table_chart', 'donut_large', 'grid_on',
+      'show_chart', 'flash_on', 'code', 'storage', 'description',
+      'account_box', 'drag_handle', 'chat_bubble_outline', 'file_download',
     ]);
     const takTerverifikasi = [...dipakaiSemua].filter((n) => !terverifikasi.has(n));
     expect(takTerverifikasi).toEqual([]);

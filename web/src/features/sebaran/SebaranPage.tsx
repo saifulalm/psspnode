@@ -83,7 +83,7 @@ function StatTile({ label, nilai, catatan }: { label: string; nilai: string; cat
     >
       <Typography
         sx={{
-          fontSize: 11,
+          fontSize: 12,
           letterSpacing: '0.10em',
           textTransform: 'uppercase',
           color: PETA.faint,
@@ -149,7 +149,7 @@ function BarisKampus({ kampus }: { kampus: SebaranKampus }) {
           size="small"
           sx={{
             height: 20,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             bgcolor: kampus.terdaftar ? PETA.accentSoft : PETA.warningSoft,
             color: kampus.terdaftar ? PETA.accentDark : PETA.warning,
@@ -206,7 +206,7 @@ function PanelProvinsi({
       <Box>
         <Typography
           sx={{
-            fontSize: 11,
+            fontSize: 12,
             letterSpacing: '0.10em',
             textTransform: 'uppercase',
             color: PETA.faint,
@@ -290,7 +290,7 @@ function PanelProvinsi({
     <Box>
       <Typography
         sx={{
-          fontSize: 11,
+          fontSize: 12,
           letterSpacing: '0.10em',
           textTransform: 'uppercase',
           color: PETA.faint,
@@ -333,7 +333,7 @@ function PanelProvinsi({
             <Typography sx={{ fontSize: 18, fontWeight: 700, color: PETA.text, ...PETA_NUMERIC }}>
               {fmt.format(item.nilai)}
             </Typography>
-            <Typography sx={{ fontSize: 11, color: PETA.muted }}>{item.label}</Typography>
+            <Typography sx={{ fontSize: 12, color: PETA.muted }}>{item.label}</Typography>
           </Box>
         ))}
       </Box>
@@ -472,7 +472,7 @@ function BarisPeringkat({
               {namaProvinsiBersih(provinsi.provinsi)}
             </Typography>
             {provinsi.kampusTanpaKatalog > 0 && (
-              <Typography sx={{ fontSize: 11, color: PETA.warning, flexShrink: 0 }}>
+              <Typography sx={{ fontSize: 12, color: PETA.warning, flexShrink: 0 }}>
                 {provinsi.kampusTanpaKatalog} tanpa katalog
               </Typography>
             )}
@@ -501,7 +501,7 @@ function BarisPeringkat({
           <Typography sx={{ fontSize: 15, fontWeight: 700, color: PETA.text, ...PETA_NUMERIC }}>
             {fmt.format(provinsi.total)}
           </Typography>
-          <Typography sx={{ fontSize: 11, color: PETA.muted }}>
+          <Typography sx={{ fontSize: 12, color: PETA.muted }}>
             {provinsi.totalKampus} kampus
           </Typography>
         </Box>
@@ -631,7 +631,7 @@ export function SebaranPage() {
           <Box>
             <Typography
               sx={{
-                fontSize: 11,
+                fontSize: 12,
                 letterSpacing: '0.16em',
                 textTransform: 'uppercase',
                 color: PETA.accentDark,
@@ -1057,7 +1057,7 @@ export function SebaranPage() {
                         <Typography sx={{ fontSize: 13, fontWeight: 600, color: PETA.text }}>
                           {kampus.universitas}
                         </Typography>
-                        <Typography sx={{ fontSize: 11, color: PETA.muted }}>
+                        <Typography sx={{ fontSize: 12, color: PETA.muted }}>
                           {namaProvinsiBersih(kampus.provinsi)} · {fmt.format(kampus.total)} mahasiswa
                         </Typography>
                       </Box>
@@ -1097,7 +1097,7 @@ export function SebaranPage() {
           </Box>
         )}
 
-        <Typography sx={{ fontSize: 11.5, color: PETA.faint, mt: 3, lineHeight: 1.6 }}>
+        <Typography sx={{ fontSize: 12.5, color: PETA.faint, mt: 3, lineHeight: 1.6 }}>
           Angka: tabel beasiswa berstatus Aktif, dikelompokkan menurut provinsi asal siswa; mahasiswa
           dihitung sekali per provinsi, kampus, dan jurusan. Batas wilayah: BAKOSURTANAL/growasia via
           superpikar/indonesia-geojson (34 provinsi) ditambah 4 provinsi hasil pemekaran Papua dari

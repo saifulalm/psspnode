@@ -53,7 +53,7 @@ export function PanelWilayah({
   return (
     <Panel judul={judul} catatan={catatan} testId="panel-provinsi">
       {dataProvinsi.length === 0 ? (
-        <Box sx={{ fontSize: 12.5, color: MODERN.textMuted }}>{kosong}</Box>
+        <Box sx={{ fontSize: 13, color: MODERN.textMuted }}>{kosong}</Box>
       ) : (
         <Box
           sx={{
@@ -76,14 +76,14 @@ export function PanelWilayah({
                 />
                 <XAxis
                   type="number"
-                  tick={{ fontSize: 10, fill: MODERN.textMuted }}
+                  tick={{ fontSize: 12, fill: MODERN.textMuted }}
                   stroke={MODERN.border}
                 />
                 <YAxis
                   type="category"
                   dataKey="nama"
                   width={110}
-                  tick={{ fontSize: 10.5, fill: MODERN.text }}
+                  tick={{ fontSize: 12.5, fill: MODERN.text }}
                   stroke={MODERN.border}
                 />
                 <Tooltip
@@ -108,7 +108,7 @@ export function PanelWilayah({
           <Box sx={{ minWidth: 0 }}>
             <Typography
               sx={{
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: 700,
                 letterSpacing: '0.04em',
                 textTransform: 'uppercase',
@@ -119,7 +119,7 @@ export function PanelWilayah({
               {t('demografi.provinsi.topKabkota')}
             </Typography>
             {topKabkota.length === 0 ? (
-              <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>
+              <Typography sx={{ fontSize: 13, color: MODERN.textMuted }}>
                 {kosong}
               </Typography>
             ) : (
@@ -143,7 +143,7 @@ export function PanelWilayah({
                         color: MODERN.primary,
                         display: 'grid',
                         placeItems: 'center',
-                        fontSize: 10.5,
+                        fontSize: 12.5,
                         fontWeight: 700,
                       }}
                     >
@@ -152,7 +152,7 @@ export function PanelWilayah({
                     <Box sx={{ minWidth: 0 }}>
                       <Typography
                         sx={{
-                          fontSize: 12,
+                          fontSize: 13,
                           color: MODERN.text,
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
@@ -162,13 +162,13 @@ export function PanelWilayah({
                       >
                         {item.nama}
                       </Typography>
-                      <Typography sx={{ fontSize: 10.5, color: MODERN.textMuted }}>
+                      <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
                         {item.provinsi}
                       </Typography>
                     </Box>
                     <Typography
                       sx={{
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: 600,
                         color: MODERN.text,
                         fontVariantNumeric: 'tabular-nums',

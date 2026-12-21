@@ -483,7 +483,7 @@ function KartuBerkas({ row, onBuka }: { row: UnggahanBaris; onBuka: () => void }
             color: PETA.muted,
             display: 'grid',
             placeItems: 'center',
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: 700,
             letterSpacing: '0.04em',
           }}

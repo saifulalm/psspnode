@@ -139,7 +139,7 @@ function SceneBatang({
             <Html position={[0, tinggi + 0.14, 0]} center distanceFactor={8}>
               <Box
                 sx={{
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: 700,
                   color: MODERN.text,
                   background: 'rgba(255,255,255,0.94)',
@@ -280,7 +280,7 @@ export function Chart3DBar({
           }}
         >
           <Typography
-            sx={{ fontSize: 11.5, fontWeight: 600, color: MODERN.text, lineHeight: 1.35 }}
+            sx={{ fontSize: 12.5, fontWeight: 600, color: MODERN.text, lineHeight: 1.35 }}
           >
             {hover.label}
           </Typography>
@@ -302,7 +302,7 @@ export function Chart3DBar({
             position: 'absolute',
             bottom: 8,
             right: 10,
-            fontSize: 10.5,
+            fontSize: 12,
             color: MODERN.textMuted,
             background: 'rgba(255,255,255,0.78)',
             borderRadius: '6px',

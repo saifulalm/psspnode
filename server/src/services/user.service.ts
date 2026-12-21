@@ -1,5 +1,3 @@
-import { randomBytes } from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma';
 import { AppError } from '../lib/errors';
 import { writeAudit } from './audit.service';
@@ -7,6 +5,7 @@ import {
   PASSWORD_RESET_LINK_TABLE,
   requestPasswordReset,
 } from './password-reset.service';
+import { pastikanAkunSiswa } from './siswa-akun.service';
 import {
   ALL_ROLES,
   ROLE_PAGES,
@@ -157,6 +156,10 @@ async function findActiveUser(id: number) {
  *
  * - Administrator tidak bisa mengubah role akunnya sendiri (mencegah lockout).
  * - Administrator terakhir tidak bisa diturunkan.
+ * - **Akun siswa terkunci.** Semua mahasiswa memakai satu role `siswa`;
+ *   akun yang tertaut ke baris `siswa` tak boleh dipindah ke role petugas
+ *   (atau sebaliknya) karena baris `siswa.user_id` menunjuk akun itu dan
+ *   portal siswa kehilangan pemiliknya.
  */
 export async function updateUserRole(input: {
   actor: CurrentUser;
@@ -174,6 +177,26 @@ export async function updateUserRole(input: {
       400,
       'SELF_ROLE_CHANGE',
       'Anda tidak dapat mengubah role akun sendiri. Minta administrator lain.',
+    );
+  }
+
+  // Akun yang tertaut ke baris `siswa` terkunci pada role `siswa`.
+  const tertaut = await prisma.siswa.findFirst({
+    where: { user_id: target.id, deleted_at: null },
+    select: { id: true },
+  });
+  if (tertaut && role !== 'siswa') {
+    throw new AppError(
+      409,
+      'ROLE_SISWA_LOCKED',
+      'Akun ini tertaut ke data mahasiswa. Semua mahasiswa memakai role "Siswa" dan tidak bisa diubah.',
+    );
+  }
+  if (!tertaut && current === 'siswa') {
+    throw new AppError(
+      409,
+      'ROLE_SISWA_LOCKED',
+      'Akun ini memakai role "Siswa". Gunakan "Buat akun mahasiswa" agar tautan ke data peserta tetap benar.',
     );
   }
 
@@ -308,8 +331,14 @@ export async function resendCredentials(input: {
 
 /**
  * Buat akun login untuk satu mahasiswa, atau tautkan akun yang sudah ada
- * dengan email yang sama. Kata sandi diisi acak (tidak dapat ditebak); akses
- * diberikan lewat tautan atur-ulang yang dikirim administrator.
+ * dengan email yang sama.
+ *
+ * Aturan kata sandi:
+ * - akun BARU (belum pernah punya kredensial) memakai kata sandi awal
+ *   `Pssp123` dan flag `must_change_password` — wajib diganti saat masuk
+ *   pertama. Penegakannya di server (`requirePasswordChangeDone`),
+ * - akun LAMA tidak pernah diubah: kata sandi & flag-nya dibiarkan apa
+ *   adanya; administrator memakai tautan atur-ulang bila perlu.
  */
 export async function createStudentAccount(input: {
   actor: CurrentUser;
@@ -317,87 +346,19 @@ export async function createStudentAccount(input: {
   serverIp?: string | null;
   requestUrl?: string | null;
 }): Promise<{ id: number; name: string; email: string; created: boolean }> {
-  const siswa = await prisma.siswa.findFirst({
-    where: { id: BigInt(input.siswaId), deleted_at: null },
+  const { id, dibuat } = await pastikanAkunSiswa(input.siswaId, {
+    serverIp: input.serverIp ?? null,
+    requestUrl: input.requestUrl ?? null,
+    aktorId: input.actor.id,
   });
-  if (!siswa) throw new AppError(404, 'SISWA_NOT_FOUND', 'Mahasiswa tidak ditemukan.');
-  if (!siswa.email) {
-    throw new AppError(422, 'SISWA_EMAIL_MISSING', 'Mahasiswa ini belum punya alamat email.');
-  }
-  const emailSiswa = siswa.email;
 
-  if (siswa.user_id) {
-    const linked = await findActiveUser(Number(siswa.user_id));
-    return { id: Number(linked.id), name: linked.name, email: linked.email, created: false };
-  }
-
-  const existing = await prisma.users.findFirst({
-    where: { email: { equals: siswa.email, mode: 'insensitive' }, deleted_at: null },
-  });
-  if (existing) {
-    await prisma.$transaction(async (tx) => {
-      await tx.siswa.update({ where: { id: siswa.id }, data: { user_id: existing.id } });
-      await writeAudit({
-        table: 'siswa',
-        action: 'UPDATE',
-        recordId: String(siswa.id),
-        oldData: { user_id: null },
-        newData: { user_id: String(existing.id) },
-        userId: input.actor.id,
-        serverIp: input.serverIp ?? null,
-        requestUrl: input.requestUrl ?? null,
-        tx,
-      });
-    });
-    return {
-      id: Number(existing.id),
-      name: existing.name,
-      email: existing.email,
-      created: false,
-    };
-  }
-
-  const randomPassword = randomBytes(24).toString('base64url');
-  const passwordHash = await bcrypt.hash(randomPassword, 10);
-
-  const created = await prisma.$transaction(async (tx) => {
-    const user = await tx.users.create({
-      data: {
-        name: siswa.nama,
-        email: emailSiswa,
-        password: passwordHash,
-        phone: siswa.notelp,
-        roles: 'siswa',
-        provinsi: siswa.provinsi,
-        kabkota: siswa.kabkota,
-        account_status: 'active',
-        email_status: 'verified',
-      },
-    });
-    await tx.siswa.update({ where: { id: siswa.id }, data: { user_id: user.id } });
-    await writeAudit({
-      table: 'users',
-      action: 'INSERT',
-      recordId: String(user.id),
-      newData: {
-        name: user.name,
-        email: user.email,
-        roles: user.roles,
-        siswa_id: String(siswa.id),
-      },
-      userId: input.actor.id,
-      serverIp: input.serverIp ?? null,
-      requestUrl: input.requestUrl ?? null,
-      tx,
-    });
-    return user;
-  });
+  const user = await findActiveUser(id);
 
   return {
-    id: Number(created.id),
-    name: created.name,
-    email: created.email,
-    created: true,
+    id: Number(user.id),
+    name: user.name,
+    email: user.email,
+    created: dibuat,
   };
 }
 

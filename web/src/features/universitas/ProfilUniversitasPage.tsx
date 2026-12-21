@@ -83,7 +83,7 @@ function Eyebrow({ children }: { children: string }) {
         m: 0,
         mb: '14px',
         fontFamily: ATRIUM_TEXT_FONT,
-        fontSize: '11px',
+        fontSize: '12px',
         fontWeight: 600,
         letterSpacing: '0.2em',
         textTransform: 'uppercase',
@@ -148,7 +148,7 @@ function KartuKampus({
                 bgcolor: ATRIUM.accentSoft,
                 color: ATRIUM.accent,
                 fontFamily: ATRIUM_TEXT_FONT,
-                fontSize: '11px',
+                fontSize: '12px',
                 borderRadius: `${ATRIUM_RADIUS.control}px`,
                 flexShrink: 0,
               }}
@@ -228,7 +228,7 @@ function KartuKampus({
               border: `1px solid ${ATRIUM.border}`,
               color: ATRIUM.muted,
               fontFamily: ATRIUM_TEXT_FONT,
-              fontSize: '11.5px',
+              fontSize: '12px',
             }}
           >
             {item.jurusan}
@@ -242,7 +242,7 @@ function KartuKampus({
               py: '4px',
               color: ATRIUM.accent,
               fontFamily: ATRIUM_TEXT_FONT,
-              fontSize: '11.5px',
+              fontSize: '12px',
             }}
           >
             +{sisa} lainnya
@@ -762,7 +762,7 @@ export function ProfilUniversitasPage() {
                                   borderRadius: '4px',
                                   border: `1px dashed ${ATRIUM.accentLine}`,
                                   color: ATRIUM.accent,
-                                  fontSize: '10.5px',
+                                  fontSize: '12px',
                                   letterSpacing: '0.04em',
                                 }}
                               >

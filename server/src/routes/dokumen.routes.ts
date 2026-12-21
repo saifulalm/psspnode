@@ -10,6 +10,7 @@ import {
 } from '../controllers/dokumen.controller';
 import { requireAuth } from '../middleware/auth';
 import { requirePermission } from '../middleware/rbac';
+import { requireFiturSiswa } from '../middleware/fiturSiswa';
 import { validateQuery } from '../middleware/errorHandler';
 import {
   dokumenQuerySchema,
@@ -23,6 +24,11 @@ import {
  * role yang berwenang. Endpoint tulis (unggah/hapus berkas) belum dimigrasi.
  */
 export const dokumenRouter = Router();
+
+// Router ini di-mount pada `/`, jadi penjaga WAJIB dibatasi ke path-nya
+// sendiri — `.use()` tanpa path akan menelan setiap request yang lewat
+// (termasuk 404 route tak dikenal).
+dokumenRouter.use(['/dokumen', '/dokumen-upload'], requireAuth, requireFiturSiswa('dokumen'));
 
 dokumenRouter.get(
   '/dokumen',

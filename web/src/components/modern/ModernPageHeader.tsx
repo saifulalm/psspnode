@@ -55,7 +55,7 @@ export function ModernPageHeader({
             component="p"
             sx={{
               mb: '4px',
-              fontSize: '0.6875rem',
+              fontSize: '0.75rem',
               fontWeight: 700,
               letterSpacing: '0.09em',
               textTransform: 'uppercase',

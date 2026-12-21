@@ -99,7 +99,7 @@ export function PanelPresentasi(props: PanelPresentasiProps) {
             sx={gayaTombolSegment(tab === 'chart')}
           >
             <span className="material-icons" aria-hidden="true" style={{ fontSize: 15 }}>
-              bar_chart
+              insert_chart
             </span>
             {t('laporan.presentasi.tab.chart')}
           </Box>
@@ -246,7 +246,7 @@ export function PanelPresentasi(props: PanelPresentasiProps) {
               bagian dari total pivot. */}
           {adaData && totalTampil > 0 ? (
             <Typography
-              sx={{ mt: '8px', fontSize: 11, color: MODERN.textMuted }}
+              sx={{ mt: '8px', fontSize: 12, color: MODERN.textMuted }}
             >
               {t('laporan.presentasi.catatanTotal', {
                 total: format(totalTampil),

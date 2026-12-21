@@ -100,12 +100,38 @@ describe('Endpoint baca app_logs & audit_log', () => {
     expect(response.body.data[0].table_name).toBe('siswa');
   });
 
-  it('role siswa juga boleh membaca (paritas ACL: semua role punya list+view)', async () => {
-    const appLogs = await request(app).get('/api/app_logs').set('Cookie', cookieSiswa);
+  it('role petugas (non-administrator) tetap boleh membaca (paritas ACL)', async () => {
+    const petugas = await createUser({
+      email: uniqueEmail('log-petugas'),
+      password: 'Petugas123!',
+      roles: 'provinsi',
+    });
+    const loginPetugas = await request(app)
+      .post('/api/auth/login')
+      .send({ username: petugas.email, password: petugas.password });
+    const cookiePetugas = (loginPetugas.headers['set-cookie'] as unknown as string[])
+      .map((item) => item.split(';')[0])
+      .join('; ');
+
+    const appLogs = await request(app).get('/api/app_logs').set('Cookie', cookiePetugas);
     expect(appLogs.status).toBe(200);
 
-    const auditLogs = await request(app).get('/api/audit_log').set('Cookie', cookieSiswa);
+    const auditLogs = await request(app).get('/api/audit_log').set('Cookie', cookiePetugas);
     expect(auditLogs.status).toBe(200);
+  });
+
+  it('role siswa ditolak: jejak audit memuat seluruh aksi administrator', async () => {
+    // Semua mahasiswa berbagi satu role `siswa` (1.622 akun). ACL legacy
+    // memberi `list` pada `app_logs`/`audit_log` untuk semua role — tapi
+    // isi kedua tabel adalah jejak audit seluruh aksi aplikasi (termasuk
+    // aksi administrator, lengkap dengan `old_data`/`new_data`), bukan
+    // data pribadi peserta. Guard `requireNotSiswa` menutupnya tanpa
+    // mengubah matriks ACL.
+    const appLogs = await request(app).get('/api/app_logs').set('Cookie', cookieSiswa);
+    expect(appLogs.status).toBe(403);
+
+    const auditLogs = await request(app).get('/api/audit_log').set('Cookie', cookieSiswa);
+    expect(auditLogs.status).toBe(403);
   });
 
   it('tanpa login → 401', async () => {
@@ -164,19 +190,32 @@ describe('Endpoint baca app_logs & audit_log', () => {
       },
     });
 
-    const siswa = await request(app).get('/api/app_logs').set('Cookie', cookieSiswa);
-    expect(siswa.status).toBe(200);
+    // Role petugas: boleh baca log, tapi tautan reset tetap di-redaksi.
+    const petugas = await createUser({
+      email: uniqueEmail('log-redaksi'),
+      password: 'Petugas123!',
+      roles: 'provinsi',
+    });
+    const loginPetugas = await request(app)
+      .post('/api/auth/login')
+      .send({ username: petugas.email, password: petugas.password });
+    const cookiePetugas = (loginPetugas.headers['set-cookie'] as unknown as string[])
+      .map((item) => item.split(';')[0])
+      .join('; ');
 
-    const barisSiswa = siswa.body.data.find(
+    const petugasLog = await request(app).get('/api/app_logs').set('Cookie', cookiePetugas);
+    expect(petugasLog.status).toBe(200);
+
+    const barisPetugas = petugasLog.body.data.find(
       (row: { table_name: string }) => row.table_name === 'password_reset_link',
     );
-    expect(barisSiswa).toBeDefined();
-    expect(barisSiswa.request_data).toBeNull();
-    expect(JSON.stringify(siswa.body)).not.toContain('RAHASIA');
+    expect(barisPetugas).toBeDefined();
+    expect(barisPetugas.request_data).toBeNull();
+    expect(JSON.stringify(petugasLog.body)).not.toContain('RAHASIA');
 
     // Metadata baris tetap terbaca (paritas ACL).
-    expect(barisSiswa.table_name).toBe('password_reset_link');
-    expect(barisSiswa.request_url).toBe('/api/password/request-reset');
+    expect(barisPetugas.table_name).toBe('password_reset_link');
+    expect(barisPetugas.request_url).toBe('/api/password/request-reset');
 
     // Administrator (operator) tetap bisa mengambil tautannya.
     const admin = await request(app).get('/api/app_logs').set('Cookie', cookieAdmin);

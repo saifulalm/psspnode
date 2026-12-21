@@ -207,7 +207,7 @@ export function TabelPivot({
       </Box>
 
       {hasil.meta.terpotong ? (
-        <Typography sx={{ mt: '8px', fontSize: 11, color: MODERN.textMuted }}>
+        <Typography sx={{ mt: '8px', fontSize: 12, color: MODERN.textMuted }}>
           {`${hasil.meta.barisTersaring} baris — ditampilkan sebagian.`}
         </Typography>
       ) : null}

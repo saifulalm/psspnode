@@ -97,7 +97,7 @@ export function PanelReportTersimpan(props: PanelReportTersimpanProps) {
                   >
                     {report.nama}
                   </Typography>
-                  <Typography sx={{ fontSize: 10.5, color: MODERN.textMuted }}>
+                  <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>
                     {report.dataset}
                   </Typography>
                 </Box>

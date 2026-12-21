@@ -212,7 +212,7 @@ export function PetaKabkota({
       </Box>
 
       {tanpaTitik.length > 0 ? (
-        <Typography sx={{ fontSize: 11, color: MODERN.textMuted }}>
+        <Typography sx={{ fontSize: 12.5, color: MODERN.textMuted }}>
           {t('demografi.petaKabkota.tanpaTitik', {
             jumlah: format(tanpaTitik.length),
             nama: tanpaTitik.map((item) => item.nama).join(', '),

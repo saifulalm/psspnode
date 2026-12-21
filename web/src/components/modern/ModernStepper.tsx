@@ -130,7 +130,7 @@ export function ModernStepper({ steps, active, onStepClick }: ModernStepperProps
                   component="span"
                   sx={{
                     display: { xs: 'none', sm: 'block' },
-                    fontSize: '0.6875rem',
+                    fontSize: '12px',
                     color: MODERN.textMuted,
                     lineHeight: 1.3,
                   }}

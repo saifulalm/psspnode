@@ -105,7 +105,7 @@ export const PETA_SPACE = {
 
 /** Skala tipografi (lima langkah + kartu angka). */
 export const PETA_TYPE = {
-  eyebrow: '11px',
+  eyebrow: '12px',
   caption: '12px',
   body: '14px',
   lead: '16px',

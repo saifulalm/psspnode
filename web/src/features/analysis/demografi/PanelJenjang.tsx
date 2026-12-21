@@ -55,7 +55,7 @@ export function PanelJenjang({
   return (
     <Panel judul={judul} catatan={catatan} testId="panel-jenjang">
       {data.length === 0 ? (
-        <Box sx={{ fontSize: 12.5, color: MODERN.textMuted }}>{kosong}</Box>
+        <Box sx={{ fontSize: 13, color: MODERN.textMuted }}>{kosong}</Box>
       ) : (
         <>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -115,7 +115,7 @@ export function PanelJenjang({
                   >
                     {format(total)}
                   </Typography>
-                  <Typography sx={{ fontSize: 10, color: MODERN.textMuted }}>
+                  <Typography sx={{ fontSize: 12, color: MODERN.textMuted }}>
                     {t('demografi.jenjang.total')}
                   </Typography>
                 </Box>

@@ -33,6 +33,8 @@ import {
 import { tautanBerkas } from '../../lib/tautanBerkas';
 import type { BeasiswaBaris } from './BeasiswaDetailDrawer';
 import { gelarRingkas, kodeJenjang } from '../../lib/jenjang';
+import { PanelTranskrip } from './PanelTranskrip';
+import { tipeTranskrip } from './transkripSiswa';
 import { RUTE } from '../../lib/rute';
 
 /**
@@ -40,13 +42,18 @@ import { RUTE } from '../../lib/rute';
  *
  * Sebelum R15 detail peserta dibuka lewat drawer 560px di sisi kanan —
  * persis "sidebar" yang dikeluhkan user. Sekarang jadi halaman penuh:
- * kartu identitas (foto + field) di kiri, tiga tab di kanan. Paritas
+ * kartu identitas (foto + field) di kiri, DUA tab di kanan. Paritas
  * dengan legacy `/beasiswa/view/1` yang punya kartu Biodata + tabs.
  *
- * Tiga tab:
- * 1. Beasiswa — detail per jenjang (S1/S2/S3).
- * 2. Arsip & Dokumen — KTP, FERPA, transkrip, invoice (endpoint R15).
- * 3. Transkrip & Invoice — transaksi pembayaran.
+ * Dua tab:
+ * 1. Beasiswa & Pendidikan — detail per jenjang (S1/S2/S3) + panel
+ *    transkrip terpadu (semua sumber transkrip digabung di sini).
+ * 2. Arsip & Dokumen — dokumen administrasi, berkas terunggah, dan
+ *    transaksi invoice.
+ *
+ * Tab ketiga "Transkrip & Invoice" DIHAPUS (Permintaan user): transkrip
+ * kini hanya tampil di tab "Beasiswa & Pendidikan", jadi tak ada lagi
+ * transkrip yang muncul di dua tab sekaligus.
  */
 
 /** Bentuk baris dokumen dari `GET /api/siswa/:id/dokumen`. */
@@ -239,12 +246,11 @@ function KartuPembayaran({ bayar, mataUang }: { bayar: PembayaranSiswa; mataUang
           kosong="Invoice belum diunggah"
           tersedia={bayar.berkas?.invoice}
         />
-        <BarisBerkas
-          label={`Transkrip${bayar.jenjang ? ` ${bayar.jenjang}` : ''}${bayar.semester || bayar.tahun_akademik ? ` · ${[bayar.tahun_akademik, bayar.semester].filter(Boolean).join(' · ')}` : ''}`}
-          nilai={bayar.transcript_link}
-          kosong="Transkrip belum diunggah"
-          tersedia={bayar.berkas?.transcript}
-        />
+        {/* Transkrip SENGAJA tak diulang di sini — seluruh transkrip
+            (dari unggahan, pembayaran, dokumen, dan beasiswa) sudah
+            dikumpulkan di panel "Transkrip" di atas tab ini. MemLINK-nya
+            lagi per transaksi membuat berkas yang sama tampil dua kali
+            dan itu yang membuat daftar terasa "tidak sesuai". */}
         <BarisBerkas
           label="Bukti pembayaran"
           nilai={bayar.bukti_pembayaran}
@@ -299,27 +305,30 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
     enabled: siswaId > 0,
   });
 
-  // Tab 1 — hanya diambil saat tab "Arsip & Dokumen" dibuka. Query LAZY:
-  // saat halaman pertama kali dimuat user hanya melihat tab "Beasiswa",
-  // jadi request ke tab lain tak perlu dikirim.
+  // Tab 1 — dokumen administrasi & transaksi invoice.
+  //
+  // Tab "Transkrip & Invoice" dihapus, jadi panel transkrip pindah ke tab
+  // "Beasiswa & Pendidikan" (tab 0). Panel itu menyatukan transkrip dari
+  // berkas terunggah, pembayaran, dokumen, dan transkrip final per jenjang —
+  // jadi dokumen & pembayaran dibutuhkan di kedua tab. Konsekuensinya kedua
+  // query tak bisa lagi purely-lazy: tab 0 sudah menampilkan transkrip
+  // gabungan yang memuat keduanya.
   const dokumenQuery = useQuery({
     queryKey: ['siswa-dokumen', siswaId],
     queryFn: async () => {
       const response = await apiGet<unknown>(`/api/siswa/${siswaId}/dokumen`);
       return sebagaiArray<DokumenSiswa>(response.data);
     },
-    enabled: siswaId > 0 && tab === 1,
+    enabled: siswaId > 0,
   });
 
-  // Tab 2 — hanya diambil saat tab "Transkrip & Invoice" dibuka (lazy,
-  // alasan sama seperti tab 1).
   const pembayaranQuery = useQuery({
     queryKey: ['siswa-pembayaran', siswaId],
     queryFn: async () => {
       const response = await apiGet<unknown>(`/api/pembayaran?siswa_id=${siswaId}`);
       return sebagaiArray<PembayaranSiswa>(response.data);
     },
-    enabled: siswaId > 0 && tab === 2,
+    enabled: siswaId > 0,
   });
 
   const baris = beasiswaQuery.data ?? [];
@@ -338,6 +347,9 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
   });
 
   const unggahan = unggahanQuery.data ?? [];
+  // Transkrip punya panel sendiri di tab "Beasiswa & Pendidikan" — jangan
+  // tampilkan lagi di tab Arsip supaya tak ada tab ganda.
+  const unggahanNonTranskrip = unggahan.filter((item) => !tipeTranskrip(item.tipe));
   const identitas = gabungIdentitas(siswa ?? null, utama ?? null);
   const kelengkapan = hitungKelengkapan(identitas);
   const akademik = ringkasAkademik(utama ?? null, unggahan);
@@ -390,7 +402,7 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
               </Button>
 
               {galatFoto ? (
-                <Typography role="alert" sx={{ fontSize: '0.6875rem', color: MODERN.danger, textAlign: 'center' }}>
+                <Typography role="alert" sx={{ fontSize: '12px', color: MODERN.danger, textAlign: 'center' }}>
                   {galatFoto}
                 </Typography>
               ) : null}
@@ -466,13 +478,13 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                 sx={{ height: 6, borderRadius: 3, mb: '8px' }}
               />
               {kelengkapan.kosong.length === 0 ? (
-                <Typography sx={{ fontSize: '0.6875rem', color: MODERN.success, lineHeight: 1.5 }}>
+                <Typography sx={{ fontSize: '12px', color: MODERN.success, lineHeight: 1.5 }}>
                   Semua field identitas terisi.
                 </Typography>
               ) : (
                 <Box component="ul" sx={{ m: 0, pl: '16px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                   {kelengkapan.kosong.map((field) => (
-                    <Typography component="li" key={field.kunci} sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, lineHeight: 1.5 }}>
+                    <Typography component="li" key={field.kunci} sx={{ fontSize: '12px', color: MODERN.textMuted, lineHeight: 1.5 }}>
                       <strong>{field.label}</strong> — {field.tempatPengisian}
                     </Typography>
                   ))}
@@ -523,7 +535,6 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
             >
               <Tab label="Beasiswa & Pendidikan" id="tab-beasiswa" />
               <Tab label="Arsip & Dokumen" id="tab-dokumen" />
-              <Tab label="Transkrip & Invoice" id="tab-transkrip" />
             </Tabs>
           </Box>
 
@@ -533,6 +544,25 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
           {tab === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <PanelBeasiswaPendidikan baris={baris} akademik={akademik} />
+
+              {/* Panel transkrip terpadu — SEMUA sumber transkrip digabung
+                  jadi satu tabel (berkas terunggah, data pembayaran, data
+                  dokumen, transkrip final per jenjang). Ini satu-satunya
+                  tempat transkrip tampil; tab "Transkrip & Invoice" sudah
+                  dihapus dan baris "Transkrip Final" per jenjang di bawah
+                  tetap dipakai sebagai rujukan status berkas. */}
+              <ModernCard title="Transkrip">
+                <PanelTranskrip
+                  unggahan={unggahan}
+                  pembayaran={(pembayaranQuery.data ?? []) as unknown as import('./transkripSiswa').PembayaranTranskrip[]}
+                  dokumen={(dokumenQuery.data ?? []) as unknown as import('./transkripSiswa').DokumenTranskrip[]}
+                  beasiswa={baris.map((item) => ({
+                    id: item.id,
+                    jenjang_pendidikan: item.jenjang_pendidikan,
+                    final_transcript: item.final_transcript,
+                  }))}
+                />
+              </ModernCard>
 
               {/* Detail per jenjang: berkas akademik & data akademik yang
                   tidak muat pada kartu ringkasan di atas. */}
@@ -600,21 +630,28 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
             </Box>
           ) : null}
 
-          <ModernCard title={tab === 1 ? 'Arsip & Dokumen' : 'Transkrip & Invoice'} fullHeight>
+          {/* Kartu hanya untuk tab "Arsip & Dokumen". Isi tab
+              "Beasiswa & Pendidikan" dirender di atas (di luar kartu) karena
+              panelnya sudah punya kartu-kartu sendiri. */}
+          {tab === 1 ? (
+          <ModernCard title="Arsip & Dokumen" fullHeight>
 
 
             {tab === 1 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* Berkas yang benar-benar diunggah lewat aplikasi
-                    (dokumen_upload): KTP, transkrip per jenjang/tahun, invoice,
-                    lengkap dengan status dan IP/IPK transkrip. */}
-                {unggahan.length > 0 ? (
+                    (dokumen_upload): KTP, FERPA, ijazah, dll. Transkrip
+                    SENGAJA dikecualikan di sini — seluruh transkrip sudah
+                    dikumpulkan di panel "Transkrip" pada tab "Beasiswa &
+                    Pendidikan". Tanpa pengecualian ini berkas transkrip tampil
+                    di dua tab sekaligus (tab ganda yang dikeluhkan user). */}
+                {unggahanNonTranskrip.length > 0 ? (
                   <Box>
                     <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text, mb: '8px' }}>
-                      Berkas Terunggah ({unggahan.length})
+                      Berkas Terunggah ({unggahanNonTranskrip.length})
                     </Typography>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {unggahan.map((unggah) => (
+                      {unggahanNonTranskrip.map((unggah) => (
                         <Box
                           key={unggah.id}
                           data-testid="kartu-unggahan"
@@ -654,7 +691,7 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                               Buka berkas
                             </Button>
                           ) : null}
-                          <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '2px' }}>
+                          <Typography sx={{ fontSize: '12px', color: MODERN.textMuted, mt: '2px' }}>
                             {[
                               unggah.diunggah_pada ? `Diunggah ${formatTanggal(unggah.diunggah_pada)}` : null,
                               unggah.tanggal_terbit ? `Terbit ${formatTanggal(unggah.tanggal_terbit)}` : null,
@@ -666,7 +703,7 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                               .join(' · ') || 'Tanpa rincian tanggal'}
                           </Typography>
                           {unggah.catatan ? (
-                            <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, mt: '4px', fontStyle: 'italic' }}>
+                            <Typography sx={{ fontSize: '12px', color: MODERN.textMuted, mt: '4px', fontStyle: 'italic' }}>
                               {unggah.catatan}
                             </Typography>
                           ) : null}
@@ -676,7 +713,7 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                   </Box>
                 ) : null}
 
-                {(dokumenQuery.data ?? []).length === 0 && unggahan.length === 0 ? (
+                {(dokumenQuery.data ?? []).length === 0 && unggahanNonTranskrip.length === 0 ? (
                   <Typography variant="body2" sx={{ color: MODERN.textMuted }}>
                     Belum ada dokumen
                   </Typography>
@@ -744,14 +781,11 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                                 <BarisBerkas label="Visa" nilai={dok.visa} />
                                 <BarisBerkas label="Surat Sponsor" nilai={dok.surat_sponsor} />
                                 <BarisBerkas label="Panduan Kurikulum" nilai={dok.panduan_kurikulum} />
-                                <BarisBerkas
-                                  label={`Transkrip${dok.jenjang ? ` ${dok.jenjang}` : ''}${dok.tahun_akademik ? ` · ${dok.tahun_akademik}` : ''}`}
-                                  nilai={dok.link_transkrip ?? dok.transkrip}
-                                />
-                                <BarisBerkas
-                                  label={`Invoice${dok.jenjang ? ` ${dok.jenjang}` : ''}${dok.tahun_akademik ? ` · ${dok.tahun_akademik}` : ''}`}
-                                  nilai={dok.link_invoice ?? dok.invoice}
-                                />
+                                {/* Catatan: tautan transkrip & invoice TIDAK ditampilkan
+                                    di sini. Semuanya sudah ada di tab "Transkrip &
+                                    Invoice" lewat panel transkrip terpadu —
+                                    menampilkannya dua kali membuat user mengira
+                                    datanya dobel dan "tidak sesuai". */}
                                 <ModernInfoRow label="Tahun Akademik" value={dok.tahun_akademik} />
                                 <ModernInfoRow label="Status Transkrip" value={dok.status_transkrip} />
                                 <ModernInfoRow
@@ -772,46 +806,51 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                     </Box>
                   ))
                 )}
-              </Box>
-            ) : null}
-
-            {tab === 2 ? (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {(pembayaranQuery.data ?? []).length === 0 ? (
-                  <Typography variant="body2" sx={{ color: MODERN.textMuted }}>
-                    Belum ada transaksi
+                {/* Transaksi & Invoice — pindah ke tab "Arsip & Dokumen"
+                    setelah tab "Transkrip & Invoice" dihapus. Data invoice
+                    tak boleh hilang, dan tak ada lagi tempat lain yang
+                    menampilkannya. */}
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <Typography sx={{ fontSize: '0.9375rem', fontWeight: 700, color: MODERN.text }}>
+                    Transaksi &amp; Invoice
                   </Typography>
-                ) : (
-                  kelompokkanPerJenjang(baris, pembayaranQuery.data ?? []).map((kelompok) => (
-                    <Box
-                      key={kelompok.kunci}
-                      data-testid={`kelompok-jenjang-${kelompok.jenjang ?? 'tanpa-jenjang'}`}
-                    >
-                      <RingkasanJenjang
-                        kelompok={kelompok}
-                        mataUang={baris[0]?.mata_uang ?? null}
-                      />
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        {kelompok.transaksi.map((bayar) => (
-                          <KartuPembayaran
-                            key={bayar.id}
-                            bayar={bayar}
-                            mataUang={baris[0]?.mata_uang ?? null}
-                          />
-                        ))}
+                  {(pembayaranQuery.data ?? []).length === 0 ? (
+                    <Typography variant="body2" sx={{ color: MODERN.textMuted }}>
+                      Belum ada transaksi
+                    </Typography>
+                  ) : (
+                    kelompokkanPerJenjang(baris, pembayaranQuery.data ?? []).map((kelompok) => (
+                      <Box
+                        key={kelompok.kunci}
+                        data-testid={`kelompok-jenjang-${kelompok.jenjang ?? 'tanpa-jenjang'}`}
+                      >
+                        <RingkasanJenjang
+                          kelompok={kelompok}
+                          mataUang={baris[0]?.mata_uang ?? null}
+                        />
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {kelompok.transaksi.map((bayar) => (
+                            <KartuPembayaran
+                              key={bayar.id}
+                              bayar={bayar}
+                              mataUang={baris[0]?.mata_uang ?? null}
+                            />
+                          ))}
+                        </Box>
                       </Box>
-                    </Box>
-                  ))
-                )}
+                    ))
+                  )}
+                </Box>
               </Box>
             ) : null}
+          </ModernCard>
+          ) : null}
 
             {memuat ? (
               <Typography variant="body2" sx={{ color: MODERN.textMuted, mt: '12px' }}>
                 Memuat data…
               </Typography>
             ) : null}
-          </ModernCard>
         </Grid>
       </Grid>
     </ModernPage>

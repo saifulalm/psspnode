@@ -23,7 +23,7 @@ import { LoginNavbar } from './LoginNavbar';
  * kredensial tetap di server (paritas legacy: pesan error sama untuk email
  * tidak terdaftar maupun password salah).
  */
-export function LoginPage() {
+export function LoginPage({ siswa = false }: { siswa?: boolean }) {
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -44,8 +44,9 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      navigate('/', { replace: true });
+      if (siswa) await login(email.trim(), password, { mode: 'siswa' });
+      else await login(email.trim(), password);
+      navigate(siswa ? '/portal' : '/', { replace: true });
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -148,7 +149,7 @@ export function LoginPage() {
                     <span className="material-icons" style={{ fontSize: 24, verticalAlign: 'middle' }}>
                       lock_open
                     </span>{' '}
-                    User Login
+                    {siswa ? 'User Login Siswa' : 'User Login'}
                   </Typography>
                   <hr />
 
@@ -166,8 +167,9 @@ export function LoginPage() {
                           `#ced4da` milik BS4. */}
                       <Box
                         component="input"
-                        type="text"
-                        placeholder="Username Or Email"
+                        type={siswa ? 'email' : 'text'}
+                        aria-label={siswa ? 'Email Terdaftar' : undefined}
+                        placeholder={siswa ? 'Email Terdaftar' : 'Username Or Email'}
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
                         required
@@ -212,6 +214,7 @@ export function LoginPage() {
                       <Box
                         component="input"
                         type="password"
+                        aria-label={siswa ? 'Password' : undefined}
                         placeholder="Password"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
@@ -297,6 +300,7 @@ export function LoginPage() {
                     </Box>
 
                     <hr />
+                    {siswa && <a href="/login">Login petugas</a>}
                   </Box>
                 </Box>
               </Box>

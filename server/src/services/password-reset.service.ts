@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma';
 import { AppError } from '../lib/errors';
 import { writeAudit } from './audit.service';
+import { normalizeBcryptHash } from './auth.service';
 import { env } from '../config/env';
 
 /**
@@ -203,6 +204,89 @@ export async function requestPasswordReset(input: {
 
   // Tautan sengaja TIDAK dikembalikan.
   return { email: user.email, expiresAt };
+}
+
+/**
+ * Ganti kata sandi oleh pengguna yang sedang login.
+ *
+ * Dipakai untuk kasus "akun dibuat dengan kata sandi awal, wajib diganti
+ * saat masuk pertama". Berbeda dari `resetPassword`, fungsi ini tidak butuh
+ * token reset — sesi sudah ada dan identitas pengguna sudah terbukti
+ * (password lama dicocokkan).
+ *
+ * Setelah berhasil, flag `must_change_password` dimatikan sehingga akun
+ * bebas memakai aplikasi.
+ *
+ * @param input Data pengguna & kata sandi baru.
+ */
+export async function gantiPasswordSendiri(input: {
+  userId: number;
+  passwordLama: string;
+  password: string;
+  cpassword: string;
+  serverIp?: string | null;
+  requestUrl?: string | null;
+}): Promise<void> {
+  if (input.password !== input.cpassword) {
+    throw new AppError(
+      400,
+      'PASSWORD_MISMATCH',
+      'Your password confirmation is not consistent',
+    );
+  }
+
+  const user = await prisma.users.findFirst({
+    where: { id: BigInt(input.userId), deleted_at: null },
+  });
+  if (!user) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'Pengguna tidak ditemukan.');
+  }
+
+  // Password lama WAJIB dicocokkan — tanpa ini, siapa pun yang punya sesi
+  // (mis. lewat XSS) bisa mengubah kata sandi akun lain.
+  const cocokLama = await bcrypt.compare(
+    input.passwordLama,
+    normalizeBcryptHash(user.password),
+  );
+  if (!cocokLama) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Kata sandi lama salah');
+  }
+
+  // Menolak kata sandi yang sama dengan yang lama — tidak ada gunanya.
+  const samaDenganLama = await bcrypt.compare(input.password, user.password);
+  if (samaDenganLama) {
+    throw new AppError(
+      422,
+      'PASSWORD_UNCHANGED',
+      'Kata sandi baru harus berbeda dari kata sandi lama.',
+    );
+  }
+
+  const newHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.users.update({
+      where: { id: user.id },
+      data: {
+        password: newHash,
+        must_change_password: false,
+        password_expire_date: new Date(Date.now() + PASSWORD_EXPIRE_AFTER_RESET_MS),
+      },
+    });
+
+    // Hash password TIDAK pernah ditulis ke log.
+    await writeAudit({
+      table: 'users',
+      action: 'UPDATE',
+      recordId: String(user.id),
+      oldData: { passwordDiubah: false },
+      newData: { passwordDiubah: true, mustChangePassword: false },
+      userId: input.userId,
+      serverIp: input.serverIp ?? null,
+      requestUrl: input.requestUrl ?? null,
+      tx,
+    });
+  });
 }
 
 /**

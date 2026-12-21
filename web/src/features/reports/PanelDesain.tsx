@@ -181,7 +181,7 @@ export function PanelField(props: PanelFieldProps) {
           aria-label={t('laporan.desain.kelompokAria')}
           sx={{
             '& .MuiToggleButton-root': {
-              fontSize: '0.6875rem',
+              fontSize: '12px',
               px: '8px',
               py: '2px',
               textTransform: 'none',
@@ -238,7 +238,7 @@ export function PanelField(props: PanelFieldProps) {
                 <Typography
                   component="h3"
                   sx={{
-                    fontSize: '0.6875rem',
+                    fontSize: '12px',
                     fontWeight: 700,
                     letterSpacing: '0.04em',
                     textTransform: 'uppercase',
@@ -297,7 +297,7 @@ export function PanelField(props: PanelFieldProps) {
                           }}
                         >
                           <span className="material-icons" style={{ fontSize: 12 }}>
-                            drag_indicator
+                            drag_handle
                           </span>
                         </Box>
                         <Box
@@ -323,7 +323,7 @@ export function PanelField(props: PanelFieldProps) {
                             })}
                             sx={{
                               flexShrink: 0,
-                              fontSize: 9.5,
+                              fontSize: 12,
                               fontWeight: 700,
                               lineHeight: '15px',
                               minWidth: 16,
@@ -469,7 +469,7 @@ export function ShelfZona(props: ShelfZonaProps) {
         border: `1px solid ${MODERN.border}`,
         color: MODERN.textTable,
         '& .MuiChip-label': {
-          fontSize: 11.5,
+          fontSize: 12.5,
           px: '7px',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -522,7 +522,7 @@ export function ShelfZona(props: ShelfZonaProps) {
           <Typography
             component="h3"
             sx={{
-              fontSize: '0.6875rem',
+              fontSize: '12px',
               fontWeight: 700,
               letterSpacing: '0.04em',
               textTransform: 'uppercase',
@@ -533,7 +533,7 @@ export function ShelfZona(props: ShelfZonaProps) {
           </Typography>
           <Typography
             component="span"
-            sx={{ fontSize: 10.5, color: MODERN.textMuted, flexShrink: 0 }}
+            sx={{ fontSize: 12, color: MODERN.textMuted, flexShrink: 0 }}
           >
             {isi[zona]}/{MAKS_ZONA[zona]}
           </Typography>
@@ -543,7 +543,7 @@ export function ShelfZona(props: ShelfZonaProps) {
 
         {isi[zona] === 0 ? (
           <Typography
-            sx={{ fontSize: 11.5, color: MODERN.textMuted, fontStyle: 'italic' }}
+            sx={{ fontSize: 12.5, color: MODERN.textMuted, fontStyle: 'italic' }}
           >
             {t('laporan.desain.zonaKosong')}
           </Typography>
@@ -608,7 +608,7 @@ export function ShelfZona(props: ShelfZonaProps) {
                       sx={{
                         flex: 1,
                         minWidth: 0,
-                        fontSize: 11.5,
+                        fontSize: 12.5,
                         color: MODERN.textTable,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -651,7 +651,7 @@ export function ShelfZona(props: ShelfZonaProps) {
                       }
                       aria-label={t('laporan.builder.agregat')}
                       sx={{
-                        fontSize: 11,
+                        fontSize: 12,
                         '& .MuiSelect-select': { py: '3px', pr: '26px !important' },
                       }}
                     >
@@ -702,7 +702,7 @@ export function ShelfZona(props: ShelfZonaProps) {
                       sx={{
                         flex: 1,
                         minWidth: 0,
-                        fontSize: 11.5,
+                        fontSize: 12.5,
                         color: MODERN.textTable,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -736,7 +736,7 @@ export function ShelfZona(props: ShelfZonaProps) {
                         }
                         aria-label={t('laporan.builder.operator')}
                         sx={{
-                          fontSize: 11,
+                          fontSize: 12,
                           '& .MuiSelect-select': { py: '3px', pr: '26px !important' },
                         }}
                       >
@@ -757,7 +757,7 @@ export function ShelfZona(props: ShelfZonaProps) {
                         onFocus={() => void muatNilai(item.field)}
                         slotProps={{
                           htmlInput: { 'aria-label': t('laporan.builder.nilai') },
-                          input: { sx: { fontSize: 11.5 } },
+                          input: { sx: { fontSize: 12.5 } },
                         }}
                       >
                         {opsiNilai.map((nilai) => (
@@ -795,7 +795,7 @@ export function TombolTambahFilter({
       size="small"
       onClick={onClick}
       disabled={disabled}
-      sx={{ fontSize: 11.5, textTransform: 'none' }}
+      sx={{ fontSize: 12.5, textTransform: 'none' }}
     >
       {t('laporan.builder.tambahFilter')}
     </Button>

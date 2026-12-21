@@ -128,7 +128,7 @@ export function RincianBiaya({
         <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: MODERN.text }}>
           {t('rincian.judul')}
         </Typography>
-        <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted }}>
+        <Typography sx={{ fontSize: '12px', color: MODERN.textMuted }}>
           {data?.sumber ? t('rincian.dariSumber', { sumber: data.sumber }) : t('rincian.sumberInvoice')}
         </Typography>
       </Box>
@@ -169,7 +169,7 @@ export function RincianBiaya({
         >
           {meta.map(([label, nilai]) => (
             <Box key={label} sx={{ minWidth: 0 }}>
-              <Typography component="dt" sx={{ fontSize: '0.6875rem', color: MODERN.textMuted, letterSpacing: '.01em' }}>
+              <Typography component="dt" sx={{ fontSize: '12px', color: MODERN.textMuted, letterSpacing: '.01em' }}>
                 {label}
               </Typography>
               <Typography
@@ -191,7 +191,7 @@ export function RincianBiaya({
       ) : null}
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', mt: '8px', flexWrap: 'wrap' }}>
-        <Typography sx={{ fontSize: '0.6875rem', color: MODERN.textMuted }}>{t('rincian.bukaInvoice')}</Typography>
+        <Typography sx={{ fontSize: '12px', color: MODERN.textMuted }}>{t('rincian.bukaInvoice')}</Typography>
         <BerkasLink nilai={invoiceLink} kosong={t('rincian.invoiceBelum')} />
       </Box>
     </Box>

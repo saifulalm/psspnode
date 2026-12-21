@@ -11,6 +11,7 @@ import {
 } from '../controllers/pembayaran.controller';
 import { requireAuth, requireCsrf } from '../middleware/auth';
 import { requirePermission } from '../middleware/rbac';
+import { requireFiturSiswa } from '../middleware/fiturSiswa';
 import { validateBody, validateQuery } from '../middleware/errorHandler';
 import { pembayaranQuerySchema } from '../repositories/query.schema';
 import {
@@ -27,6 +28,9 @@ import {
  * tertangkap sebagai parameter `id`.
  */
 export const pembayaranRouter = Router();
+
+// Role siswa hanya melihat modul yang diaktifkan administrator untuk dirinya.
+pembayaranRouter.use(requireAuth, requireFiturSiswa('pembayaran'));
 
 pembayaranRouter.get(
   '/',

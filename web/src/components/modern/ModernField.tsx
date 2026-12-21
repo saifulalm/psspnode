@@ -63,7 +63,7 @@ export function ModernField({ htmlFor, label, required = false, children, hint, 
       {children}
 
       {hint ? (
-        <Typography component="p" sx={{ mt: '4px', fontSize: '0.6875rem', color: MODERN.textMuted }}>
+        <Typography component="p" sx={{ mt: '4px', fontSize: '12px', color: MODERN.textMuted }}>
           {hint}
         </Typography>
       ) : null}
