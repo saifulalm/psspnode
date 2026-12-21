@@ -215,13 +215,18 @@ export function susunIsiLaporanDemografi(
       ],
       grafik: {
         jenis: 'bar',
-        item: data.ipk.histogram.map((bin) => ({
-          label: bin.batas,
-          nilai: bin.total,
-          tampil: formatAngka(bin.total),
+        // R33: grafik PDF ikut panel di layar — 4 kategori capaian, bukan
+        // histogram 8 bin (grafik & tabel harus angka yang SAMA).
+        item: data.ipk.kategori.map((item) => ({
+          label: terjemahLabel(item.label, t),
+          nilai: item.total,
+          tampil: `${item.porsi}%`,
           nada: 'aksen' as NadaGrafik,
         })),
-        catatan: t('demografi.ipk.kurvaNormal'),
+        catatan: t('demografi.ipk.catatan', {
+          total: formatAngka(data.ipk.total),
+          rerata: data.ipk.rerata !== null ? String(data.ipk.rerata) : '-',
+        }),
       },
       tabel: {
         kolom: [
@@ -229,7 +234,16 @@ export function susunIsiLaporanDemografi(
           { judul: t('demografi.pdf.kolomJumlah'), lebar: 1, rata: 'kanan' },
           { judul: t('analisis.laporanKolomPorsi'), lebar: 1, rata: 'kanan' },
         ],
-        baris: barisTabel(data.ipk.kategori, t),
+        // Peserta tanpa IPK tetap tampil sebagai baris "Kosong / -" supaya
+        // total tabel = jumlah peserta, sama seperti panel di layar.
+        baris: [
+          ...barisTabel(data.ipk.kategori, t),
+          [
+            t('demografi.ipk.rentangKosong'),
+            formatAngka(data.ipk.tanpaIpk),
+            '—',
+          ],
+        ],
       },
     },
     {

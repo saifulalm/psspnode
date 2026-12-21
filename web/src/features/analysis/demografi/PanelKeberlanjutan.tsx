@@ -45,62 +45,64 @@ export function PanelKeberlanjutan({
       })}
       testId="panel-keberlanjutan"
     >
-      {/* 5 kategori */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {/* 5 kategori — gaya progress bar referensi §G.2: dot warna + track +
+          persen | jumlah di kanan. */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {keberlanjutan.kategori.map((item) => (
-          <Box
-            key={item.label}
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) 72px',
-              gap: '12px',
-              alignItems: 'center',
-            }}
-          >
-            <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: 13, color: MODERN.text }}>
-                {terjemahLabel(item.label, t)}
-              </Typography>
-              <Box
-                sx={{
-                  mt: '4px',
-                  height: 6,
-                  borderRadius: '999px',
-                  background: MODERN.surfaceMuted,
-                  overflow: 'hidden',
-                }}
-              >
+          <Box key={item.label}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                mb: '6px',
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                 <Box
                   sx={{
-                    width: `${Math.max(2, Math.min(100, item.porsi))}%`,
-                    height: '100%',
-                    borderRadius: '999px',
+                    width: 9,
+                    height: 9,
+                    borderRadius: '50%',
+                    flexShrink: 0,
                     background: warnaKategori[item.label] ?? MODERN.primary,
-                    opacity: item.total === 0 ? 0.3 : 1,
+                    opacity: item.total === 0 ? 0.35 : 1,
                   }}
                 />
+                <Typography sx={{ fontSize: 13, color: MODERN.text }}>
+                  {terjemahLabel(item.label, t)}
+                </Typography>
               </Box>
-            </Box>
-            <Box sx={{ textAlign: 'right' }}>
               <Typography
                 sx={{
                   fontSize: 13,
                   fontWeight: 600,
                   color: MODERN.text,
                   fontVariantNumeric: 'tabular-nums',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                {format(item.total)}
+                {item.porsi}% · {t('demografi.statusSiswa.siswa', { jumlah: format(item.total) })}
               </Typography>
-              <Typography
+            </Box>
+            <Box
+              sx={{
+                height: 8,
+                borderRadius: '999px',
+                background: MODERN.surfaceMuted,
+                overflow: 'hidden',
+              }}
+            >
+              <Box
                 sx={{
-                  fontSize: 12.5,
-                  color: MODERN.textMuted,
-                  fontVariantNumeric: 'tabular-nums',
+                  width: `${Math.max(2, Math.min(100, item.porsi))}%`,
+                  height: '100%',
+                  borderRadius: '999px',
+                  background: warnaKategori[item.label] ?? MODERN.primary,
+                  opacity: item.total === 0 ? 0.3 : 1,
                 }}
-              >
-                {item.porsi}%
-              </Typography>
+              />
             </Box>
           </Box>
         ))}

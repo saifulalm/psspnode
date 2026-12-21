@@ -215,13 +215,32 @@ try {
 
   // --- 8. Jumlah tabel di pssp_v2 ---
   // Skema target adalah `public` pada database `pssp_v2` (DATABASE_URL).
+  // Ambang minimum (bukan angka pasti): tiap rilis menambah tabel baru
+  // (R26 Report Center, R33 demografi, dst), jadi `=== 29` akan selalu basi.
+  // Yang penting: skema ter-migrasi lengkap, bukan persis N tabel.
+  const MIN_TABEL = 29;
   const tabel = await prisma.$queryRawUnsafe(
     `SELECT COUNT(*)::int AS total
        FROM information_schema.tables
       WHERE table_schema = 'public'
         AND table_type = 'BASE TABLE'`,
   );
-  catat('Jumlah tabel pssp_v2 = 29', tabel[0]?.total === 29, `total=${tabel[0]?.total}`);
+  const totalTabel = tabel[0]?.total ?? 0;
+  catat(
+    `Jumlah tabel pssp_v2 >= ${MIN_TABEL}`,
+    totalTabel >= MIN_TABEL,
+    `total=${totalTabel}`,
+  );
+
+  // Tabel inti wajib ada — kalau hilang, skema memang rusak.
+  const WAJIB = ['siswa', 'beasiswa', 'users', 'roles', 'audit_log', 'app_logs'];
+  const namaTabel = await prisma.$queryRawUnsafe(
+    `SELECT table_name FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
+  );
+  const himpunan = new Set(namaTabel.map((baris) => baris.table_name));
+  const hilang = WAJIB.filter((nama) => !himpunan.has(nama));
+  catat('Tabel inti lengkap', hilang.length === 0, hilang.length ? `hilang=${hilang.join(',')}` : 'ok');
 
   // --- 9. Endpoint lain ---
   const dash = await api(sesi.provinsi.sid, '/api/dashboard/stats');

@@ -10,30 +10,29 @@
  * yang bisa basi). Label dinormalisasi supaya satu wilayah tidak terpecah
  * jadi dua ejaan.
  *
- * ── CATATAN SATUAN (hasil verifikasi DB) ───────────────────────────────────
+ * ── CATATAN SATUAN (hasil verifikasi DB, R33) ──────────────────────────────
  *
- * Basis hitungan per dimensi (diverifikasi terhadap `pssp_v2`):
+ * Sejak R33 SELURUH panel demografi dihitung per **PESERTA UNIK** (`siswa_id`),
+ * memakai record studi TERBARU (`pilihBarisTerbaru`). Sebelumnya panel
+ * menghitung baris `beasiswa`, sehingga peserta dengan studi berjenjang
+ * (S1 → S2) terhitung dua kali dan panel menyimpang dari KPI peserta.
  *
  * | Dimensi       | Basis                   | Jumlah terverifikasi |
  * |---------------|-------------------------|----------------------|
  * | KPI penerima  | peserta unik (`siswa`) | 1.622                |
- * | Baris beasiswa| baris `beasiswa`        | 1.702                |
+ * | Baris beasiswa| baris `beasiswa`       | 1.702 (catatan KPI)  |
  * | Gender        | peserta unik           | 373 terisi / 1.622   |
- * | Jenjang       | baris `beasiswa`       | 1.702                |
- * | Negara        | baris `beasiswa`       | 1.702                |
- * | IPK           | baris dengan IPK       | 379                  |
- * | Keberlanjutan | baris `beasiswa`       | 1.702                |
+ * | Jenjang       | peserta unik           | 1.622                |
+ * | Negara        | peserta unik           | 1.622                |
+ * | IPK           | peserta dengan IPK     | 314                  |
+ * | Keberlanjutan | peserta unik           | 1.622                |
  *
- * 1.622 peserta punya 1.702 baris beasiswa (62 peserta punya >1 baris).
- * Karena itu KPI "penerima" memakai peserta unik, sedangkan panel yang
- * menghitung BARIS (jenjang, negara, IPK, keberlanjutan) memakai baris.
- * Konsekuensi: jumlah panel TIDAK selalu sama dengan KPI — itu fakta data,
- * bukan bug. Payload membawa `basis` supaya UI bisa menyebut satuan dengan
- * jujur di tiap panel.
+ * 1.622 peserta punya 1.702 baris beasiswa (80 baris duplikat, 62 peserta
+ * punya >1 baris). `barisBeasiswa` tetap dilaporkan di KPI sebagai catatan
+ * satuan — fakta data yang tak boleh disembunyikan.
  *
- * Peta kab/kota memakai basis BARIS: satu peserta berdomisili di satu
- * kab/kota, tapi punya beberapa baris beasiswa (bisa di negara berbeda).
- * Jadi peta = baris, KPI = peserta unik.
+ * Peta kab/kota memakai basis PESERTA: satu peserta berdomisili di satu
+ * kab/kota, jadi peta & KPI kini konsisten satu sama lain.
  *
  * ── KELULUSAN TEPAT WAKTU ──────────────────────────────────────────────────
  *
@@ -151,12 +150,21 @@ export interface DemografiIpk {
   total: number;
   /** Rerata IPK, atau null bila tak ada data. */
   rerata: number | null;
-  /** Simpangan baku (dipakai kurva bell di client). */
+  /** Simpangan baku — dipakai kurva bell. */
   simpangan: number | null;
   /** Histogram 8 bin @ 0.5 (0.0–0.5 … 3.5–4.0). */
   histogram: HistogramBin[];
   /** 4 kategori IPK. */
   kategori: SebaranItem[];
+  /**
+   * Peserta TANPA data IPK pada cakupan ini.
+   *
+   * R33: setelah dedup per `siswa_id`, jumlah ini = peserta unik minus
+   * peserta yang punya IPK. Panel akademik menampilkannya sebagai baris
+   * "Kosong / -" supaya total tabel = jumlah peserta (bukan cuma yang punya
+   * IPK).
+   */
+  tanpaIpk: number;
 }
 
 /** Status kelulusan tepat waktu. */
@@ -180,12 +188,13 @@ export interface DemografiKeberlanjutan {
 /** Basis hitungan tiap panel — supaya UI bisa menyebut satuan dengan jujur. */
 export interface BasisDemografi {
   penerima: 'siswa';
-  jenjang: 'beasiswa';
-  negara: 'beasiswa';
+  /** R33: semua panel kini per peserta unik kecuali catatan baris di KPI. */
+  jenjang: 'siswa';
+  negara: 'siswa';
   gender: 'siswa';
-  provinsi: 'beasiswa';
-  ipk: 'beasiswa';
-  keberlanjutan: 'beasiswa';
+  provinsi: 'siswa';
+  ipk: 'siswa';
+  keberlanjutan: 'siswa';
 }
 
 /** Payload lengkap dashboard demografi. */
@@ -305,6 +314,64 @@ export function kategoriKeberlanjutan(row: {
 
   // Prioritas 5: Belum Terdata
   return 'Belum Terdata';
+}
+
+/**
+ * Pilih satu baris beasiswa per peserta: record studi TERBARU (R33).
+ *
+ * Satu peserta sah punya beberapa baris `beasiswa` (studi berjenjang
+ * Associate Degree → S1 → S2, atau pindah kampus). Referensi dashboard
+ * meminta demografi dihitung per `siswa_id` UNIK, memakai record terbaru
+ * sebagai status/jenjang terkini — kalau tidak, satu orang terhitung dua kali
+ * dan panel jenjang/negara menyimpang dari KPI peserta.
+ *
+ * Urutan "terbaru" (deterministik):
+ * 1. `tahun_akhir_beasiswa` terbesar — studi yang paling baru berakhir.
+ * 2. `tahun_dimulai_beasiswa` terbesar — pemecah seri saat tahun akhir sama
+ *    (mis. dua baris tanpa tahun akhir: yang mulai belakangan lebih baru).
+ * 3. `id` terbesar — pemecah seri terakhir supaya hasil tak bergantung urutan
+ *    query.
+ *
+ * Baris tanpa tahun sama sekali tetap ikut (keduanya `null` → kalah dari
+ * baris bertahun, menang atas tidak ada apa-apa).
+ *
+ * @param baris Daftar baris beasiswa apa adanya dari DB.
+ * @returns Satu baris per `siswa_id`, urutan mengikuti kemunculan pertama.
+ */
+export function pilihBarisTerbaru<
+  T extends {
+    siswa_id: bigint | number;
+    tahun_akhir_beasiswa: number | null;
+    tahun_dimulai_beasiswa: number | null;
+    id: bigint | number;
+  },
+>(baris: T[]): T[] {
+  const terpilih = new Map<string, T>();
+
+  /** Nilai pembanding baris — makin besar makin baru. */
+  const kunciUrut = (row: T): [number, number, number] => [
+    row.tahun_akhir_beasiswa ?? -1,
+    row.tahun_dimulai_beasiswa ?? -1,
+    keNumber(row.id),
+  ];
+
+  for (const row of baris) {
+    const kunci = String(row.siswa_id);
+    const lama = terpilih.get(kunci);
+    if (!lama) {
+      terpilih.set(kunci, row);
+      continue;
+    }
+    const baru = kunciUrut(row);
+    const sebelumnya = kunciUrut(lama);
+    for (let i = 0; i < 3; i++) {
+      if (baru[i] === sebelumnya[i]) continue;
+      if (baru[i] > sebelumnya[i]) terpilih.set(kunci, row);
+      break;
+    }
+  }
+
+  return [...terpilih.values()];
 }
 
 /** Label kategori IPK. */
@@ -803,24 +870,41 @@ export async function getDashboardDemografi(
     // 1: jumlah baris beasiswa
     prisma.beasiswa.count({ where: filterBeasiswa }),
 
-    // 2: negara (kolom `beasiswa.negara`)
+    // 2: negara (kolom `beasiswa.negara`) — R33: dedup per peserta.
     prisma.beasiswa.findMany({
       where: filterBeasiswa,
-      select: { negara: true },
+      select: {
+        id: true,
+        siswa_id: true,
+        tahun_akhir_beasiswa: true,
+        tahun_dimulai_beasiswa: true,
+        negara: true,
+      },
     }),
 
-    // 3: kab/kota (dari relasi siswa)
+    // 3: kab/kota (dari relasi siswa) — R33: dedup per peserta.
     prisma.beasiswa.findMany({
       where: filterBeasiswa,
-      select: { siswa: { select: { kabkota: true, provinsi: true } } },
+      select: {
+        id: true,
+        siswa_id: true,
+        tahun_akhir_beasiswa: true,
+        tahun_dimulai_beasiswa: true,
+        siswa: { select: { kabkota: true, provinsi: true } },
+      },
     }),
 
-    // 4: groupBy jenjang
-    prisma.beasiswa.groupBy({
-      by: ['jenjang_pendidikan'],
+    // 4: jenjang — R33: findMany (bukan groupBy) supaya bisa dedup per peserta
+    // dulu, baru dihitung di JS.
+    prisma.beasiswa.findMany({
       where: filterBeasiswa,
-      _count: { _all: true },
-      orderBy: undefined,
+      select: {
+        id: true,
+        siswa_id: true,
+        tahun_akhir_beasiswa: true,
+        tahun_dimulai_beasiswa: true,
+        jenjang_pendidikan: true,
+      },
     }),
 
     // 5: groupBy gender (dari relasi siswa — sumber utama)
@@ -831,19 +915,29 @@ export async function getDashboardDemografi(
       orderBy: undefined,
     }),
 
-    // 6: baris dengan IPK (histogram & kategori)
+    // 6: baris dengan IPK (histogram & kategori) — R33: dedup per peserta.
     prisma.beasiswa.findMany({
       where: { AND: [{ ipk: { not: null } }, filterBeasiswa] } as Prisma.BeasiswaWhereInput,
-      select: { ipk: true },
+      select: {
+        id: true,
+        siswa_id: true,
+        tahun_akhir_beasiswa: true,
+        tahun_dimulai_beasiswa: true,
+        ipk: true,
+      },
     }),
 
-    // 7: baris untuk klasifikasi keberlanjutan
+    // 7: baris untuk klasifikasi keberlanjutan — R33: dedup per peserta.
     // Kolom `hasil_evaluasi` & `keterangan` ikut diambil karena jejak
     // EVALUASI berada di sana (bukan di `catatan_status_siswa`) — lihat
     // `kategoriKeberlanjutan`.
     prisma.beasiswa.findMany({
       where: filterBeasiswa,
       select: {
+        id: true,
+        siswa_id: true,
+        tahun_akhir_beasiswa: true,
+        tahun_dimulai_beasiswa: true,
         status_siswa: true,
         status_beasiswa: true,
         catatan_status_siswa: true,
@@ -854,36 +948,60 @@ export async function getDashboardDemografi(
       },
     }),
 
-    // 8: baris dengan status kelulusan tepat waktu
+    // 8: baris dengan status kelulusan tepat waktu — R33: dedup per peserta.
     prisma.beasiswa.findMany({
       where: {
         AND: [{ kelulusan_tepat_waktu: { not: null } }, filterBeasiswa],
       } as Prisma.BeasiswaWhereInput,
-      select: { kelulusan_tepat_waktu: true },
+      select: {
+        id: true,
+        siswa_id: true,
+        tahun_akhir_beasiswa: true,
+        tahun_dimulai_beasiswa: true,
+        kelulusan_tepat_waktu: true,
+      },
     }),
 
-    // 9: distinct universitas pada cakupan ini
+    // 9: distinct universitas pada cakupan ini — R33: dedup per peserta.
     prisma.beasiswa.findMany({
       where: filterBeasiswa,
-      select: { universitas: true },
+      select: {
+        id: true,
+        siswa_id: true,
+        tahun_akhir_beasiswa: true,
+        tahun_dimulai_beasiswa: true,
+        universitas: true,
+      },
     }),
   ]);
 
   // ── KPI ──────────────────────────────────────────────────────────────────
+  //
+  // R33: SELURUH panel demografi dihitung per PESERTA UNIK (`siswa_id`),
+  // memakai record studi terbaru. `totalBaris` tetap dilaporkan di KPI
+  // sebagai catatan satuan (jumlah baris beasiswa apa adanya).
+
+  const dedupNegara = pilihBarisTerbaru(barisNegara);
+  const dedupKabkota = pilihBarisTerbaru(barisKabkota);
+  const dedupJenjang = pilihBarisTerbaru(barisJenjang);
+  const dedupIpk = pilihBarisTerbaru(barisIpk);
+  const dedupKeberlanjutan = pilihBarisTerbaru(barisKeberlanjutan);
+  const dedupTepatWaktu = pilihBarisTerbaru(barisTepatWaktu);
+  const dedupUniversitas = pilihBarisTerbaru(barisUniversitas);
 
   const setNegara = new Set<string>();
   const setProvinsi = new Set<string>();
   const setKabkota = new Set<string>();
   const setUniversitas = new Set<string>();
 
-  for (const row of barisNegara) {
+  for (const row of dedupNegara) {
     if (row.negara) setNegara.add(row.negara);
   }
-  for (const row of barisKabkota) {
+  for (const row of dedupKabkota) {
     if (row.siswa.kabkota) setKabkota.add(kunciKabkota(row.siswa.kabkota));
     if (row.siswa.provinsi) setProvinsi.add(normalisasiProvinsi(row.siswa.provinsi));
   }
-  for (const row of barisUniversitas) {
+  for (const row of dedupUniversitas) {
     if (row.universitas) setUniversitas.add(row.universitas);
   }
 
@@ -902,7 +1020,7 @@ export async function getDashboardDemografi(
   // ── Peta Negara ───────────────────────────────────────────────────────────
 
   const petaNegaraMap = new Map<string, number>();
-  for (const row of barisNegara) {
+  for (const row of dedupNegara) {
     if (!row.negara) continue;
     petaNegaraMap.set(row.negara, (petaNegaraMap.get(row.negara) ?? 0) + 1);
   }
@@ -924,7 +1042,7 @@ export async function getDashboardDemografi(
     string,
     { provinsi: string; total: number; contohMentah: string }
   >();
-  for (const row of barisKabkota) {
+  for (const row of dedupKabkota) {
     if (!row.siswa.kabkota) continue;
     const kunci = kunciKabkota(row.siswa.kabkota);
     if (!kunci) continue;
@@ -953,37 +1071,56 @@ export async function getDashboardDemografi(
 
   // ── Per Jenjang ───────────────────────────────────────────────────────────
 
-  const totalJenjang = barisJenjang.reduce((a, r) => a + jumlahBaris(r._count), 0);
-  const perJenjang: SebaranItem[] = barisJenjang
-    .map((row) => ({
-      label: row.jenjang_pendidikan ?? '(Tidak Diisi)',
-      total: jumlahBaris(row._count),
-      porsi:
-        totalJenjang > 0
-          ? satuDesimal((jumlahBaris(row._count) / totalJenjang) * 100)
-          : 0,
+  // R33: dihitung dari baris yang sudah didedup per peserta — satu peserta
+  // dihitung sekali pada jenjang studi terbarunya.
+  const petaJenjangMap = new Map<string, number>();
+  for (const row of dedupJenjang) {
+    const label = row.jenjang_pendidikan ?? '(Tidak Diisi)';
+    petaJenjangMap.set(label, (petaJenjangMap.get(label) ?? 0) + 1);
+  }
+  const totalJenjang = [...petaJenjangMap.values()].reduce((a, b) => a + b, 0);
+  const perJenjang: SebaranItem[] = [...petaJenjangMap.entries()]
+    .map(([label, total]) => ({
+      label,
+      total,
+      porsi: totalJenjang > 0 ? satuDesimal((total / totalJenjang) * 100) : 0,
     }))
     .sort((a, b) => b.total - a.total);
 
   // ── Per Gender ────────────────────────────────────────────────────────────
+  //
+  // R33: basis peserta unik (groupBy pada `siswa`, bukan baris). Peserta
+  // tanpa `jkelamin` tetap ditampilkan sebagai "Belum Terdata" — kalau
+  // disembunyikan, porsi Pria/Wanita dihitung atas basis yang salah dan
+  // pembaca mengira gender sudah lengkap.
 
-  const totalGender = barisGender.reduce((a, r) => a + jumlahBaris(r._count), 0);
   const perGender: SebaranItem[] = barisGender
     .filter((r) => r.jkelamin)
     .map((row) => ({
       label: row.jkelamin ?? '(Tidak Diisi)',
       total: jumlahBaris(row._count),
       porsi:
-        totalGender > 0
-          ? satuDesimal((jumlahBaris(row._count) / totalGender) * 100)
+        totalSiswa > 0
+          ? satuDesimal((jumlahBaris(row._count) / totalSiswa) * 100)
           : 0,
     }))
     .sort((a, b) => b.total - a.total);
 
+  // Peserta tanpa gender tercatat — dilaporkan jujur, bukan disembunyikan.
+  const totalGenderTerisi = perGender.reduce((a, r) => a + r.total, 0);
+  const genderBelumTerdata = Math.max(0, totalSiswa - totalGenderTerisi);
+  if (genderBelumTerdata > 0) {
+    perGender.push({
+      label: 'Belum Terdata',
+      total: genderBelumTerdata,
+      porsi: totalSiswa > 0 ? satuDesimal((genderBelumTerdata / totalSiswa) * 100) : 0,
+    });
+  }
+
   // ── Per Provinsi ─────────────────────────────────────────────────────────
 
   const petaProvinsiMap = new Map<string, number>();
-  for (const row of barisKabkota) {
+  for (const row of dedupKabkota) {
     const nama = normalisasiProvinsi(row.siswa.provinsi) || '(Tidak Diisi)';
     petaProvinsiMap.set(nama, (petaProvinsiMap.get(nama) ?? 0) + 1);
   }
@@ -998,9 +1135,12 @@ export async function getDashboardDemografi(
     .sort((a, b) => b.total - a.total);
 
   // ── IPK ──────────────────────────────────────────────────────────────────
+  //
+  // R33: satu peserta dihitung sekali (IPK studi terbaru). Peserta yang tak
+  // punya IPK = total peserta unik dikurangi peserta ber-IPK.
 
-  const ipkTotal = barisIpk.length;
-  const nilaiIpk = barisIpk.map((row) => keNumber(row.ipk));
+  const ipkTotal = dedupIpk.length;
+  const nilaiIpk = dedupIpk.map((row) => keNumber(row.ipk));
   const ipkRata = ipkTotal > 0 ? nilaiIpk.reduce((a, b) => a + b, 0) / ipkTotal : 0;
 
   // Simpangan baku (populasi) — dipakai kurva bell di client.
@@ -1057,12 +1197,14 @@ export async function getDashboardDemografi(
     simpangan: ipkTotal > 0 ? Math.round(ipkSimpangan * 1000) / 1000 : null,
     histogram,
     kategori: kategoriIpkItems,
+    // Peserta tanpa IPK pada cakupan ini — baris "Kosong / -" di panel.
+    tanpaIpk: Math.max(0, totalSiswa - ipkTotal),
   };
 
   // ── Keberlanjutan ─────────────────────────────────────────────────────────
 
   const keberlanjutanMap = new Map<KategoriKeberlanjutan, number>();
-  for (const row of barisKeberlanjutan) {
+  for (const row of dedupKeberlanjutan) {
     const kat = kategoriKeberlanjutan(row);
     keberlanjutanMap.set(kat, (keberlanjutanMap.get(kat) ?? 0) + 1);
   }
@@ -1092,7 +1234,7 @@ export async function getDashboardDemografi(
   // header file: enum ≠ durasi tahun, jadi tak boleh dihitung ulang).
   let tepatWaktuYa = 0;
   let tepatWaktuTidak = 0;
-  for (const row of barisTepatWaktu) {
+  for (const row of dedupTepatWaktu) {
     if (row.kelulusan_tepat_waktu === 'Ya') tepatWaktuYa += 1;
     else if (row.kelulusan_tepat_waktu === 'Tidak') tepatWaktuTidak += 1;
   }
@@ -1100,7 +1242,8 @@ export async function getDashboardDemografi(
   const tepatWaktu: TepatWaktu = {
     ya: tepatWaktuYa,
     tidak: tepatWaktuTidak,
-    belum: totalBaris - totalTepatWaktu,
+    // R33: basis = peserta unik, bukan baris.
+    belum: totalSiswa - totalTepatWaktu,
     persen:
       totalTepatWaktu > 0
         ? Math.round((tepatWaktuYa / totalTepatWaktu) * 100)
@@ -1128,12 +1271,12 @@ export async function getDashboardDemografi(
     keberlanjutan,
     basis: {
       penerima: 'siswa',
-      jenjang: 'beasiswa',
-      negara: 'beasiswa',
+      jenjang: 'siswa',
+      negara: 'siswa',
       gender: 'siswa',
-      provinsi: 'beasiswa',
-      ipk: 'beasiswa',
-      keberlanjutan: 'beasiswa',
+      provinsi: 'siswa',
+      ipk: 'siswa',
+      keberlanjutan: 'siswa',
     },
     opsi,
   };

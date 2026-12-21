@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 import { MODERN } from '../../../theme/modernTokens';
 import { Panel } from './komponenDemografi';
+import { terjemahLabel } from './labelTaksonomi';
 import type { SebaranItem } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
 
@@ -34,12 +35,14 @@ export function PanelGender({
 }) {
   const total = useMemo(() => daftar.reduce((acc, item) => acc + item.total, 0), [daftar]);
 
-  // Warna per gender — "Pria" biru, "Wanita" teal, sisanya violet.
+  // Warna per gender — referensi §F.2: Wanita UNGU, Pria BIRU,
+  // Belum Terdata abu-abu muda. Dikenali dari kata kunci supaya tetap benar
+  // di mode bahasa apa pun (server mengirim label Indonesia).
   const warnaUntuk = (label: string): string => {
     const l = label.toLowerCase();
+    if (l.includes('wanita') || l.includes('female') || l.includes('perempuan')) return MODERN.violet;
     if (l.includes('pria') || l.includes('male') || l.includes('laki')) return MODERN.primary;
-    if (l.includes('wanita') || l.includes('female') || l.includes('perempuan')) return MODERN.teal;
-    return MODERN.violet;
+    return MODERN.textMuted;
   };
 
   // Geometri busur setengah: pusat (100, 100), radius 80, dari 180° ke 360°.
@@ -128,9 +131,20 @@ export function PanelGender({
                     gap: '8px',
                   }}
                 >
-                  <Typography sx={{ fontSize: 13, color: MODERN.text }}>
-                    {item.label}
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                    <Box
+                      sx={{
+                        width: 9,
+                        height: 9,
+                        borderRadius: '50%',
+                        flexShrink: 0,
+                        background: warnaUntuk(item.label),
+                      }}
+                    />
+                    <Typography sx={{ fontSize: 13, color: MODERN.text }}>
+                      {terjemahLabel(item.label, t)}
+                    </Typography>
+                  </Box>
                   <Typography
                     sx={{
                       fontSize: 13,

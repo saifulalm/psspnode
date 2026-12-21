@@ -63,7 +63,7 @@ const PAYLOAD = {
   ],
   perProvinsi: [{ label: 'Papua', total: 899, porsi: 52.8 }],
   ipk: {
-    total: 379,
+    total: 314,
     rerata: 2.94,
     simpangan: 0.568,
     histogram: [
@@ -82,26 +82,28 @@ const PAYLOAD = {
       { label: 'Cukup', total: 138, porsi: 36.4 },
       { label: 'Perlu Perhatian', total: 59, porsi: 15.6 },
     ],
+    // R33: peserta tanpa IPK — baris "Kosong / -" di tabel rentang GPA.
+    tanpaIpk: 1308,
   },
   keberlanjutan: {
-    total: 1702,
+    total: 1622,
     kategori: [
-      { label: 'Cuti/Penangguhan', total: 94, porsi: 5.5 },
+      { label: 'Cuti/Penangguhan', total: 94, porsi: 5.8 },
       { label: 'Perpanjangan/Evaluasi', total: 0, porsi: 0 },
-      { label: 'Wisuda/Lulus', total: 344, porsi: 20.2 },
-      { label: 'Aktif Studi', total: 617, porsi: 36.3 },
-      { label: 'Belum Terdata', total: 647, porsi: 38 },
+      { label: 'Wisuda/Lulus', total: 344, porsi: 21.2 },
+      { label: 'Aktif Studi', total: 537, porsi: 33.1 },
+      { label: 'Belum Terdata', total: 647, porsi: 39.9 },
     ],
-    tepatWaktu: { ya: 202, tidak: 56, belum: 1444, persen: 78 },
+    tepatWaktu: { ya: 202, tidak: 56, belum: 1364, persen: 78 },
   },
   basis: {
     penerima: 'siswa',
-    jenjang: 'beasiswa',
-    negara: 'beasiswa',
+    jenjang: 'siswa',
+    negara: 'siswa',
     gender: 'siswa',
-    provinsi: 'beasiswa',
-    ipk: 'beasiswa',
-    keberlanjutan: 'beasiswa',
+    provinsi: 'siswa',
+    ipk: 'siswa',
+    keberlanjutan: 'siswa',
   },
   opsi: {
     program: ['Beasiswa Siswa Unggul Papua'],
@@ -192,6 +194,29 @@ describe('DashboardAnalisisPage', () => {
     // Kategori "Perpanjangan/Evaluasi" bernilai 0 — tetap harus tampil supaya
     // user tak mengira kategorinya tak pernah ada.
     expect(screen.getByText('Perpanjangan/Evaluasi')).toBeInTheDocument();
+  });
+
+  it('menampilkan tabel rentang GPA + baris "Kosong / -" (R33)', async () => {
+    renderHalaman();
+    await waitFor(() => {
+      expect(screen.getByTestId('panel-ipk')).toBeInTheDocument();
+    });
+    // Header tabel rentang (referensi §G.1).
+    expect(screen.getByText('Rentang GPA')).toBeInTheDocument();
+    expect(screen.getByText('Jumlah Siswa')).toBeInTheDocument();
+    // Baris peserta tanpa IPK — harus tampil, bukan disembunyikan.
+    expect(screen.getByText('Kosong / -')).toBeInTheDocument();
+    // Rentang kategori.
+    expect(screen.getByText('≥ 3.50')).toBeInTheDocument();
+    expect(screen.getByText('≥ 3.00 – 3.49')).toBeInTheDocument();
+  });
+
+  it('panel keberlanjutan memakai gaya progress bar "persen · N Siswa"', async () => {
+    renderHalaman();
+    await waitFor(() => {
+      expect(screen.getByTestId('panel-keberlanjutan')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/94 Siswa/)).toBeInTheDocument();
   });
 
   it('mengirim filter terpilih ke server sebagai query string', async () => {

@@ -76,12 +76,18 @@ export interface HistogramBin {
 
 /** Agregat IPK. */
 export interface DemografiIpk {
+  /** Jumlah peserta yang punya IPK (sudah dedup per `siswa_id`). */
   total: number;
   rerata: number | null;
   /** Simpangan baku — dipakai kurva bell. */
   simpangan: number | null;
   histogram: HistogramBin[];
   kategori: SebaranItem[];
+  /**
+   * Peserta tanpa data IPK (R33) — baris "Kosong / -" pada tabel rentang
+   * GPA, supaya total tabel = jumlah peserta.
+   */
+  tanpaIpk: number;
 }
 
 /** Status kelulusan tepat waktu. */
@@ -103,12 +109,13 @@ export interface DemografiKeberlanjutan {
 /** Basis hitungan tiap panel — supaya UI bisa menyebut satuan dengan jujur. */
 export interface BasisDemografi {
   penerima: 'siswa';
-  jenjang: 'beasiswa';
-  negara: 'beasiswa';
+  /** R33: semua panel kini per peserta unik (`siswa_id`). */
+  jenjang: 'siswa';
+  negara: 'siswa';
   gender: 'siswa';
-  provinsi: 'beasiswa';
-  ipk: 'beasiswa';
-  keberlanjutan: 'beasiswa';
+  provinsi: 'siswa';
+  ipk: 'siswa';
+  keberlanjutan: 'siswa';
 }
 
 /** Label kategori IPK (4 tingkat). */

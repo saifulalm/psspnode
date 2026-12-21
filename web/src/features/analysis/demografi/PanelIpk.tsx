@@ -1,18 +1,41 @@
+import { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 import { MODERN, MODERN_RADIUS } from '../../../theme/modernTokens';
 import { terjemahLabel } from './labelTaksonomi';
-import { Panel, ItemLegenda } from './komponenDemografi';
+import { Panel } from './komponenDemografi';
 import type { DemografiIpk, KategoriIpk } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
 
 /**
- * Panel IPK — histogram 8 bin + kurva bell + 4 kategori.
+ * Panel IPK — bar vertikal 4 kategori + tabel rentang GPA (R33).
  *
- * Kurva bell dihitung dari rerata & simpangan baku (server), dipakai untuk
- * membandingkan sebaran aktual terhadap sebaran normal — supaya user
- * melihat apakah data IPK cenderung bias ke atas/bawah, bukan cuma bar.
+ * Bentuknya mengikuti referensi desain: di kiri bar vertikal empat kategori
+ * capaian (Sangat Baik → Kurang) dengan label persen & jumlah di atas tiap
+ * batang; di kanan tabel ringkas (`Rentang GPA`, `Kategori`, `Persentase`,
+ * `Jumlah Siswa`) dengan dot indikator warna.
  *
- * @param ipk    Agregat IPK dari server.
+ * Kategori dihitung HANYA dari peserta yang punya IPK valid; peserta tanpa
+ * IPK ditampilkan pada baris `Kosong / -` supaya total tabel = jumlah
+ * peserta (bukan diam-diam menghilang).
+ */
+/** Warna & rentang per kategori — konstan, urutan tetap mengikuti referensi. */
+const DEFINISI_KATEGORI: Record<KategoriIpk, { warna: string; rentang: string }> = {
+  'Sangat Memuaskan': { warna: MODERN.success, rentang: '≥ 3.50' },
+  Memuaskan: { warna: '#22C55E', rentang: '≥ 3.00 – 3.49' },
+  Cukup: { warna: MODERN.warning, rentang: '≥ 2.50 – 2.99' },
+  'Perlu Perhatian': { warna: MODERN.danger, rentang: '0 – 2.49' },
+};
+
+/** Urutan tampil kategori (referensi: Sangat Baik → Kurang). */
+const URUTAN_KATEGORI: KategoriIpk[] = [
+  'Sangat Memuaskan',
+  'Memuaskan',
+  'Cukup',
+  'Perlu Perhatian',
+];
+
+/**
+ * @param ipk    Agregat IPK dari server (sudah dedup per peserta).
  * @param t      Fungsi terjemah.
  * @param format Pemformat angka.
  */
@@ -25,21 +48,22 @@ export function PanelIpk({
   t: (kunci: KunciTerjemah, vars?: Record<string, string | number>) => string;
   format: (nilai: number) => string;
 }) {
-  const maksBin = Math.max(1, ...ipk.histogram.map((bin) => bin.total));
+  /** Kategori lengkap (selalu 4 baris, walau nilainya 0). */
+  const kategori = useMemo(
+    () =>
+      URUTAN_KATEGORI.map((label) => {
+        const item = ipk.kategori.find((k) => k.label === label);
+        return {
+          label,
+          total: item?.total ?? 0,
+          porsi: item?.porsi ?? 0,
+          ...DEFINISI_KATEGORI[label],
+        };
+      }),
+    [ipk.kategori],
+  );
 
-  /** Kurva bell normal untuk bin ke-i (0..1 relatif terhadap puncak). */
-  const kurva = (batas: number): number => {
-    if (!ipk.rerata || !ipk.simpangan) return 0;
-    const z = (batas - ipk.rerata) / ipk.simpangan;
-    return Math.exp(-0.5 * z * z);
-  };
-
-  const warnaKategori: Record<string, string> = {
-    'Sangat Memuaskan': MODERN.success,
-    Memuaskan: MODERN.primary,
-    Cukup: MODERN.warning,
-    'Perlu Perhatian': MODERN.danger,
-  };
+  const maks = Math.max(1, ...kategori.map((k) => k.total));
 
   return (
     <Panel
@@ -50,162 +74,185 @@ export function PanelIpk({
       })}
       testId="panel-ipk"
     >
-      {ipk.total === 0 ? (
+      {ipk.total === 0 && ipk.tanpaIpk === 0 ? (
         <Box sx={{ fontSize: 13, color: MODERN.textMuted }}>
           {t('demografi.ipk.takAdaData')}
         </Box>
       ) : (
-        <>
-          {/* Histogram + kurva bell */}
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1.15fr)' },
+            gap: '20px',
+            alignItems: 'end',
+          }}
+        >
+          {/* ── Bar vertikal 4 kategori ─────────────────────────────────── */}
           <Box
             sx={{
               display: 'flex',
               alignItems: 'flex-end',
-              gap: '6px',
-              height: 120,
-              position: 'relative',
+              gap: '12px',
+              height: 190,
+              px: '4px',
             }}
           >
-            {ipk.histogram.map((bin) => {
-              const tinggi = (bin.total / maksBin) * 100;
-              const kurvaPct = kurva((bin.min + bin.maks) / 2) * 100;
+            {kategori.map((item) => {
+              const tinggi = (item.total / maks) * 100;
               return (
                 <Box
-                  key={bin.batas}
+                  key={item.label}
                   sx={{
                     flex: 1,
+                    minWidth: 0,
+                    height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'flex-end',
                     alignItems: 'center',
-                    height: '100%',
-                    minWidth: 0,
+                    gap: '4px',
                   }}
+                  title={`${terjemahLabel(item.label, t)} · ${item.total}`}
                 >
                   <Typography
                     sx={{
                       fontSize: 12,
-                      color: MODERN.textMuted,
+                      fontWeight: 600,
+                      color: MODERN.text,
                       fontVariantNumeric: 'tabular-nums',
-                      mb: '2px',
+                      textAlign: 'center',
+                      lineHeight: 1.2,
                     }}
                   >
-                    {bin.total || ''}
+                    {item.porsi}%
                   </Typography>
-                  {/* Kurva bell sebagai garis penanda di atas bar */}
-                  <Box
+                  <Typography
                     sx={{
-                      width: '100%',
-                      height: `${Math.max(0, Math.min(100, kurvaPct))}%`,
-                      borderTop: `2px dashed ${MODERN.violet}`,
-                      opacity: 0.6,
-                      mb: '2px',
+                      fontSize: 11.5,
+                      color: MODERN.textMuted,
+                      fontVariantNumeric: 'tabular-nums',
                     }}
-                  />
+                  >
+                    {format(item.total)}
+                  </Typography>
                   <Box
                     sx={{
                       width: '100%',
                       height: `${Math.max(2, tinggi)}%`,
                       borderRadius: `${MODERN_RADIUS.control}px ${MODERN_RADIUS.control}px 0 0`,
-                      background: MODERN.primary,
-                      opacity: 0.85,
+                      background: item.warna,
+                      opacity: item.total === 0 ? 0.3 : 0.9,
                     }}
                   />
                   <Typography
                     sx={{
-                      fontSize: 12,
+                      fontSize: 11.5,
                       color: MODERN.textMuted,
-                      mt: '4px',
-                      fontVariantNumeric: 'tabular-nums',
+                      textAlign: 'center',
+                      lineHeight: 1.15,
+                      height: 28,
+                      overflow: 'hidden',
+                      wordBreak: 'break-word',
+                      hyphens: 'auto',
+                      width: '100%',
                     }}
                   >
-                    {bin.batas}
+                    {terjemahLabel(item.label, t)}
                   </Typography>
                 </Box>
               );
             })}
           </Box>
 
-          <Box
-            sx={{
-              display: 'flex',
-              gap: '16px',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              pt: '8px',
-              borderTop: `1px solid ${MODERN.rowDivider}`,
-            }}
-          >
-            <ItemLegenda
-              warna={MODERN.primary}
-              label={t('demografi.ipk.histogram')}
-            />
-            <ItemLegenda
-              warna={MODERN.violet}
-              label={t('demografi.ipk.kurvaNormal')}
-            />
-          </Box>
-
-          {/* Kategori 4 tingkat */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {ipk.kategori.map((item) => (
-              <Box
-                key={item.label}
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(0, 1fr) 56px',
-                  gap: '12px',
-                  alignItems: 'center',
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: 13, color: MODERN.text }}>
-                    {terjemahLabel(item.label, t)}
-                  </Typography>
-                  <Box
-                    sx={{
-                      mt: '4px',
-                      height: 6,
-                      borderRadius: '999px',
-                      background: MODERN.surfaceMuted,
-                      overflow: 'hidden',
-                    }}
-                  >
+          {/* ── Tabel rentang GPA ───────────────────────────────────────── */}
+          <Box sx={{ minWidth: 0, overflowX: 'auto' }}>
+            <Box
+              component="table"
+              sx={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                '& th': {
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: MODERN.textMuted,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.03em',
+                  textAlign: 'left',
+                  pb: '8px',
+                  borderBottom: `1px solid ${MODERN.rowDivider}`,
+                },
+                '& td': {
+                  fontSize: 12.5,
+                  color: MODERN.text,
+                  py: '7px',
+                  borderBottom: `1px solid ${MODERN.rowDivider}`,
+                  fontVariantNumeric: 'tabular-nums',
+                },
+                '& th:not(:first-of-type), & td:not(:first-of-type)': {
+                  textAlign: 'right',
+                },
+              }}
+            >
+              <thead>
+                <tr>
+                  <th>{t('demografi.ipk.kolomRentang')}</th>
+                  <th>{t('demografi.ipk.kolomKategori')}</th>
+                  <th>{t('demografi.ipk.kolomPersen')}</th>
+                  <th>{t('demografi.ipk.kolomJumlah')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {kategori.map((item) => (
+                  <tr key={item.label}>
+                    <td style={{ whiteSpace: 'nowrap' }}>{item.rentang}</td>
+                    <td style={{ textAlign: 'left' }}>
+                      <Box
+                        sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <Box
+                          sx={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: item.warna,
+                            flexShrink: 0,
+                          }}
+                        />
+                        {terjemahLabel(item.label, t)}
+                      </Box>
+                    </td>
+                    <td>{item.porsi}%</td>
+                    <td>{format(item.total)}</td>
+                  </tr>
+                ))}
+                {/* Peserta tanpa IPK — tetap tampil, jangan disembunyikan. */}
+                <tr>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {t('demografi.ipk.rentangKosong')}
+                  </td>
+                  <td style={{ textAlign: 'left' }}>
                     <Box
-                      sx={{
-                        width: `${Math.max(2, Math.min(100, item.porsi))}%`,
-                        height: '100%',
-                        borderRadius: '999px',
-                        background: warnaKategori[item.label] ?? MODERN.primary,
-                      }}
-                    />
-                  </Box>
-                </Box>
-                <Box sx={{ textAlign: 'right' }}>
-                  <Typography
-                    sx={{
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: MODERN.text,
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {format(item.total)}
-                  </Typography>
-                  <Typography
-                    sx={{
-                      fontSize: 12.5,
-                      color: MODERN.textMuted,
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {item.porsi}%
-                  </Typography>
-                </Box>
-              </Box>
-            ))}
+                      sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <Box
+                        sx={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          background: MODERN.border,
+                          flexShrink: 0,
+                        }}
+                      />
+                      {t('demografi.ipk.kategoriKosong')}
+                    </Box>
+                  </td>
+                  <td>—</td>
+                  <td>{format(ipk.tanpaIpk)}</td>
+                </tr>
+              </tbody>
+            </Box>
           </Box>
-        </>
+        </Box>
       )}
     </Panel>
   );

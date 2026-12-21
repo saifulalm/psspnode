@@ -98,7 +98,20 @@ export function DashboardHeader({
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            // Di layar sempit kontrol (search + notifikasi + profil) melebihi
+            // lebar viewport; tanpa wrap, chip profil menonjol keluar dan
+            // memunculkan scroll horizontal di seluruh halaman.
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            minWidth: 0,
+            maxWidth: '100%',
+          }}
+        >
           {/* Pencarian */}
           <TextField
             size="small"

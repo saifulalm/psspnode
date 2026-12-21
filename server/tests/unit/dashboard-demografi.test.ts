@@ -5,6 +5,7 @@ import {
   kunciKabkota,
   aliasNegara,
   jumlahBaris,
+  pilihBarisTerbaru,
 } from '../../src/services/dashboard.demografi.service';
 
 /**
@@ -204,5 +205,79 @@ describe('jumlahBaris', () => {
   it('mengembalikan 0 untuk bentuk tak dikenal', () => {
     expect(jumlahBaris(undefined)).toBe(0);
     expect(jumlahBaris(null)).toBe(0);
+  });
+});
+
+describe('pilihBarisTerbaru (dedup per peserta, R33)', () => {
+  /** Baris beasiswa minimal — hanya kolom yang dipakai dedup. */
+  function barisBeasiswa(isi: {
+    id: number;
+    siswa_id: number;
+    tahun_akhir_beasiswa?: number | null;
+    tahun_dimulai_beasiswa?: number | null;
+  }) {
+    return {
+      id: BigInt(isi.id),
+      siswa_id: BigInt(isi.siswa_id),
+      tahun_akhir_beasiswa: isi.tahun_akhir_beasiswa ?? null,
+      tahun_dimulai_beasiswa: isi.tahun_dimulai_beasiswa ?? null,
+    };
+  }
+
+  it('menyisakan satu baris per siswa_id', () => {
+    const hasil = pilihBarisTerbaru([
+      barisBeasiswa({ id: 1, siswa_id: 10 }),
+      barisBeasiswa({ id: 2, siswa_id: 10 }),
+      barisBeasiswa({ id: 3, siswa_id: 20 }),
+    ]);
+    expect(hasil).toHaveLength(2);
+    expect(hasil.map((r) => Number(r.siswa_id)).sort()).toEqual([10, 20]);
+  });
+
+  it('memilih tahun_akhir_beasiswa terbesar (studi terakhir)', () => {
+    const hasil = pilihBarisTerbaru([
+      barisBeasiswa({ id: 1, siswa_id: 10, tahun_akhir_beasiswa: 2020 }),
+      barisBeasiswa({ id: 2, siswa_id: 10, tahun_akhir_beasiswa: 2024 }),
+    ]);
+    expect(Number(hasil[0].id)).toBe(2);
+  });
+
+  it('memakai tahun_dimulai sebagai pemecah seri saat tahun akhir sama', () => {
+    const hasil = pilihBarisTerbaru([
+      barisBeasiswa({ id: 1, siswa_id: 10, tahun_akhir_beasiswa: 2024, tahun_dimulai_beasiswa: 2018 }),
+      barisBeasiswa({ id: 2, siswa_id: 10, tahun_akhir_beasiswa: 2024, tahun_dimulai_beasiswa: 2020 }),
+    ]);
+    expect(Number(hasil[0].id)).toBe(2);
+  });
+
+  it('memakai id terbesar saat semua tahun sama (hasil deterministik)', () => {
+    const hasil = pilihBarisTerbaru([
+      barisBeasiswa({ id: 7, siswa_id: 10 }),
+      barisBeasiswa({ id: 9, siswa_id: 10 }),
+      barisBeasiswa({ id: 8, siswa_id: 10 }),
+    ]);
+    expect(Number(hasil[0].id)).toBe(9);
+  });
+
+  it('baris tanpa tahun kalah dari baris bertahun', () => {
+    const hasil = pilihBarisTerbaru([
+      barisBeasiswa({ id: 1, siswa_id: 10 }),
+      barisBeasiswa({ id: 2, siswa_id: 10, tahun_akhir_beasiswa: 2019 }),
+    ]);
+    expect(Number(hasil[0].id)).toBe(2);
+  });
+
+  it('urutan masukan tak mengubah hasil', () => {
+    const baris = [
+      barisBeasiswa({ id: 1, siswa_id: 10, tahun_akhir_beasiswa: 2020 }),
+      barisBeasiswa({ id: 2, siswa_id: 10, tahun_akhir_beasiswa: 2024 }),
+    ];
+    const maju = pilihBarisTerbaru(baris);
+    const mundur = pilihBarisTerbaru([...baris].reverse());
+    expect(Number(maju[0].id)).toBe(Number(mundur[0].id));
+  });
+
+  it('mengembalikan daftar kosong untuk masukan kosong', () => {
+    expect(pilihBarisTerbaru([])).toEqual([]);
   });
 });
