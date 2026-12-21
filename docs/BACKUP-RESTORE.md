@@ -119,9 +119,15 @@ npm start
 ```
 
 Skrip `deploy/deploy.sh` menjalankan urutan install/build otomatis (`npm ci` →
-`prisma generate` → `npm run build` → restart `pssp.service`). Jalankan dari
-akar repo: `bash deploy/deploy.sh` (di server: `/var/www/psspnode`). Pakai bila
-tidak ingin menjalankan langkah manual di atas satu per satu.
+`prisma generate` → sinkronisasi skema → `npm run build` → restart
+`pssp.service`). Jalankan dari akar repo: `bash deploy/deploy.sh` (di server:
+`/var/www/psspnode`). Pakai bila tidak ingin menjalankan langkah manual di atas
+satu per satu.
+
+Langkah sinkronisasi skema (`npm run db:ensure-schema --workspace=server`) wajib
+ada. Proyek tak menyimpan `prisma/migrations`, jadi skema dikelola lewat DDL
+idempoten; server yang basis datanya di-restore sebelum commit terakhir akan
+balas `500 INTERNAL_ERROR` di setiap endpoint yang menyentuh DB.
 
 `restore.mjs` bekerja dengan urutan yang aman:
 
@@ -201,6 +207,8 @@ melindungi dari kegagalan disk.
 | `npm run build` gagal ratusan `TS2307 Cannot find module 'recharts'` (web) | Dependensi belum terpasang lengkap. Jalankan `npm ci` dari **root** repo, bukan di dalam `web/`. |
 | `tsc` gagal ratusan `TS2694 ... has no exported member 'SiswaWhereInput'` (server) | Prisma Client belum ter-generate (stub throw). Jalankan `npm run db:generate --workspace=server`, atau `npm ci` dari root (postinstall mengurusnya). |
 | `npm start` gagal `@prisma/client did not initialize yet` | Sama seperti di atas: jalankan `npm run db:generate --workspace=server` setelah `npm ci`. |
+| Semua endpoint yang menyentuh DB balas `500 INTERNAL_ERROR` (login, dashboard, dsb), tapi `/api/health` tetap `200` | **Skema database tertinggal dari kode.** Proyek tak menyimpan `prisma/migrations` — skema dikelola lewat DDL idempoten, jadi tiap deploy wajib menyinkronkan skema. Jalankan `npm run db:ensure-schema --workspace=server`. Gejala khas: Prisma memilih semua kolom saat query, jadi satu kolom/tabel yang belum ada (mis. `users.must_change_password`, `forum_*`, `report_configs`) membuat seluruh query pada tabel itu gagal dengan `P2022`. |
+| `P2022 The column ... does not exist in the current database` | Jalankan `npm run db:ensure-schema --workspace=server` — skrip itu menjalankan seluruh `ensure-*.mjs` dan aman diulang. |
 
 ## 7. Catatan keamanan
 

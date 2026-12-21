@@ -29,11 +29,19 @@ npm ci
 echo "==> prisma generate"
 npm run db:generate --workspace=server
 
-# 3. Build: shared -> server -> web (urutan penting).
+# 3. Sinkronkan skema PostgreSQL.
+#    Proyek tak menyimpan folder prisma/migrations — skema dikelola lewat DDL
+#    idempoten. Tanpa langkah ini, server yang basis datanya di-restore sebelum
+#    commit terakhir akan gagal 500 di setiap endpoint yang menyentuh DB
+#    (mis. kolom users.must_change_password belum ada).
+echo "==> sinkronisasi skema"
+npm run db:ensure-schema --workspace=server
+
+# 4. Build: shared -> server -> web (urutan penting).
 echo "==> npm run build"
 npm run build
 
-# 4. Muat ulang layanan.
+# 5. Muat ulang layanan.
 if command -v systemctl >/dev/null 2>&1; then
   echo "==> restart pssp.service"
   sudo systemctl restart pssp.service

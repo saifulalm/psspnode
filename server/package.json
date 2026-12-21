@@ -15,6 +15,7 @@
     "db:ensure-forum": "node scripts/ensure-forum.mjs",
     "db:ensure-reports": "node scripts/ensure-report-config.mjs",
     "db:generate": "prisma generate",
+    "db:ensure-schema": "node scripts/ensure-schema.mjs",
     "db:seed": "node scripts/seed.mjs",
     "db:import:staging": "node scripts/import-staging.mjs",
     "impor:pssp": "node scripts/import-pssp.mjs",
