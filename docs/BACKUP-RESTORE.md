@@ -87,16 +87,22 @@ Urutan ini mengasumsikan server baru belum punya data.
 ```bash
 # 1. aplikasi dan dependensi
 git clone <repo> /srv/pssp && cd /srv/pssp/pssp-nodejs
-npm ci                      # memasang dependensi workspace server + web
+npm ci                      # memasang dependensi SEMUA workspace (server + web)
+#    postinstall root otomatis menjalankan `prisma generate`. Jalankan selalu dari
+#    root: `npm ci` di dalam server/ atau web/ saja menghasilkan node_modules parsial
+#    (modul hoist seperti recharts, dan Prisma Client, tak terpasang).
 
 # 2. konfigurasi
 cd server
-cp .env.example .env        # isi DATABASE_URL, SESSION_SECRET, WEB_ORIGIN, PORT
+#    `npm ci` di atas sudah menjalankan postinstall: menyalin .env.example -> .env
+#    bila belum ada, lalu meng-generate Prisma Client. Isi DATABASE_URL dsb:
 #    DATABASE_URL harus menunjuk database kosong yang akan diisi, mis.
 #    [hidden: stored credential]://user:pass@127.0.0.1:5432/pssp_v2
+nano .env
 
 # 3. siapkan Prisma Client (tanpa mengubah database)
-npx prisma generate
+#    Postinstall sudah mengurusnya; jalankan lagi bila .env baru saja diisi.
+npm run db:generate --workspace=server
 #    Tabel TIDAK perlu dibuat manual: schema.sql di dalam bundel dipakai restore.mjs
 #    untuk membuat 28 tabel, 13 enum, dan 11 foreign key saat database masih kosong.
 
@@ -107,9 +113,13 @@ node scripts/restore.mjs /srv/pssp-backup/pssp-20261209-113045 --dry-run
 node scripts/restore.mjs /srv/pssp-backup/pssp-20261209-113045 --yes
 
 # 6. build dan jalankan
-npm run build --workspace=web && npm run build
+npm run build
 npm start
 ```
+
+Skrip `deploy/deploy.sh` menjalankan urutan ini otomatis (`npm ci` → `prisma
+generate` → `npm run build` → restart `pssp.service`). Pakai bila tidak ingin
+menjalankan langkah manual di atas satu per satu.
 
 `restore.mjs` bekerja dengan urutan yang aman:
 
@@ -185,7 +195,10 @@ melindungi dari kegagalan disk.
 | `relation "..." does not exist` saat aplikasi berjalan | Aplikasi menunjuk database lain. Samakan `DATABASE_URL` dengan database hasil restore. |
 | `folder tujuan sudah berisi` | Ada unggahan lama di server. Pindahkan dulu, atau `--force` agar folder lama disimpan sebagai `uploads.bak-<waktu>`. |
 | `tar keluar dengan kode 2` | `tar` tidak tersedia. Di Debian/Ubuntu: `apt-get install tar`; di Windows, `tar` sudah ada sejak Windows 10. |
-| Restore berjalan tetapi halaman kosong | Cek `DATABASE_URL` mengarah ke database hasil restore dan `npm run build --workspace=web` sudah dijalankan. |
+| Restore berjalan tetapi halaman kosong | Cek `DATABASE_URL` mengarah ke database hasil restore dan `npm run build` sudah dijalankan. |
+| `npm run build` gagal ratusan `TS2307 Cannot find module 'recharts'` (web) | Dependensi belum terpasang lengkap. Jalankan `npm ci` dari **root** repo, bukan di dalam `web/`. |
+| `tsc` gagal ratusan `TS2694 ... has no exported member 'SiswaWhereInput'` (server) | Prisma Client belum ter-generate (stub throw). Jalankan `npm run db:generate --workspace=server`, atau `npm ci` dari root (postinstall mengurusnya). |
+| `npm start` gagal `@prisma/client did not initialize yet` | Sama seperti di atas: jalankan `npm run db:generate --workspace=server` setelah `npm ci`. |
 
 ## 7. Catatan keamanan
 
