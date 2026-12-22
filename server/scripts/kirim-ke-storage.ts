@@ -33,9 +33,15 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { S3Client, s3DariEnv } from '../src/lib/s3-client';
+import { config as muatEnv } from 'dotenv';
+import { S3Client, S3Error, s3DariEnv } from '../src/lib/s3-client';
 
 const SERVER_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Muat `.env` dari folder server, bukan dari cwd — skrip harus memberi hasil
+// sama walau dijalankan dari root repo atau dari dalam folder scripts.
+muatEnv({ path: path.join(SERVER_ROOT, '.env'), quiet: true });
+
 const UPLOAD_ROOT = process.env.UPLOAD_ROOT
   ? path.resolve(process.env.UPLOAD_ROOT)
   : path.resolve(SERVER_ROOT, 'uploads');
@@ -74,6 +80,13 @@ if (!klien && !DRY_RUN) {
 const BUCKET = process.env.RUSTFS_BUCKET ?? 'pssp-dokumen';
 
 // ── Bantuan ─────────────────────────────────────────────────────────────
+
+/** MD5 berkas di disk; MD5 = ETag objek tunggal di S3. */
+async function md5Berkas(mutlak: string): Promise<string> {
+  const h = createHash('md5');
+  for await (const potongan of createReadStream(mutlak)) h.update(potongan as Buffer);
+  return h.digest('hex');
+}
 
 /** SHA-256 berkas di disk, dibaca bertahap (hemat memori untuk berkas besar). */
 async function hashBerkas(mutlak: string): Promise<string> {
@@ -133,6 +146,34 @@ console.log('');
 const hasil: Hasil[] = [];
 let no = 0;
 
+/**
+ * Panggil operasi storage dengan percobaan ulang.
+ *
+ * RustFS produksi berada di belakang Cloudflare; saat beban tinggi Cloudflare
+ * menjawab 403/429/5xx meski kredensial benar. Jeda eksponensial + jitter
+ * membuat skrip tahan tanpa perlu operator mengirim ulang.
+ */
+async function tahan<T>(fn: () => Promise<T>, label: string): Promise<T> {
+  const maks = Number(nilai('percobaan') ?? 6);
+  let jeda = 500;
+  for (let s = 1; ; s += 1) {
+    try {
+      return await fn();
+    } catch (e) {
+      const status = e instanceof S3Error ? e.status : 0;
+      const transient =
+        status === 403 || status === 429 || status === 408 || status >= 500;
+      if (!transient || s >= maks) throw e;
+      const tunggu = jeda + Math.floor(Math.random() * jeda);
+      console.log(
+        `  ! ${label} gagal (HTTP ${status}), percobaan ${s}/${maks}, tunggu ${tunggu} ms`,
+      );
+      await new Promise((r) => setTimeout(r, tunggu));
+      jeda = Math.min(jeda * 2, 15000);
+    }
+  }
+}
+
 /** Proses satu berkas: kirim (bila perlu) lalu verifikasi isinya. */
 async function proses(relatif: string): Promise<Hasil> {
   const mutlak = path.join(UPLOAD_ROOT, relatif);
@@ -145,26 +186,31 @@ async function proses(relatif: string): Promise<Hasil> {
 
   const k = klien as S3Client;
 
-  // 1) Sudah ada dengan ukuran sama? Lewati (resume).
-  const ada = await k.headObject(key);
+  // 1) Sudah ada dengan isi sama? Lewati (resume).
+  //
+  // Cukup SATU permintaan: `headObject` memberi ukuran + ETag. Untuk objek
+  // tunggal ETag = MD5 isi, jadi bandingkan dengan MD5 berkas lokal. Ini
+  // menghindari unduh ulang seluruh objek hanya untuk membandingkan hash —
+  // penting karena endpoint produksi di belakang Cloudflare mudah kena
+  // rate-limit saat ribuan berkas diuji.
+  const ada = await tahan(() => k.headObject(key), `head ${key}`);
   if (ada && ada.size === info.size) {
-    // Tetap verifikasi isi — ukuran sama bukan jaminan isi sama.
-    const sha = await hashBerkas(mutlak);
-    const jauh = await k.getObject(key);
-    const shaJauh = createHash('sha256').update(jauh).digest('hex');
-    if (sha === shaJauh) {
+    const etag = (ada.etag ?? '').replace(/^"|"$/g, '').replace(/-.*$/, '');
+    if (etag && /^[0-9a-f]{32}$/i.test(etag) && etag.toLowerCase() === (await md5Berkas(mutlak))) {
       return { berkas: relatif, ukuran: info.size, status: 'dilewati', alasan: 'sudah ada & identik' };
     }
-    // Isi berbeda → kirim ulang.
+    // ETag bukan MD5 tunggal (unggahan multipart) atau isi berbeda → kirim ulang.
   }
 
   // 2) Kirim.
   const isi = await import('node:fs/promises').then((m) => m.readFile(mutlak));
-  await k.putObject(key, isi, 'application/octet-stream');
+  await tahan(() => k.putObject(key, isi, 'application/octet-stream'), `kirim ${key}`);
 
   // 3) VERIFIKASI: baca ulang dari storage, bandingkan SHA-256.
   const shaLokal = createHash('sha256').update(isi).digest('hex');
-  const shaStorage = createHash('sha256').update(await k.getObject(key)).digest('hex');
+  const shaStorage = createHash('sha256')
+    .update(await tahan(() => k.getObject(key), `verifikasi ${key}`))
+    .digest('hex');
   if (shaLokal !== shaStorage) {
     return { berkas: relatif, ukuran: info.size, status: 'gagal', alasan: 'SHA-256 berbeda setelah kirim' };
   }
