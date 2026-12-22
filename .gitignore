@@ -32,3 +32,12 @@ server/reports/berkas-dipulihkan.csv
 # pribadi (KTP, paspor, transkrip). Alat operasional, bukan deliverable.
 server/reports/kirim-storage.csv
 server/reports/tinjauan-gender.csv
+# Laporan analisis pemulihan & OCR — memuat nama siswa, NIK, dan path berkas
+# pribadi. Termasuk cache teks OCR (isi mentah KTP/paspor).
+server/reports/kandidat-hilang.csv
+server/reports/pemulihan-ocr.csv
+server/reports/gender-dari-identitas.csv
+server/reports/uji-akurasi-gender.csv
+server/reports/cache-ocr/
+# Sisa kompilasi Python dari skrip operasional.
+server/scripts/__pycache__/
