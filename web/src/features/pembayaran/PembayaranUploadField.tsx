@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { apiUpload } from '../../api/client';
 import { MODERN } from '../../theme/modernTokens';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 import { ModernField } from '../../components/modern/ModernField';
 
 /** Field pembayaran yang punya endpoint unggah. */
@@ -130,17 +131,21 @@ export function PembayaranUploadField({
         </Typography>
 
         {nama && !pendingFile ? (
-          <Button
-            component="a"
-            href={`/api/uploads/${encodeURIComponent(nama)}`}
-            target="_blank"
-            rel="noopener"
-            size="small"
-            variant="text"
-            sx={{ minHeight: 34, textTransform: 'none' }}
+          <TombolLihatBerkas
+            nilai={nama}
+            judul={namaTampil}
+            sx={{
+              minHeight: 34,
+              px: '12px',
+              borderRadius: '8px',
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              color: MODERN.primary,
+              '&:hover': { background: MODERN.surfaceMuted },
+            }}
           >
             Lihat
-          </Button>
+          </TombolLihatBerkas>
         ) : null}
 
         <Button

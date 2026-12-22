@@ -92,16 +92,24 @@ export function KartuKpi({
   catatan,
   aksen = MODERN.primary,
   ikon,
+  onClick,
 }: {
   label: string;
   nilai: string;
   catatan?: string;
   aksen?: string;
   ikon?: ReactNode;
+  /** Drill-down: klik kartu menggulir ke panel rinciannya. */
+  onClick?: () => void;
 }) {
   return (
     <Box
+      component={onClick ? 'button' : 'div'}
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      aria-label={onClick ? `${label} · ${nilai}` : undefined}
       sx={{
+        all: onClick ? 'unset' : undefined,
         background: MODERN.surface,
         border: `1px solid ${MODERN.border}`,
         borderRadius: `${MODERN_RADIUS.card}px`,
@@ -111,6 +119,17 @@ export function KartuKpi({
         display: 'flex',
         alignItems: 'flex-start',
         gap: '12px',
+        cursor: onClick ? 'pointer' : 'default',
+        transition: 'box-shadow 160ms ease, border-color 160ms ease',
+        '&:hover': onClick
+          ? {
+              borderColor: aksen,
+              boxShadow: MODERN_SHADOW.md,
+            }
+          : undefined,
+        '&:focus-visible': onClick
+          ? { outline: `2px solid ${aksen}`, outlineOffset: 2 }
+          : undefined,
       }}
     >
       {ikon ? (
@@ -264,13 +283,38 @@ export function ItemLegenda({
   warna,
   label,
   nilai,
+  onClick,
+  aktif,
 }: {
   warna: string;
   label: string;
   nilai?: string;
+  onClick?: () => void;
+  aktif?: boolean;
 }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+    <Box
+      component={onClick ? 'button' : 'div'}
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      aria-label={onClick ? `${label} · ${nilai ?? ''}` : undefined}
+      aria-pressed={onClick ? Boolean(aktif) : undefined}
+      sx={{
+        all: onClick ? 'unset' : undefined,
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        minWidth: 0,
+        width: onClick ? '100%' : undefined,
+        cursor: onClick ? 'pointer' : 'default',
+        borderRadius: `${MODERN_RADIUS.control}px`,
+        px: onClick ? '6px' : 0,
+        py: onClick ? '4px' : 0,
+        transition: 'background-color 140ms ease',
+        '&:hover': onClick ? { bgcolor: MODERN.hover } : undefined,
+        ...(aktif ? { bgcolor: MODERN.primaryLight } : {}),
+      }}
+    >
       <Box
         sx={{
           width: 10,

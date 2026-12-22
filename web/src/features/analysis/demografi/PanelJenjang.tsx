@@ -10,7 +10,7 @@ import {
 } from 'recharts';
 import { MODERN } from '../../../theme/modernTokens';
 import { Panel, ItemLegenda } from './komponenDemografi';
-import type { SebaranItem } from './demografiData';
+import type { SebaranItem, FilterDemografi } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
 
 /**
@@ -31,6 +31,8 @@ export function PanelJenjang({
   kosong,
   t,
   format,
+  filter,
+  onSaring,
 }: {
   judul: string;
   catatan?: string;
@@ -38,6 +40,10 @@ export function PanelJenjang({
   kosong: string;
   t: (kunci: KunciTerjemah, vars?: Record<string, string | number>) => string;
   format: (nilai: number) => string;
+  /** Filter aktif — untuk menandai legenda yang sedang menyaring. */
+  filter?: FilterDemografi;
+  /** Klik legenda → pasang/lepas filter jenjang. */
+  onSaring?: (kunci: keyof FilterDemografi, nilai: string | number | undefined) => void;
 }) {
   /** Palet irisan — urutan stabil mengikuti urutan data. */
   const palet = useMemo(
@@ -124,14 +130,27 @@ export function PanelJenjang({
 
             {/* Legend — persentase + jumlah, sesuai referensi */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, flex: 1 }}>
-              {data.map((item, index) => (
-                <ItemLegenda
-                  key={item.name}
-                  warna={palet[index % palet.length]}
-                  label={item.name}
-                  nilai={`${item.porsi}% · ${format(item.value)}`}
-                />
-              ))}
+              {data.map((item, index) => {
+                const aktif = filter?.jenjang_pendidikan === item.name;
+                return (
+                  <ItemLegenda
+                    key={item.name}
+                    warna={palet[index % palet.length]}
+                    label={item.name}
+                    nilai={`${item.porsi}% · ${format(item.value)}`}
+                    aktif={aktif}
+                    onClick={
+                      onSaring
+                        ? () =>
+                            onSaring(
+                              'jenjang_pendidikan',
+                              aktif ? undefined : item.name,
+                            )
+                        : undefined
+                    }
+                  />
+                );
+              })}
             </Box>
           </Box>
         </>

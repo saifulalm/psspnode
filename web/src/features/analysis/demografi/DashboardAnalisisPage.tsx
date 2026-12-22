@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
@@ -22,6 +22,7 @@ import {
 import { DashboardHeader } from './DashboardHeader';
 import { KpiRingkasan } from './KpiRingkasan';
 import { FilterBarAnalisis } from './FilterBarAnalisis';
+import { FilterChips } from './FilterChips';
 import { PetaNegara } from './PetaNegara';
 import { PetaKabkota } from './PetaKabkota';
 import { PanelJenjang } from './PanelJenjang';
@@ -82,6 +83,37 @@ export function DashboardAnalisisPage() {
     () => Object.values(filter).some((nilai) => nilai !== undefined && nilai !== ''),
     [filter],
   );
+
+  /**
+   * Pasang/lepas satu dimensi filter dari klik panel (drill-down).
+   *
+   * Aturan:
+   * - Memilih provinsi baru mengosongkan kab/kota (kab/kota lama bisa jadi
+   *   di luar provinsi baru ⇒ filter yang selalu 0 baris).
+   * - `nilai` undefined = lepas dimensi itu (klik ulang pada item yang aktif).
+   */
+  const saring = useCallback(
+    (kunci: keyof FilterDemografi, nilai: string | number | undefined) => {
+      setFilter((lama) => {
+        const baru: FilterDemografi = { ...lama, [kunci]: nilai as never };
+        if (kunci === 'provinsi' && nilai !== lama.provinsi) baru.kabkota = undefined;
+        if (nilai === undefined) delete baru[kunci];
+        return baru;
+      });
+    },
+    [],
+  );
+
+  /** Hapus satu dimensi filter dari chip. */
+  const hapusFilter = useCallback((kunci: keyof FilterDemografi) => {
+    setFilter((lama) => {
+      const baru = { ...lama };
+      delete baru[kunci];
+      // Kab/kota bergantung pada provinsi — kalau provinsi dilepas, ikut lepas.
+      if (kunci === 'provinsi') delete baru.kabkota;
+      return baru;
+    });
+  }, []);
 
   /**
    * Baris ringkasan yang cocok pencarian — dipakai peta (daftar negara &
@@ -204,6 +236,18 @@ export function DashboardAnalisisPage() {
         />
       )}
 
+      {/* Chip filter aktif — jalur drill-up dari klik panel */}
+      {data && adaFilter ? (
+        <Box sx={{ mb: '16px' }}>
+          <FilterChips
+            filter={filter}
+            onHapus={hapusFilter}
+            onHapusSemua={() => setFilter(FILTER_AWAL)}
+            t={t}
+          />
+        </Box>
+      ) : null}
+
       {/* Menu ekspor PDF/CSV */}
       <Menu
         anchorEl={anchorEkspor}
@@ -221,7 +265,13 @@ export function DashboardAnalisisPage() {
       {/* KPI */}
       {data ? (
         <Box sx={{ mb: '16px' }}>
-          <KpiRingkasan kpi={data.kpi} t={t} format={format} />
+          <KpiRingkasan
+            kpi={data.kpi}
+            t={t}
+            format={format}
+            filter={filter}
+            onSaring={saring}
+          />
         </Box>
       ) : (
         <Skeleton
@@ -246,11 +296,15 @@ export function DashboardAnalisisPage() {
               daftar={daftarNegaraTersaring}
               t={t}
               format={format}
+              filter={filter}
+              onSaring={saring}
             />
             <PetaKabkota
               daftar={daftarKabkotaTersaring}
               t={t}
               format={format}
+              filter={filter}
+              onSaring={saring}
             />
           </>
         ) : (
@@ -287,6 +341,8 @@ export function DashboardAnalisisPage() {
               kosong={t('demografi.kosong')}
               t={t}
               format={format}
+              filter={filter}
+              onSaring={saring}
             />
             <PanelGender
               judul={t('demografi.gender.judul')}
@@ -295,6 +351,8 @@ export function DashboardAnalisisPage() {
               kosong={t('demografi.kosong')}
               t={t}
               format={format}
+              filter={filter}
+              onSaring={saring}
             />
             <PanelWilayah
               judul={t('demografi.provinsi.judul')}
@@ -303,6 +361,8 @@ export function DashboardAnalisisPage() {
               kabkota={data.petaKabkota.daftar}
               kosong={t('demografi.kosong')}
               t={t}
+              filter={filter}
+              onSaring={saring}
             />
           </>
         ) : (

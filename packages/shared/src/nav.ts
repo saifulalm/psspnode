@@ -111,6 +111,7 @@ export const NAV_TOP_RIGHT: NavItem[] = [
 export const ACCOUNT_NAV: NavItem[] = [
   { path: 'users', label: 'Manajemen User', icon: 'supervisor_account', page: 'users', group: 'Administrasi' },
   { path: 'akses-siswa', label: 'Akses Siswa', icon: 'tune', page: 'users', group: 'Administrasi' },
+  { path: 'pengaturan-dokumen', label: 'Pengaturan Dokumen', icon: 'folder_shared', page: 'users', group: 'Administrasi' },
   { path: 'roles', label: 'Roles', icon: 'verified_user', page: 'roles', group: 'Administrasi' },
   { path: 'role-permissions', label: 'Role Permissions', icon: 'security', page: 'role_permissions', group: 'Administrasi' },
 ];

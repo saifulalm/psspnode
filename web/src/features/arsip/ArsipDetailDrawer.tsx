@@ -13,6 +13,7 @@ import {
 } from './arsipUi';
 import type { ArsipBaris, BerkasTautan, TautanArsip } from './types';
 import { tautanBerkas } from '../../lib/tautanBerkas';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 import { useI18n } from '../../i18n/I18nProvider';
 import {
   PETA,
@@ -310,24 +311,42 @@ function BerkasSatuan({ berkas }: { berkas: BerkasTautan }) {
       ) : (
         <InsertDriveFileOutlinedIcon sx={{ fontSize: 15, color: PETA.faint }} />
       )}
-      <Box
-        component="a"
-        href={href}
-        target={eksternal ? '_blank' : undefined}
-        rel={eksternal ? 'noreferrer' : undefined}
-        sx={{
-          fontFamily: PETA_TEXT_FONT,
-          color: eksternal ? PETA.accent : PETA.text,
-          fontSize: PETA_TYPE.caption,
-          fontWeight: 500,
-          textDecoration: 'none',
-          wordBreak: 'break-all',
-          '&:hover': { textDecoration: 'underline' },
-          '&:focus-visible': { outline: `2px solid ${PETA.accent}`, outlineOffset: 2 },
-        }}
-      >
-        {tampilNama}
-      </Box>
+      {eksternal ? (
+        <Box
+          component="a"
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          sx={{
+            fontFamily: PETA_TEXT_FONT,
+            color: PETA.accent,
+            fontSize: PETA_TYPE.caption,
+            fontWeight: 500,
+            textDecoration: 'none',
+            wordBreak: 'break-all',
+            '&:hover': { textDecoration: 'underline' },
+            '&:focus-visible': { outline: `2px solid ${PETA.accent}`, outlineOffset: 2 },
+          }}
+        >
+          {tampilNama}
+        </Box>
+      ) : (
+        <TombolLihatBerkas
+          nilai={berkas.nilai}
+          judul={tampilNama}
+          sx={{
+            fontFamily: PETA_TEXT_FONT,
+            color: PETA.text,
+            fontSize: PETA_TYPE.caption,
+            fontWeight: 500,
+            wordBreak: 'break-all',
+            '&:hover': { textDecoration: 'underline' },
+            '&:focus-visible': { outline: `2px solid ${PETA.accent}`, outlineOffset: 2 },
+          }}
+        >
+          {tampilNama}
+        </TombolLihatBerkas>
+      )}
       <Typography
         sx={{
           ml: 'auto',

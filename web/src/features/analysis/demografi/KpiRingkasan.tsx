@@ -8,7 +8,7 @@ import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined';
 import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
 import { MODERN } from '../../../theme/modernTokens';
 import { KartuKpi } from './komponenDemografi';
-import type { DemografiKpi } from './demografiData';
+import type { DemografiKpi, FilterDemografi } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
 
 /**
@@ -25,12 +25,37 @@ export function KpiRingkasan({
   kpi,
   t,
   format,
+  filter,
+  onSaring,
 }: {
   kpi: DemografiKpi;
   t: (kunci: KunciTerjemah, vars?: Record<string, string | number>) => string;
   format: (nilai: number) => string;
+  filter?: FilterDemografi;
+  onSaring?: (kunci: keyof FilterDemografi, nilai: string | number | undefined) => void;
 }) {
   const pertumbuhan = kpi.pertumbuhanTahun;
+
+  /**
+   * Drill-down: gulir ke panel rincian yang relevan.
+   *
+   * Panel target memakai `data-testid` yang sudah ada; kita gulir ke elemen
+   * itu lalu beri kilau singkat supaya mata tahu ke mana harus melihat.
+   */
+  const gulirKe = (testId: string) => {
+    const el = document.querySelector(`[data-testid="${testId}"]`);
+    if (!el) return;
+    // jsdom (unit test) tak punya scrollIntoView — jangan sampai melempar.
+    el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    el.animate?.(
+      [
+        { outline: '2px solid transparent', outlineOffset: '0px' },
+        { outline: `2px solid ${MODERN.primary}`, outlineOffset: '4px' },
+        { outline: '2px solid transparent', outlineOffset: '0px' },
+      ],
+      { duration: 1200, easing: 'ease-out' },
+    );
+  };
 
   // Pertumbuhan ditampilkan sebagai ANGKA ABSOLUT + delta, bukan persentase.
   // Persentase atas basis 1 peserta (−91 %) secara teknik benar tapi
@@ -63,6 +88,7 @@ export function KpiRingkasan({
         })}
         aksen={MODERN.primary}
         ikon={<GroupsOutlinedIcon />}
+        onClick={() => gulirKe('panel-jenjang')}
       />
       <KartuKpi
         label={t('demografi.kpi.negara')}
@@ -70,6 +96,7 @@ export function KpiRingkasan({
         catatan={t('demografi.kpi.negaraCatatan')}
         aksen={MODERN.teal}
         ikon={<PublicOutlinedIcon />}
+        onClick={() => gulirKe('peta-negara')}
       />
       <KartuKpi
         label={t('demografi.kpi.universitas')}
@@ -77,6 +104,7 @@ export function KpiRingkasan({
         catatan={t('demografi.kpi.universitasCatatan')}
         aksen={MODERN.violet}
         ikon={<AccountBalanceOutlinedIcon />}
+        onClick={() => gulirKe('panel-ipk')}
       />
       <KartuKpi
         label={t('demografi.kpi.provinsi')}
@@ -84,6 +112,7 @@ export function KpiRingkasan({
         catatan={catatanPertumbuhan}
         aksen={MODERN.warning}
         ikon={<MapOutlinedIcon />}
+        onClick={() => gulirKe('panel-provinsi')}
       />
       <KartuKpi
         label={t('demografi.kpi.daerah')}
@@ -99,6 +128,7 @@ export function KpiRingkasan({
             <TrendingUpOutlinedIcon />
           )
         }
+        onClick={() => gulirKe('peta-kabkota')}
       />
     </Box>
   );

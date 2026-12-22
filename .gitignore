@@ -22,3 +22,13 @@ server/backups.rar
 # Berkas keputusan impor staging — memuat tanda tangan pemilik data & alasan
 # persetujuan per baris. Tidak boleh masuk repo.
 server/data/keputusan-impor.json
+# Arsip sumber dokumentasi siswa (2+ GB, memuat data pribadi: KTP, paspor, visa,
+# transkrip). Ini bahan pemulihan berkas, BUKAN bagian aplikasi — jangan di-commit.
+server/Dokumentasi Siswa_i BUP/
+# Laporan berkas hilang memuat nama siswa; alat operasional, bukan deliverable.
+server/reports/berkas-hilang.csv
+server/reports/berkas-dipulihkan.csv
+# Laporan penyimpanan & tinjauan gender memuat nama siswa + path berkas
+# pribadi (KTP, paspor, transkrip). Alat operasional, bukan deliverable.
+server/reports/kirim-storage.csv
+server/reports/tinjauan-gender.csv

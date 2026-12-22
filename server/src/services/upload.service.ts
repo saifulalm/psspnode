@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AppError } from '../lib/errors';
 import { cariServerRoot } from '../lib/serverRoot';
+import { S3Client } from '../lib/s3-client';
 
 /**
  * Service upload berkas.
@@ -47,6 +48,70 @@ function pathDisk(relativePath: string): string {
   const normalized = relativePath.replace(/\\/g, '/');
   const tanpaPrefix = normalized.replace(/^uploads\//, '');
   return path.resolve(UPLOAD_ROOT, tanpaPrefix);
+}
+
+/**
+ * Backend penyimpanan aktif.
+ *
+ * `disk` (default) → berkas di `UPLOAD_ROOT` seperti sebelumnya.
+ * `s3` → berkas di object storage S3-compatible (RustFS / MinIO / S3).
+ *
+ * Dipilih lewat env supaya pindah backend tidak mengubah pemanggil:
+ *   STORAGE_BACKEND=s3
+ *   RUSTFS_ENDPOINT=http://127.0.0.1:9000
+ *   RUSTFS_ACCESS_KEY=...  RUSTFS_SECRET_KEY=...  RUSTFS_BUCKET=pssp-dokumen
+ *
+ * `ponytail:` berkas lama di disk TIDAK otomatis dipindah saat backend
+ * berganti — jalankan `node scripts/migrasi-ke-s3.mjs` sekali setelah
+ * RustFS menyala.
+ */
+export const STORAGE_BACKEND = (process.env.STORAGE_BACKEND ?? 'disk').toLowerCase();
+
+/**
+ * Konfigurasi S3 di-snapshot saat modul dimuat, bukan dibaca ulang tiap
+ * panggilan — supaya perilaku backend tidak berubah di tengah jalan bila
+ * env disentuh proses lain, dan supaya bisa diuji.
+ */
+const KONFIG_S3 = {
+  endpoint: process.env.RUSTFS_ENDPOINT,
+  accessKeyId: process.env.RUSTFS_ACCESS_KEY,
+  secretAccessKey: process.env.RUSTFS_SECRET_KEY,
+  bucket: process.env.RUSTFS_BUCKET ?? 'pssp-dokumen',
+  region: process.env.RUSTFS_REGION ?? 'us-east-1',
+};
+
+/** Klien S3 aktif, atau `null` saat backend disk / env belum lengkap. */
+let klienS3: S3Client | null | undefined;
+
+/** Klien object storage, dibuat sekali. */
+export function klienObjectStorage(): S3Client | null {
+  if (klienS3 === undefined) {
+    if (STORAGE_BACKEND !== 's3') {
+      klienS3 = null;
+    } else if (!KONFIG_S3.endpoint || !KONFIG_S3.accessKeyId || !KONFIG_S3.secretAccessKey) {
+      // Gagal cepat: lebih baik server menolak daripada diam-diam menulis
+      // ke disk padahal admin mengira berkas masuk object storage.
+      throw new AppError(
+        500,
+        'STORAGE_NOT_CONFIGURED',
+        'STORAGE_BACKEND=s3 tetapi RUSTFS_ENDPOINT / RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY belum diisi.',
+      );
+    } else {
+      klienS3 = new S3Client({
+        endpoint: KONFIG_S3.endpoint,
+        accessKeyId: KONFIG_S3.accessKeyId,
+        secretAccessKey: KONFIG_S3.secretAccessKey,
+        bucket: KONFIG_S3.bucket,
+        region: KONFIG_S3.region,
+      });
+    }
+  }
+  return klienS3;
+}
+
+/** Key objek S3 untuk sebuah path relatif (`uploads/files/a.pdf`). */
+function keyS3(relativePath: string): string {
+  return relativePath.replace(/\\/g, '/').replace(/^uploads\//, '');
 }
 
 /** Folder penyimpanan berkas, relatif terhadap root proyek server. */
@@ -207,14 +272,23 @@ export async function storeUpload(
   const filename = `${randomBytes(16).toString('hex')}${ext}`;
 
   const folder = UPLOAD_DIRS[kind];
-  const absoluteDir = pathDisk(folder);
-  await mkdir(absoluteDir, { recursive: true });
+  const relativePath = `${folder}/${filename}`;
+  const klien = klienObjectStorage();
 
-  const { writeFile } = await import('node:fs/promises');
-  await writeFile(path.join(absoluteDir, filename), file.buffer);
+  if (klien) {
+    // Opsi 2: object storage (RustFS / MinIO / S3).
+    await klien.putObject(keyS3(relativePath), file.buffer, mimeType);
+  } else {
+    // Opsi 1: disk lokal.
+    const absoluteDir = pathDisk(folder);
+    await mkdir(absoluteDir, { recursive: true });
+
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(path.join(absoluteDir, filename), file.buffer);
+  }
 
   return {
-    relativePath: `${folder}/${filename}`,
+    relativePath,
     filename,
     mimeType,
     size: file.size,
@@ -239,6 +313,17 @@ export async function removeUpload(relativePath: string | null | undefined): Pro
   const normalized = relativePath.replace(/\\/g, '/');
   if (!normalized.startsWith('uploads/')) return;
 
+  const klien = klienObjectStorage();
+  if (klien) {
+    // Opsi 2: hapus objek di storage.
+    try {
+      await klien.deleteObject(keyS3(normalized));
+    } catch {
+      // Berkas sudah tidak ada / storage tak terjangkau — bukan error.
+    }
+    return;
+  }
+
   const target = pathDisk(normalized);
   if (!target.startsWith(UPLOAD_ROOT + path.sep)) return;
 
@@ -246,6 +331,37 @@ export async function removeUpload(relativePath: string | null | undefined): Pro
     await unlink(target);
   } catch {
     // Berkas sudah tidak ada — bukan error.
+  }
+}
+
+/**
+ * Baca seluruh isi berkas dari backend aktif.
+ *
+ * Dipakai jalur penyajian berkas supaya controller tak perlu tahu
+ * backend mana yang aktif.
+ *
+ * @param relativePath Path relatif seperti `uploads/files/abc.pdf`.
+ * @returns Isi berkas, atau `null` bila tak ditemukan.
+ */
+export async function readUpload(relativePath: string): Promise<Buffer | null> {
+  const normalized = relativePath.replace(/\\/g, '/');
+  if (!normalized.startsWith('uploads/')) return null;
+
+  const klien = klienObjectStorage();
+  if (klien) {
+    try {
+      return await klien.getObject(keyS3(normalized));
+    } catch {
+      return null;
+    }
+  }
+
+  const target = pathDisk(normalized);
+  if (!target.startsWith(UPLOAD_ROOT + path.sep)) return null;
+  try {
+    return readFileSync(target);
+  } catch {
+    return null;
   }
 }
 
@@ -272,6 +388,63 @@ export function resolveUploadPath(filename: string): string | null {
   }
 
   return null;
+}
+
+/** Info berkas yang cukup untuk tiket & penyajian, apa pun backendnya. */
+export interface InfoBerkas {
+  /** Path relatif berawalan `uploads/` — kunci yang dipakai DB & S3. */
+  relatif: string;
+  /** Ukuran byte. */
+  ukuran: number;
+  /**
+   * Sidik jari stabil untuk tiket.
+   *
+   * - Backend disk  : path absolut + mtime (perilaku lama, tak berubah).
+   * - Backend S3    : ETag objek (tidak ada mtime di object storage).
+   */
+  capJari: string;
+}
+
+/**
+ * Cari info berkas dari nama polos, TANPA peduli backend aktif.
+ *
+ * Dipakai jalur unduhan bertiket: pada backend S3 berkas tidak ada di
+ * disk, jadi `resolveUploadPath` mengembalikan `null`. Menggantungkan
+ * tiket pada disk akan mematikan unduhan begitu pindah ke object storage.
+ *
+ * @param filename Nama berkas polos dari URL.
+ */
+export async function infoBerkas(filename: string): Promise<InfoBerkas | null> {
+  if (!isPlainFilename(filename)) return null;
+
+  const klien = klienObjectStorage();
+  if (klien) {
+    for (const folder of Object.values(UPLOAD_DIRS)) {
+      const relatif = `${folder}/${filename}`;
+      try {
+        const head = await klien.headObject(keyS3(relatif));
+        if (head) {
+          return {
+            relatif,
+            ukuran: head.size,
+            capJari: head.etag ? `s3:${head.etag}` : `s3:${head.size}`,
+          };
+        }
+      } catch {
+        // Coba folder berikutnya.
+      }
+    }
+    return null;
+  }
+
+  const absolute = resolveUploadPath(filename);
+  if (!absolute) return null;
+  const info = statSync(absolute);
+  return {
+    relatif: `uploads/${path.relative(UPLOAD_ROOT, absolute).replace(/\\/g, '/')}`,
+    ukuran: info.size,
+    capJari: `disk:${absolute}|${info.size}|${Math.floor(info.mtimeMs)}`,
+  };
 }
 
 /**

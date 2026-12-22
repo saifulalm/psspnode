@@ -32,6 +32,7 @@ import {
 } from './profilLengkap';
 import { tautanBerkas } from '../../lib/tautanBerkas';
 import type { BeasiswaBaris } from './BeasiswaDetailDrawer';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 import { gelarRingkas, kodeJenjang } from '../../lib/jenjang';
 import { PanelTranskrip } from './PanelTranskrip';
 import { tipeTranskrip } from './transkripSiswa';
@@ -679,17 +680,24 @@ export function BeasiswaDetailPage({ siswaId }: BeasiswaDetailPageProps) {
                               : ''}
                           </Typography>
                           {tautanBerkas(unggah.nama_berkas) ? (
-                            <Button
-                              component="a"
-                              href={tautanBerkas(unggah.nama_berkas) ?? '#'}
-                              target="_blank"
-                              rel="noreferrer"
-                              size="small"
-                              variant="outlined"
-                              sx={{ mt: '6px', textTransform: 'none', fontSize: '0.75rem', alignSelf: 'flex-start' }}
+                            <TombolLihatBerkas
+                              nilai={unggah.nama_berkas}
+                              judul={unggah.nama_asli ?? unggah.nama_berkas}
+                              sx={{
+                                mt: '6px',
+                                alignSelf: 'flex-start',
+                                px: '12px',
+                                py: '5px',
+                                borderRadius: '8px',
+                                border: `1px solid ${MODERN.border}`,
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                color: MODERN.primary,
+                                '&:hover': { background: MODERN.surfaceMuted },
+                              }}
                             >
                               Buka berkas
-                            </Button>
+                            </TombolLihatBerkas>
                           ) : null}
                           <Typography sx={{ fontSize: '12px', color: MODERN.textMuted, mt: '2px' }}>
                             {[

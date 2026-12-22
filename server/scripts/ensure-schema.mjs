@@ -35,6 +35,7 @@ const SKRIP = [
   ['ensure-must-change-password.mjs', 'users.must_change_password'],
   ['ensure-forum.mjs', 'tabel forum (kategori, topik, balasan)'],
   ['ensure-siswa-akses.mjs', 'tabel siswa_akses & forum_pengaturan'],
+  ['ensure-dokumen-akses.mjs', 'tabel dokumen_akses_pengaturan'],
   ['ensure-report-config.mjs', 'tabel report_configs'],
 ];
 

@@ -7,6 +7,7 @@ import { ModernStatCard } from '../../components/modern/ModernStatCard';
 import { ModernStatusChip } from '../../components/modern/ModernStatusChip';
 import { ModernEmptyState } from '../../components/modern/ModernEmptyState';
 import { labelJenjang } from '../../lib/jenjang';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 import {
   MODERN,
   MODERN_ANIM,
@@ -386,9 +387,13 @@ export function PembayaranDetailDrawer({ open, id, onClose }: PembayaranDetailDr
                       >
                         picture_as_pdf
                       </span>
-                      <Typography component="a" href={tautanInvoice} target="_blank" rel="noreferrer" sx={{ fontSize: '0.8125rem', color: MODERN.primary, textDecoration: 'none', wordBreak: 'break-all', '&:hover': { textDecoration: 'underline' } }}>
+                      <TombolLihatBerkas
+                        nilai={data.invoice_link}
+                        judul={`Invoice${jenjangDokumen}`}
+                        sx={{ fontSize: '0.8125rem', color: MODERN.primary, wordBreak: 'break-all', '&:hover': { textDecoration: 'underline' } }}
+                      >
                         Invoice{jenjangDokumen} — {(data.invoice_link ?? '').split('/').pop()}
-                      </Typography>
+                      </TombolLihatBerkas>
                     </Box>
                   ) : null}
                   {tautanTranskrip ? (
@@ -400,9 +405,13 @@ export function PembayaranDetailDrawer({ open, id, onClose }: PembayaranDetailDr
                       >
                         description
                       </span>
-                      <Typography component="a" href={tautanTranskrip} target="_blank" rel="noreferrer" sx={{ fontSize: '0.8125rem', color: MODERN.primary, textDecoration: 'none', wordBreak: 'break-all', '&:hover': { textDecoration: 'underline' } }}>
+                      <TombolLihatBerkas
+                        nilai={data.transcript_link}
+                        judul={`Transkrip${jenjangDokumen}`}
+                        sx={{ fontSize: '0.8125rem', color: MODERN.primary, wordBreak: 'break-all', '&:hover': { textDecoration: 'underline' } }}
+                      >
                         Transkrip{jenjangDokumen} — {(data.transcript_link ?? '').split('/').pop()}
-                      </Typography>
+                      </TombolLihatBerkas>
                     </Box>
                   ) : null}
                   {tautanBukti ? (
@@ -414,9 +423,13 @@ export function PembayaranDetailDrawer({ open, id, onClose }: PembayaranDetailDr
                       >
                         receipt
                       </span>
-                      <Typography component="a" href={tautanBukti} target="_blank" rel="noreferrer" sx={{ fontSize: '0.8125rem', color: MODERN.primary, textDecoration: 'none', wordBreak: 'break-all', '&:hover': { textDecoration: 'underline' } }}>
+                      <TombolLihatBerkas
+                        nilai={data.bukti_pembayaran}
+                        judul="Bukti Pembayaran"
+                        sx={{ fontSize: '0.8125rem', color: MODERN.primary, wordBreak: 'break-all', '&:hover': { textDecoration: 'underline' } }}
+                      >
                         Bukti Pembayaran — {(data.bukti_pembayaran ?? '').split('/').pop()}
-                      </Typography>
+                      </TombolLihatBerkas>
                     </Box>
                   ) : null}
                 </Box>

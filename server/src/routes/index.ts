@@ -9,6 +9,7 @@ import { alumniRouter } from './alumni.routes';
 import { beasiswaRouter } from './beasiswa.routes';
 import { dashboardRouter } from './dashboard.routes';
 import { dokumenRouter } from './dokumen.routes';
+import { dokumenAksesRouter } from './dokumen-akses.routes';
 import { logRouter } from './log.routes';
 import { pembayaranRouter } from './pembayaran.routes';
 import { passwordRouter } from './password.routes';
@@ -45,6 +46,7 @@ router.use('/roles', roleRouter);
 router.use('/portal', portalRouter);
 router.use('/akses-siswa', aksesSiswaRouter);
 router.use('/forum', forumRouter);
+router.use('/dokumen-akses', dokumenAksesRouter);
 
 // Arsip & Dokumen (READ-ONLY) — path sama dengan nama tabel legacy.
 router.use('/', dokumenRouter);

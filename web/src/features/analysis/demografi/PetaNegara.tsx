@@ -4,7 +4,7 @@ import { ComposableMap, Geographies, Geography } from 'react-simple-maps';
 import { MODERN, MODERN_RADIUS } from '../../../theme/modernTokens';
 import { PETA_MAP_RAMP } from '../../../theme/petaTenang';
 import { Panel, ItemLegenda } from './komponenDemografi';
-import type { SebaranNegara } from './demografiData';
+import type { SebaranNegara, FilterDemografi } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
 /**
  * Peta dunia — choropleth negara tujuan studi.
@@ -22,10 +22,14 @@ export function PetaNegara({
   daftar,
   t,
   format,
+  filter,
+  onSaring,
 }: {
   daftar: SebaranNegara[];
   t: (kunci: KunciTerjemah, vars?: Record<string, string | number>) => string;
   format: (nilai: number) => string;
+  filter?: FilterDemografi;
+  onSaring?: (kunci: keyof FilterDemografi, nilai: string | undefined) => void;
 }) {
   /** Peta nama GeoJSON → jumlah peserta. */
   const jumlahPerGeo = useMemo(() => {
@@ -105,14 +109,23 @@ export function PetaNegara({
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        {teratas.map((item) => (
-          <ItemLegenda
-            key={item.nama}
-            warna={warnaNegara(item.namaGeo ?? undefined)}
-            label={item.nama}
-            nilai={`${format(item.total)} · ${item.porsi}%`}
-          />
-        ))}
+        {teratas.map((item) => {
+          const aktif = filter?.negara === item.nama;
+          return (
+            <ItemLegenda
+              key={item.nama}
+              warna={warnaNegara(item.namaGeo ?? undefined)}
+              label={item.nama}
+              nilai={`${format(item.total)} · ${item.porsi}%`}
+              aktif={aktif}
+              onClick={
+                onSaring
+                  ? () => onSaring('negara', aktif ? undefined : item.nama)
+                  : undefined
+              }
+            />
+          );
+        })}
       </Box>
 
       {tanpaGeo.length > 0 ? (

@@ -14,6 +14,7 @@ import { MODERN, MODERN_RADIUS } from '../../theme/modernTokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import { RUTE } from '../../lib/rute';
 import { fetchPortal, type PortalData } from './api';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 
 /**
  * Portal mahasiswa — dashboard pribadi read-only.
@@ -254,37 +255,44 @@ function PortalContent({ data }: { data: PortalData }) {
                           {nominal(row.total_invoice, akademik?.pembiayaan.mata_uang)}
                         </Typography>
                         {url ? (
-                          <Button
-                            component="a"
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            size="small"
-                            variant="text"
-                            aria-label={`Buka invoice ${row.semester ?? ''} ${row.tahun_akademik ?? ''}`}
-                            startIcon={<span className="material-icons">picture_as_pdf</span>}
-                            sx={{ textTransform: 'none', minHeight: 40 }}
+                          <TombolLihatBerkas
+                            nilai={url}
+                            judul={`Invoice ${row.semester ?? ''} ${row.tahun_akademik ?? ''}`.trim()}
+                            sx={{
+                              gap: '8px',
+                              px: '8px',
+                              py: '6px',
+                              borderRadius: '8px',
+                              color: MODERN.primary,
+                              fontWeight: 600,
+                              '&:hover': { background: MODERN.surfaceMuted },
+                            }}
                           >
+                            <span className="material-icons" style={{ fontSize: 18 }}>
+                              picture_as_pdf
+                            </span>
                             Invoice
-                          </Button>
+                          </TombolLihatBerkas>
                         ) : (
                           <Typography sx={{ fontSize: '12px', color: MODERN.textMuted }}>
                             Berkas belum tersedia
                           </Typography>
                         )}
                         {row.bukti_url ? (
-                          <Button
-                            component="a"
-                            href={row.bukti_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            size="small"
-                            variant="text"
-                            aria-label={`Buka bukti pembayaran ${row.semester ?? ''} ${row.tahun_akademik ?? ''}`}
-                            sx={{ textTransform: 'none', minHeight: 40 }}
+                          <TombolLihatBerkas
+                            nilai={row.bukti_url}
+                            judul={`Bukti pembayaran ${row.semester ?? ''} ${row.tahun_akademik ?? ''}`.trim()}
+                            sx={{
+                              px: '8px',
+                              py: '6px',
+                              borderRadius: '8px',
+                              color: MODERN.primary,
+                              fontWeight: 600,
+                              '&:hover': { background: MODERN.surfaceMuted },
+                            }}
                           >
                             Bukti
-                          </Button>
+                          </TombolLihatBerkas>
                         ) : null}
                       </Box>
                     </Box>
@@ -330,18 +338,23 @@ function PortalContent({ data }: { data: PortalData }) {
                         </Typography>
                       </Box>
                     </Box>
-                    <Button
-                      component="a"
-                      href={row.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      size="small"
-                      variant="outlined"
-                      aria-label={`Buka dokumen ${row.tipe}: ${row.nama_file}`}
-                      sx={{ textTransform: 'none', minHeight: 40, whiteSpace: 'nowrap', borderColor: MODERN.border, color: MODERN.textTable }}
+                    <TombolLihatBerkas
+                      nilai={row.url}
+                      judul={`${row.tipe}: ${row.nama_file}`}
+                      sx={{
+                        px: '12px',
+                        py: '6px',
+                        minHeight: 40,
+                        borderRadius: '8px',
+                        border: `1px solid ${MODERN.border}`,
+                        color: MODERN.textTable,
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        '&:hover': { background: MODERN.surfaceMuted },
+                      }}
                     >
                       Lihat
-                    </Button>
+                    </TombolLihatBerkas>
                   </Box>
                 ))}
               </Box>

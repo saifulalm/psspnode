@@ -647,6 +647,10 @@ const id = {
   'demografi.filter.negara': 'Negara',
   'demografi.filter.provinsi': 'Provinsi',
   'demografi.filter.kabkota': 'Kabupaten/Kota',
+  'demografi.filter.chipJudul': 'Filter aktif',
+  'demografi.filter.chipHapus': 'Hapus filter {label}',
+  'demografi.filter.chipHapusSemua': 'Hapus semua',
+  'demografi.filter.klikUntukSaring': 'Klik untuk menyaring dashboard',
   'demografi.petaNegara.judul': 'Peta Negara Tujuan Studi',
   'demografi.petaNegara.catatan': '{total} peserta di 17 negara',
   'demografi.petaNegara.tanpaGeo':
@@ -1440,6 +1444,10 @@ const en: Record<KunciTerjemah, string> = {
   'demografi.filter.negara': 'Country',
   'demografi.filter.provinsi': 'Province',
   'demografi.filter.kabkota': 'Regency/City',
+  'demografi.filter.chipJudul': 'Active filters',
+  'demografi.filter.chipHapus': 'Remove filter {label}',
+  'demografi.filter.chipHapusSemua': 'Clear all',
+  'demografi.filter.klikUntukSaring': 'Click to filter the dashboard',
   'demografi.petaNegara.judul': 'Destination Country Map',
   'demografi.petaNegara.catatan': '{total} students across 17 countries',
   'demografi.petaNegara.tanpaGeo':

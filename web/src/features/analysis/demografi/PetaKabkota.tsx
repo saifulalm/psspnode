@@ -12,7 +12,7 @@ import { Panel, ItemLegenda } from './komponenDemografi';
 import { cariTitikKabkota, radiusBubble, type TitikKabkota } from './kabupatenTitik';
 import { perbaikiFitur } from './geoPerbaikan';
 import type { FeatureCollection } from 'geojson';
-import type { SebaranKabkota } from './demografiData';
+import type { SebaranKabkota, FilterDemografi } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
 
 /**
@@ -34,10 +34,14 @@ export function PetaKabkota({
   daftar,
   t,
   format,
+  filter,
+  onSaring,
 }: {
   daftar: SebaranKabkota[];
   t: (kunci: KunciTerjemah, vars?: Record<string, string | number>) => string;
   format: (nilai: number) => string;
+  filter?: FilterDemografi;
+  onSaring?: (kunci: keyof FilterDemografi, nilai: string | undefined) => void;
 }) {
   const [asset, setAsset] = useState<TitikKabkota[]>([]);
   /**
@@ -201,14 +205,23 @@ export function PetaKabkota({
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        {teratas.map((item) => (
-          <ItemLegenda
-            key={item.nama}
-            warna={MODERN.primary}
-            label={item.nama}
-            nilai={`${format(item.total)} · ${item.porsi}%`}
-          />
-        ))}
+        {teratas.map((item) => {
+          const aktif = filter?.kabkota === item.nama;
+          return (
+            <ItemLegenda
+              key={item.nama}
+              warna={MODERN.primary}
+              label={item.nama}
+              nilai={`${format(item.total)} · ${item.porsi}%`}
+              aktif={aktif}
+              onClick={
+                onSaring
+                  ? () => onSaring('kabkota', aktif ? undefined : item.nama)
+                  : undefined
+              }
+            />
+          );
+        })}
       </Box>
 
       {tanpaTitik.length > 0 ? (

@@ -1,6 +1,7 @@
-import { Box, Link, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { MODERN } from '../../theme/modernTokens';
-import { namaBerkas, tautanBerkas } from '../../lib/tautanBerkas';
+import { namaBerkas } from '../../lib/tautanBerkas';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 
 /**
  * Tautan satu berkas unggahan pada profil peserta.
@@ -39,17 +40,33 @@ export function BerkasLink({
     );
   }
 
-  const href = tautanBerkas(nilai);
-  if (!href) {
-    return <Typography component="span" sx={{ fontSize: '0.8125rem', color: MODERN.text }}>{nama}</Typography>;
+  // Berkas eksternal tetap dibuka di tab baru; berkas internal masuk viewer.
+  if (eksternal) {
+    return (
+      <Box
+        component="a"
+        href={String(nilai).trim()}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={String(nilai)}
+        sx={{
+          fontSize: '0.8125rem',
+          fontWeight: 600,
+          color: MODERN.primary,
+          textDecoration: 'none',
+          wordBreak: 'break-word',
+          '&:hover': { textDecoration: 'underline' },
+        }}
+      >
+        {nama}
+      </Box>
+    );
   }
 
   return (
-    <Link
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={String(nilai)}
+    <TombolLihatBerkas
+      nilai={nilai}
+      judul={nama}
       sx={{
         fontSize: '0.8125rem',
         fontWeight: 600,
@@ -60,7 +77,7 @@ export function BerkasLink({
       }}
     >
       {nama}
-    </Link>
+    </TombolLihatBerkas>
   );
 }
 

@@ -16,6 +16,7 @@ import { apiGet } from '../../api/client';
 import { useI18n } from '../../i18n/I18nProvider';
 import { pesanGalat } from '../../lib/pesanGalat';
 import { tautanBerkas } from '../../lib/tautanBerkas';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 import {
   ArsipHalaman,
   AvatarInisial,
@@ -577,19 +578,13 @@ function KartuBerkas({ row, onBuka }: { row: UnggahanBaris; onBuka: () => void }
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
           {href ? (
-            <Box
-              component="a"
-              href={href}
-              target="_blank"
-              rel="noreferrer"
+            <TombolLihatBerkas
+              nilai={row.file_path || row.filename}
+              judul={judul}
               sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '3px',
                 fontSize: PETA_TYPE.caption,
                 fontWeight: 600,
                 color: PETA.accent,
-                textDecoration: 'none',
                 px: '6px',
                 py: '3px',
                 borderRadius: `${PETA_RADIUS.control}px`,
@@ -599,7 +594,7 @@ function KartuBerkas({ row, onBuka }: { row: UnggahanBaris; onBuka: () => void }
             >
               <InsertDriveFileOutlinedIcon sx={{ fontSize: 14 }} />
               Buka
-            </Box>
+            </TombolLihatBerkas>
           ) : null}
           <Box
             component="button"

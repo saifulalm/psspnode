@@ -20,6 +20,7 @@ import { DokumenListPage } from './features/dokumen/DokumenListPage';
 import { DokumenUploadListPage } from './features/dokumen-upload/DokumenUploadListPage';
 import { UserListPage } from './features/users/UserListPage';
 import { AksesSiswaPage } from './features/akses-siswa/AksesSiswaPage';
+import { PengaturanDokumenPage } from './features/pengaturan/PengaturanDokumenPage';
 import { RolesPage } from './features/roles/RolesPage';
 import { RolePermissionsPage } from './features/roles/RolePermissionsPage';
 import { ForumPage } from './features/forum/ForumPage';
@@ -171,6 +172,9 @@ export function App() {
           <Route path="/users" element={admin ? <UserListPage /> : <Navigate to="/" replace />} />
           {/* Akses Siswa — administrator menentukan fitur per siswa. */}
           <Route path="/akses-siswa" element={admin ? <AksesSiswaPage /> : <Navigate to="/" replace />} />
+          {/* Pengaturan Akses Dokumen — administrator menentukan kebijakan
+              unduh berkas peserta. Server menolak role lain dengan 403. */}
+          <Route path="/pengaturan-dokumen" element={admin ? <PengaturanDokumenPage /> : <Navigate to="/" replace />} />
           {/* Roles & Role Permissions — hanya administrator. Server menolak
               role lain dengan 403 (`requireRole('administrator')`); guard
               frontend cuma supaya tak ada jalan buntu. */}

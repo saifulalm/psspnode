@@ -1,10 +1,23 @@
 import { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
-import { MODERN } from '../../../theme/modernTokens';
+import { MODERN, MODERN_RADIUS } from '../../../theme/modernTokens';
 import { Panel } from './komponenDemografi';
 import { terjemahLabel } from './labelTaksonomi';
-import type { SebaranItem } from './demografiData';
+import type { SebaranItem, FilterDemografi } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
+
+/**
+ * Petakan label gender server ke nilai filter yang dikenali backend.
+ *
+ * Server mengirim label Indonesia ("Pria"/"Wanita"/"Belum Terdata"); filter
+ * hanya menerima `Pria`/`Wanita`. Label lain → undefined (tak bisa disaring).
+ */
+function genderDariLabel(label: string): 'Pria' | 'Wanita' | undefined {
+  const l = label.toLowerCase();
+  if (l.includes('wanita') || l.includes('female') || l.includes('perempuan')) return 'Wanita';
+  if (l.includes('pria') || l.includes('male') || l.includes('laki')) return 'Pria';
+  return undefined;
+}
 
 /**
  * Panel "Distribusi Jenis Kelamin" — semi-circle (arc) + progress bar.
@@ -25,6 +38,8 @@ export function PanelGender({
   kosong,
   t,
   format,
+  filter,
+  onSaring,
 }: {
   judul: string;
   catatan?: string;
@@ -32,6 +47,8 @@ export function PanelGender({
   kosong: string;
   t: (kunci: KunciTerjemah, vars?: Record<string, string | number>) => string;
   format: (nilai: number) => string;
+  filter?: FilterDemografi;
+  onSaring?: (kunci: keyof FilterDemografi, nilai: string | undefined) => void;
 }) {
   const total = useMemo(() => daftar.reduce((acc, item) => acc + item.total, 0), [daftar]);
 
@@ -121,8 +138,35 @@ export function PanelGender({
 
           {/* Bar per kategori + progress bar kecil */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {daftar.map((item) => (
-              <Box key={item.label}>
+            {daftar.map((item) => {
+              // Gender difilter memakai nilai yang sudah dinormalisasi server.
+              const gender = genderDariLabel(item.label);
+              const aktif = Boolean(gender) && filter?.gender === gender;
+              return (
+                <Box
+                  key={item.label}
+                  component={onSaring ? 'button' : 'div'}
+                  type={onSaring ? 'button' : undefined}
+                  onClick={
+                    onSaring && gender
+                      ? () => onSaring('gender', aktif ? undefined : gender)
+                      : undefined
+                  }
+                  aria-pressed={onSaring ? aktif : undefined}
+                  sx={{
+                    all: onSaring ? 'unset' : undefined,
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    cursor: onSaring && gender ? 'pointer' : 'default',
+                    borderRadius: `${MODERN_RADIUS.control}px`,
+                    px: onSaring ? '6px' : 0,
+                    py: onSaring ? '6px' : 0,
+                    transition: 'background-color 140ms ease',
+                    '&:hover': onSaring && gender ? { bgcolor: MODERN.hover } : undefined,
+                    ...(aktif ? { bgcolor: MODERN.primaryLight } : {}),
+                  }}
+                >
                 <Box
                   sx={{
                     display: 'flex',
@@ -174,8 +218,9 @@ export function PanelGender({
                     }}
                   />
                 </Box>
-              </Box>
-            ))}
+                </Box>
+              );
+            })}
           </Box>
         </>
       )}

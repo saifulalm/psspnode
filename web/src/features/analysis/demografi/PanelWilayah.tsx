@@ -9,9 +9,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { MODERN } from '../../../theme/modernTokens';
+import { MODERN, MODERN_RADIUS } from '../../../theme/modernTokens';
 import { Panel } from './komponenDemografi';
-import type { SebaranItem, SebaranKabkota } from './demografiData';
+import type { SebaranItem, SebaranKabkota, FilterDemografi } from './demografiData';
 import type { KunciTerjemah } from '../../../i18n/kamus';
 
 /**
@@ -33,6 +33,8 @@ export function PanelWilayah({
   kabkota,
   kosong,
   t,
+  filter,
+  onSaring,
 }: {
   judul: string;
   catatan?: string;
@@ -40,6 +42,8 @@ export function PanelWilayah({
   kabkota: SebaranKabkota[];
   kosong: string;
   t: (kunci: KunciTerjemah, vars?: Record<string, string | number>) => string;
+  filter?: FilterDemografi;
+  onSaring?: (kunci: keyof FilterDemografi, nilai: string | undefined) => void;
 }) {
   // Bar chart horizontal: seluruh provinsi, tinggi proporsional jumlah.
   const dataProvinsi = useMemo(
@@ -69,6 +73,15 @@ export function PanelWilayah({
                 data={dataProvinsi}
                 layout="vertical"
                 margin={{ top: 4, right: 12, bottom: 4, left: 4 }}
+                onClick={(state) => {
+                  // Klik batang → saring provinsi (drill-down). Klik ulang lepas.
+                  if (!onSaring) return;
+                  const aktif = (state as { activePayload?: Array<{ payload?: { nama?: string } }> })
+                    ?.activePayload?.[0]?.payload?.nama;
+                  if (!aktif) return;
+                  onSaring('provinsi', filter?.provinsi === aktif ? undefined : aktif);
+                }}
+                style={{ cursor: onSaring ? 'pointer' : 'default' }}
               >
                 <CartesianGrid
                   stroke={MODERN.rowDivider}
@@ -124,16 +137,35 @@ export function PanelWilayah({
               </Typography>
             ) : (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {topKabkota.map((item, index) => (
-                  <Box
-                    key={item.nama}
-                    sx={{
-                      display: 'grid',
-                      gridTemplateColumns: '20px minmax(0, 1fr) auto',
-                      alignItems: 'center',
-                      gap: '8px',
-                    }}
-                  >
+                {topKabkota.map((item, index) => {
+                  const aktif = filter?.kabkota === item.nama;
+                  return (
+                    <Box
+                      key={item.nama}
+                      component={onSaring ? 'button' : 'div'}
+                      type={onSaring ? 'button' : undefined}
+                      onClick={
+                        onSaring
+                          ? () => onSaring('kabkota', aktif ? undefined : item.nama)
+                          : undefined
+                      }
+                      aria-pressed={onSaring ? aktif : undefined}
+                      sx={{
+                        all: onSaring ? 'unset' : undefined,
+                        display: 'grid',
+                        gridTemplateColumns: '20px minmax(0, 1fr) auto',
+                        alignItems: 'center',
+                        gap: '8px',
+                        width: '100%',
+                        cursor: onSaring ? 'pointer' : 'default',
+                        borderRadius: `${MODERN_RADIUS.control}px`,
+                        px: onSaring ? '6px' : 0,
+                        py: onSaring ? '4px' : 0,
+                        transition: 'background-color 140ms ease',
+                        '&:hover': onSaring ? { bgcolor: MODERN.hover } : undefined,
+                        ...(aktif ? { bgcolor: MODERN.primaryLight } : {}),
+                      }}
+                    >
                     <Box
                       sx={{
                         width: 20,
@@ -176,8 +208,9 @@ export function PanelWilayah({
                     >
                       {item.total}
                     </Typography>
-                  </Box>
-                ))}
+                    </Box>
+                  );
+                })}
               </Box>
             )}
           </Box>

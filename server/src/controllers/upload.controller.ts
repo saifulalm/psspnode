@@ -7,6 +7,7 @@ import { prisma } from '../lib/prisma';
 import { AppError, notFound, unauthorized } from '../lib/errors';
 import { writeAudit } from '../services/audit.service';
 import { isWithinScope } from '../services/scope.service';
+import { pastikanUnduhDiizinkan } from '../services/dokumen-akses.service';
 import {
   ALLOWED_FILE_MIME,
   ALLOWED_PHOTO_MIME,
@@ -15,7 +16,9 @@ import {
   isPlainFilename,
   removeUpload,
   resolveUploadPath,
+  readUpload,
   storeUpload,
+  UPLOAD_DIRS,
   toUploadRelativePath,
   type UploadedFile,
 } from '../services/upload.service';
@@ -227,6 +230,16 @@ export async function uploadDokumenPembayaranHandler(req: Request, res: Response
  * Menyajikan berkas unggahan. WAJIB login (semua berkas adalah data
  * pribadi peserta) dan wajib punya izin baca pada halaman `siswa`.
  *
+ * DUA mode penyajian:
+ * - **pratinjau** (default) — berkas dialirkan `inline` untuk viewer di
+ *   dalam aplikasi; butuh tiket `pratinjau` (`?tiket=...`) yang diterbitkan
+ *   endpoint `/api/dokumen-akses/pratinjau/:filename`. Header anti-cache
+ *   dan `Content-Disposition: inline` dipasang supaya browser tidak
+ *   menyimpan salinan.
+ * - **unduh** (`?unduh=1`) — gerbang pengaturan: hanya lolos bila mode
+ *   `bebas` atau membawa tiket `unduh` sah (hasil verifikasi kata sandi
+ *   administrator).
+ *
  * Row-scope per berkas: berkas `uploads/photos/...` milik seorang siswa,
  * berkas `uploads/files/...` milik satu baris `pembayaran`. Keduanya
  * dicek terhadap wilayah user sebelum berkas dikirim.
@@ -239,30 +252,71 @@ export async function serveUploadHandler(req: Request, res: Response): Promise<v
     throw new AppError(400, 'INVALID_FILE', 'Nama berkas tidak valid.');
   }
 
+  // Berkas dicari di kedua folder unggahan. Saat backend S3, `resolveUploadPath`
+  // tak menemukan apa pun di disk → jatuh ke `readUpload` lewat backend aktif.
   const absolute = resolveUploadPath(filename);
-  if (!absolute) {
-    throw notFound('Berkas tidak ditemukan');
+  const relativeKandidat = Object.values(UPLOAD_DIRS).map((dir) => `${dir}/${filename}`);
+
+  let ukuran: number | null = null;
+  if (absolute) {
+    try {
+      const info = await stat(absolute);
+      if (info.isFile()) ukuran = info.size;
+    } catch {
+      ukuran = null;
+    }
   }
 
-  let info;
-  try {
-    info = await stat(absolute);
-  } catch {
-    throw notFound('Berkas tidak ditemukan');
+  // Backend S3: ukuran & isi diambil dari object storage.
+  let isi: Buffer | null = null;
+  if (ukuran === null) {
+    for (const rel of relativeKandidat) {
+      isi = await readUpload(rel);
+      if (isi) {
+        ukuran = isi.length;
+        break;
+      }
+    }
   }
-  if (!info.isFile()) {
+
+  if (ukuran === null) {
     throw notFound('Berkas tidak ditemukan');
   }
 
   // Cek kepemilikan berkas → row-scope.
   await assertFileWithinScope(filename, user);
 
+  const tiket = typeof req.query.tiket === 'string' ? req.query.tiket : null;
+  const mauUnduh = req.query.unduh === '1' || req.query.unduh === 'true';
+
+  // Pratinjau (default) hanya butuh login + row-scope yang sudah dicek di
+  // atas — berkas dialirkan `inline` ke viewer. UNDUHAN (`?unduh=1`)
+  // melewati gerbang pengaturan: tanpa izin, berkas tidak dikirim sama sekali.
+  if (mauUnduh) {
+    await pastikanUnduhDiizinkan(filename, tiket);
+  }
+
   const mime = mimeFor(filename);
   res.type(mime);
-  res.setHeader('Content-Length', String(info.size));
-  res.setHeader('Cache-Control', 'private, max-age=3600');
+  res.setHeader('Content-Length', String(ukuran));
+  // Jangan pernah cache berkas pribadi di browser/proxy.
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  // `inline` untuk pratinjau (viewer), `attachment` untuk unduhan sah.
+  res.setHeader(
+    'Content-Disposition',
+    `${mauUnduh ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(filename)}`,
+  );
 
-  const stream = createReadStream(absolute);
+  // Berkas dari object storage sudah ada di memori; yang dari disk dialirkan.
+  if (isi) {
+    res.end(isi);
+    return;
+  }
+
+  const stream = createReadStream(absolute as string);
   stream.on('error', () => {
     if (!res.headersSent) {
       res.status(404).json({
@@ -279,7 +333,7 @@ export async function serveUploadHandler(req: Request, res: Response): Promise<v
  * @param filename Nama berkas.
  * @param user User yang sedang login.
  */
-async function assertFileWithinScope(
+export async function assertFileWithinScope(
   filename: string,
   user: Pick<CurrentUser, 'id' | 'email' | 'roles' | 'provinsi' | 'kabkota'>,
 ): Promise<void> {

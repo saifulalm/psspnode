@@ -268,4 +268,76 @@ describe('DashboardAnalisisPage', () => {
       ).toBeInTheDocument();
     });
   });
+
+  // ─── Interaktivitas (klik-untuk-saring + chip) ────────────────────────────
+
+  it('menyaring jenjang saat legenda panel jenjang diklik', async () => {
+    renderHalaman();
+    const legenda = await screen.findByRole('button', { name: /^S1 ·/ });
+    fireEvent.click(legenda);
+
+    await waitFor(() => {
+      expect(apiGet).toHaveBeenCalledWith(
+        '/api/dashboard/analytics/demografi?jenjang_pendidikan=S1',
+      );
+    });
+  });
+
+  it('menyaring negara saat legenda peta negara diklik', async () => {
+    renderHalaman();
+    const legenda = await screen.findByRole('button', { name: /^Indonesia ·/ });
+    fireEvent.click(legenda);
+
+    await waitFor(() => {
+      expect(apiGet).toHaveBeenCalledWith(
+        '/api/dashboard/analytics/demografi?negara=Indonesia',
+      );
+    });
+  });
+
+  it('menampilkan chip filter aktif setelah panel diklik', async () => {
+    renderHalaman();
+    fireEvent.click(await screen.findByRole('button', { name: /^S1 ·/ }));
+
+    const chips = await screen.findByTestId('filter-chips');
+    expect(chips).toBeInTheDocument();
+    expect(chips.textContent).toContain('Jenjang: S1');
+  });
+
+  it('menghapus satu dimensi filter saat chip dihapus', async () => {
+    renderHalaman();
+    fireEvent.click(await screen.findByRole('button', { name: /^S1 ·/ }));
+
+    const chip = await screen.findByLabelText(/Hapus filter Jenjang: S1/);
+    // MUI Chip memicu onDelete lewat klik pada ikon delete.
+    const ikon = chip.querySelector('.MuiChip-deleteIcon');
+    fireEvent.click(ikon ?? chip);
+
+    await waitFor(() => {
+      expect(apiGet).toHaveBeenLastCalledWith('/api/dashboard/analytics/demografi');
+    });
+  });
+
+  it('melepas filter saat item yang sama diklik ulang', async () => {
+    renderHalaman();
+    const legenda = await screen.findByRole('button', { name: /^S1 ·/ });
+    fireEvent.click(legenda);
+    await waitFor(() => {
+      expect(apiGet).toHaveBeenCalledWith(
+        '/api/dashboard/analytics/demografi?jenjang_pendidikan=S1',
+      );
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: /^S1 ·/ }));
+    await waitFor(() => {
+      expect(apiGet).toHaveBeenLastCalledWith('/api/dashboard/analytics/demografi');
+    });
+  });
+
+  it('KPI dapat diklik untuk drill-down (tombol, bukan div)', async () => {
+    renderHalaman();
+    const kartu = await screen.findByRole('button', { name: /Penerima Beasiswa/ });
+    // jsdom tak punya scrollIntoView — cukup pastikan handler tak melempar.
+    expect(() => fireEvent.click(kartu)).not.toThrow();
+  });
 });

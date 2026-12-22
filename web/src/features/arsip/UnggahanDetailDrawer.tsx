@@ -5,6 +5,7 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import { AvatarInisial, BarisInfo, Kartu, Pil, formatTanggal, formatUkuran } from './arsipUi';
 import type { UnggahanBaris } from './types';
 import { tautanBerkas } from '../../lib/tautanBerkas';
+import { TombolLihatBerkas } from '../dokumen/TombolLihatBerkas';
 import {
   PETA,
   PETA_DISPLAY_FONT,
@@ -192,14 +193,10 @@ export function UnggahanDetailDrawer({
               </Typography>
             </Box>
             {href ? (
-              <Box
-                component="a"
-                href={href}
-                target="_blank"
-                rel="noreferrer"
+              <TombolLihatBerkas
+                nilai={baris.file_path || baris.filename}
+                judul={baris.filename || undefined}
                 sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
                   gap: '6px',
                   flexShrink: 0,
                   px: '12px',
@@ -209,14 +206,13 @@ export function UnggahanDetailDrawer({
                   color: '#FFFFFF',
                   fontSize: PETA_TYPE.caption,
                   fontWeight: 600,
-                  textDecoration: 'none',
                   '&:hover': { bgcolor: PETA.accentDark },
                   '&:focus-visible': { outline: `2px solid ${PETA.accentDark}`, outlineOffset: 2 },
                 }}
               >
                 Buka
                 <OpenInNewRoundedIcon sx={{ fontSize: 14 }} />
-              </Box>
+              </TombolLihatBerkas>
             ) : (
               <Pil nada="bahaya">tidak bisa dibuka</Pil>
             )}
