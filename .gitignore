@@ -38,6 +38,7 @@ server/reports/kandidat-hilang.csv
 server/reports/pemulihan-ocr.csv
 server/reports/gender-dari-identitas.csv
 server/reports/uji-akurasi-gender.csv
+server/reports/uji-nik.csv
 server/reports/cache-ocr/
 # Sisa kompilasi Python dari skrip operasional.
 server/scripts/__pycache__/

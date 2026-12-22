@@ -73,18 +73,49 @@ def token(nama: str) -> list[str]:
 def cocokkan_siswa(nama_dokumen: str, siswa: list[tuple[str, str, str]]) -> tuple[str, str, int] | None:
     """Cari siswa DB yang namanya paling cocok dengan nama pada dokumen.
 
-    Kembalikan (id, nama, jumlah token sama) atau None bila tak ada yang
-    tumpang tindih minimal 2 token.
+    Minimal 2 token sama DAN tumpang tindih mencakup ≥80% token dari nama
+    yang lebih pendek. Tanpa syarat rasio, dua orang berbeda yang kebetulan
+    berbagi dua nama umum (mis. 'David Samuel') dianggap orang yang sama.
     """
     t = set(token(nama_dokumen))
     if not t:
         return None
     terbaik = None
     for id_siswa, nama, _nik in siswa:
-        sama = t & set(token(nama))
-        if len(sama) >= 2 and (terbaik is None or len(sama) > terbaik[2]):
+        u = set(token(nama))
+        if not u:
+            continue
+        sama = t & u
+        if len(sama) < 2:
+            continue
+        rasio = len(sama) / min(len(t), len(u))
+        if rasio < 0.8:
+            continue
+        if terbaik is None or len(sama) > terbaik[2]:
             terbaik = (id_siswa, nama, len(sama))
     return terbaik
+
+
+def nama_dari_arsip(berkas: Path) -> str:
+    """Nama siswa dari path arsip: folder `BUP_<NAMA>` atau nama berkas.
+
+    Ini identitas dari sisi arsip (bukan dari isi dokumen) dan cukup kuat:
+    struktur foldernya dibuat manual per siswa saat pengarsipan.
+    """
+    for bagian in reversed(berkas.relative_to(ARSIP).parts):
+        if bagian.upper().startswith("BUP_"):
+            return bagian[4:].replace("_", " ").strip()
+    # Nama berkas: buang penanda jenis dokumen dan angka.
+    batang = re.sub(r"\.[a-z0-9]+$", "", berkas.name, flags=re.I)
+    batang = re.sub(
+        r"\b(ktp|passport|paspor|aktif|scan|copy|foto|img|file|pdf|jpg|jpeg|png)\b",
+        " ",
+        batang,
+        flags=re.I,
+    )
+    batang = re.sub(r"[^A-Za-z\s]", " ", batang)
+    batang = " ".join(batang.split())
+    return batang if len(batang.split()) >= 2 else ""
 
 
 def main() -> None:
@@ -119,6 +150,15 @@ def main() -> None:
             continue
 
         nama_dok = ocr.bersihkan_nama(teks) or ""
+        # OCR kadang menghasilkan satu kata sampah (mis. 'Insipapijr') dari
+        # label yang salah baca. Nama orang minimal dua kata; kalau tidak,
+        # perlakukan sebagai tak terbaca dan pakai identitas dari arsip.
+        if len(nama_dok.split()) < 2:
+            nama_dok = ""
+        # Nama di dalam dokumen sering tak terbaca pada scan buram, padahal
+        # identitas sudah ada di path arsip: folder `BUP_<NAMA SISWA>` lalu
+        # nama berkas. Pakai itu sebagai cadangan sebelum menyerah.
+        nama_acuan = nama_dok or nama_dari_arsip(b)
         gender = ocr.jenis_kelamin_mrz(teks) or ocr.jenis_kelamin_label(teks) or ""
         nik = ocr.cari_nik(teks) or ""
         if gender:
@@ -134,12 +174,13 @@ def main() -> None:
                     id_siswa, nama_siswa, token_sama = id_s, nama, "NIK"
                     dasar.append("NIK sama")
                     break
-        if not id_siswa and nama_dok:
-            hasil = cocokkan_siswa(nama_dok, siswa)
+        if not id_siswa and nama_acuan:
+            hasil = cocokkan_siswa(nama_acuan, siswa)
             if hasil:
                 id_siswa, nama_siswa, jml = hasil
                 token_sama = str(jml)
-                dasar.append(f"nama dokumen~DB {jml} token")
+                sumber = "nama dokumen" if nama_dok else "nama arsip"
+                dasar.append(f"{sumber}~DB {jml} token")
         if gender:
             dasar.append("gender terbaca")
         if id_siswa and gender:

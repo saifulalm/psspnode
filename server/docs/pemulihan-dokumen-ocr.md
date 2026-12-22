@@ -39,6 +39,7 @@ uv run --with pymupdf python scripts/ocr_identitas.py <berkas>
 | `scripts/pulihkan-ocr.py` | Pulihkan berkas hilang dari arsip, berbukti OCR |
 | `scripts/gender-dari-identitas.py` | Baca gender dari KTP/paspor, cocokkan ke siswa DB |
 | `scripts/uji-akurasi-gender.py` | Uji OCR gender terhadap `jkelamin` yang sudah terisi |
+| `scripts/uji-nik.py` | Analisis NIK: keterbacaan, validasi, kecocokan dengan DB |
 
 ## Cara kerja pemulihan (`pulihkan-ocr.py`)
 
@@ -121,6 +122,68 @@ data, bukan membuatnya.
 yang tak memuat halaman biodata, atau nama pada dokumen tidak cukup untuk
 dipastikan milik siswa mana.
 
+### NIK: bisa dibaca, tapi bukan jalur massal (`uji-nik.py`)
+
+NIK 16 digit memuat dua informasi yang bisa diperiksa tanpa tabel referensi:
+
+- **Dua digit pertama = kode provinsi** (`11`–`96`). Di luar daftar itu berarti
+  salah baca.
+- **Digit 7–12 = DDMMYY tanggal lahir**, perempuan ditandai tanggal **+40**.
+  Jadi digit ke-7 `41`–`71` = perempuan, `01`–`31` = laki-laki.
+
+`validasi_nik()` memakai keduanya. Tanpa pemeriksaan ini, nomor invoice atau
+nomor rekening 16 digit ikut lolos sebagai NIK.
+
+Hasil pada 145 berkas identitas:
+
+| | |
+|---|---|
+| NIK terbaca (16 digit + lolos validasi) | **6** |
+| sama persis dengan NIK di DB | 3 |
+| beda dengan DB | 2 |
+| siswa tanpa NIK yang bisa diisi | 1 |
+
+Dua yang "beda" tidak bisa diputuskan: `9103015001980002` vs `…0000` (digit seri
+terakhir) dan hari lahir `05` vs `09`. Keduanya digit yang **tidak punya aturan
+pembeda**, jadi OCR salah-baca dan DB salah isi sama-sama mungkin.
+
+**Upaya menaikkan hasil sudah diuji dan gagal:**
+
+| Perlakuan | NIK terbaca |
+|---|---|
+| 200 dpi RGB (dasar) | 6/44 KTP |
+| 300 dpi grayscale | 6/44 |
+| 400 dpi grayscale | 6/44 |
+| crop 40% atas (area NIK) | +1 |
+| 600 dpi | **error** — melebihi `MaxImageDimension` OCR Windows |
+
+Kesimpulan: masalahnya bukan resolusi, melainkan kualitas foto KTP-nya sendiri
+(buram, miring, terpotong). Untuk NIK, jalur yang benar adalah meminta unggahan
+ulang atau memasang language pack `id-ID`, bukan mengotak-atik render.
+
+**NIK sebagai penebak gender** hanya dipakai sebagai pemeriksaan silang: dari
+355 siswa yang NIK-nya terisi, dekode NIK setuju dengan `jkelamin` pada **323
+(91%)**. Cukup untuk memvalidasi, tidak cukup untuk menimpa DB — 32 tak sepakat
+dan 25 di antaranya akan mengubah `Wanita` menjadi `Pria`.
+
+Catatan penting: **1.249 siswa tanpa `jkelamin` juga tanpa NIK sama sekali**
+(kolom `nik` NULL). Jadi menebak gender dari NIK tidak bisa mengisi satu pun
+dari mereka.
+
+### Batas pencocokan nama
+
+Nama hasil OCR sering satu kata sampah (`Insipapijr`) yang justru menghalangi
+fallback ke nama arsip. Aturan yang dipakai sekarang:
+
+- nama dokumen dianggap tak terbaca bila kurang dari 2 kata;
+- pencocokan ke siswa butuh **≥2 token sama DAN rasio ≥0.8** terhadap nama yang
+  lebih pendek.
+
+Tanpa syarat rasio, `BUP_DAVID SAMUEL SAMOA` tercocokkan ke `Nataniel Samuel
+David Numberi` (hanya berbagi "David Samuel"). Setelah ambang 0.8 dipasang,
+kasus itu tertolak dan jumlah perbandingan turun dari 57 ke 50 — pertukaran
+yang benar: 7 perbandingan hilang, 1 kecocokan salah orang lenyap.
+
 ## Menjalankan
 
 ```bash
@@ -134,6 +197,12 @@ uv run --with pymupdf python scripts/pulihkan-ocr.py --salin
 
 # baca gender dari KTP/paspor
 uv run --with pymupdf python scripts/gender-dari-identitas.py
+
+# uji akurasi gender terhadap jkelamin yang sudah terisi
+uv run --with pymupdf python scripts/uji-akurasi-gender.py
+
+# analisis NIK: keterbacaan, validasi, kecocokan dengan DB
+uv run --with pymupdf python scripts/uji-nik.py
 ```
 
 Hasil OCR di-cache di `reports/cache-ocr/` (kunci: path + ukuran + mtime), jadi

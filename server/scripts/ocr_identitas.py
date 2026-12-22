@@ -28,6 +28,20 @@ SKRIP_OCR = Path(
     )
 )
 
+# Kode provinsi yang sah pada dua digit pertama NIK (Permendagri).
+# Dipakai `validasi_nik` untuk menolak angka acak yang kebetulan 16 digit.
+KODE_PROVINSI = frozenset(
+    {
+        11, 12, 13, 14, 15, 16, 17, 18, 19, 21,
+        31, 32, 33, 34, 35, 36,
+        51, 52, 53,
+        61, 62, 63, 64, 65,
+        71, 72, 73, 74, 75, 76,
+        81, 82,
+        91, 92, 93, 94, 95, 96,
+    }
+)
+
 # Kata kunci jenis dokumen, dipilah agar hasil OCR bisa menilai
 # apakah berkas memang KTP / paspor / ijazah / transkrip.
 KUNCI_JENIS = {
@@ -213,30 +227,60 @@ def klasifikasi_jenis(teks: str) -> list[str]:
     return terdeteksi
 
 
+def validasi_nik(nik: str) -> tuple[bool, str]:
+    """Periksa kewajaran NIK 16 digit sebelum dipercaya.
+
+    NIK = PPKKCC-DDMMYY-SSSS: dua digit pertama kode provinsi, lalu
+    tanggal-bulan-tahun lahir. Perempuan ditandai tanggal + 40. Tanpa
+    pemeriksaan ini, rangkaian 16 digit acak dari OCR (nomor rekening, nomor
+    invoice) ikut lolos sebagai NIK.
+    """
+    if not nik or not re.fullmatch(r"\d{16}", nik):
+        return False, "bukan 16 digit"
+    if int(nik[:2]) not in KODE_PROVINSI:
+        return False, "kode provinsi tak dikenal"
+    hari = int(nik[6:8])
+    if hari > 40:
+        hari -= 40
+    if not 1 <= hari <= 31:
+        return False, "tanggal tak wajar"
+    if not 1 <= int(nik[8:10]) <= 12:
+        return False, "bulan tak wajar"
+    return True, ""
+
+
+def gender_dari_nik(nik: str) -> str:
+    """Perempuan bila tanggal lahir di NIK ditambah 40 (konvensi Dukcapil)."""
+    if not nik or not re.fullmatch(r"\d{16}", nik):
+        return ""
+    return "Wanita" if int(nik[6:8]) > 40 else "Pria"
+
+
 def cari_nik(teks: str) -> str | None:
     """Ambil NIK 16 digit dari teks OCR.
 
     OCR sering menyisipkan spasi atau salah baca satu digit, jadi tiga cara
     dicoba: 16 digit berurutan, digit di sekitar label NIK, lalu baris ber-NIK.
+    Setiap calon diperiksa `validasi_nik` supaya angka acak dari dokumen lain
+    tidak dianggap NIK.
     """
+    calon: list[str] = []
+
     # 1) 16 digit berurutan.
-    m = re.search(r"\b(\d{16})\b", teks.replace(" ", ""))
-    if m:
-        return m.group(1)
+    calon += re.findall(r"(?<!\d)(\d{16})(?!\d)", teks.replace(" ", ""))
 
     # 2) Cari di sekitar label NIK, lalu buang semua non-digit.
-    m = re.search(r"\bNIK\b[^\d]{0,40}([\d\s]{10,25})", teks, re.I)
-    if m:
-        digit = re.sub(r"\D", "", m.group(1))
-        if len(digit) == 16:
-            return digit
+    for m in re.finditer(r"\bNIK\b[^\d]{0,40}([\d\s]{10,25})", teks, re.I):
+        calon.append(re.sub(r"\D", "", m.group(1)))
 
     # 3) Fallback: ambil digit dari baris yang menyebut NIK.
     for baris in teks.splitlines():
         if re.search(r"\bNIK\b", baris, re.I):
-            digit = re.sub(r"\D", "", baris)
-            if len(digit) == 16:
-                return digit
+            calon.append(re.sub(r"\D", "", baris))
+
+    for kandidat in calon:
+        if len(kandidat) == 16 and validasi_nik(kandidat)[0]:
+            return kandidat
     return None
 
 
@@ -314,14 +358,17 @@ def jenis_kelamin_label(teks: str) -> str | None:
     """Jenis kelamin dari label KTP/akta ('LAKI-LAKI' / 'PEREMPUAN').
 
     Toleran terhadap salah-baca OCR: 'LAKI-LAKI' bisa terbaca 'LAKI LAKI',
-    'LAK1-LAK1', 'PEREMPUAN' bisa 'PEREMPUAN'/'PEREMPUAN'/'WANITA'.
+    'LAK1-LAK1', atau 'IAKI-LAKE' (huruf I menggantikan L pada scan buram).
     """
     # Perempuan lebih ditulis 'PEREMPUAN'/'WANITA'; huruf yang mirip angka
     # (1/l, 0/o) dinormalkan dulu.
     t = teks.lower().replace("1", "l").replace("0", "o").replace("|", "l")
     if re.search(r"perempu|perempuan|wanita|female", t):
         return "Perempuan"
-    if re.search(r"laki\s*-?\s*lak|lakl\s*-?\s*lak|pria|male", t):
+    # 'IAKI-LAKE' dan 'IAKI-LAKI' berasal dari LAKI-LAKI pada scan buram;
+    # posisi L terbaca I. Huruf konsonan tengah (k/c) dan vokal akhir (i/e)
+    # ikut dilonggarkan karena keduanya sering tertukar.
+    if re.search(r"[il]a[klc][il]\s*-?\s*la[klc][ie]|pria|male", t):
         return "Laki-laki"
     return None
 

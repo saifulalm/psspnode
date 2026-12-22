@@ -104,9 +104,15 @@ def main() -> None:
         t = set(token(nama_folder))
         terbaik = None
         for id_siswa, nama, jk in siswa:
-            sama = t & set(token(nama))
-            if len(sama) >= 2 and (terbaik is None or len(sama) > terbaik[3]):
-                terbaik = (id_siswa, nama, jk, len(sama))
+            u = set(token(nama))
+            if not u:
+                continue
+            sama = t & u
+            # Rasio ≥80% mencegah dua orang berbeda yang berbagi dua nama
+            # umum dianggap sama.
+            if len(sama) >= 2 and len(sama) / min(len(t), len(u)) >= 0.8:
+                if terbaik is None or len(sama) > terbaik[3]:
+                    terbaik = (id_siswa, nama, jk, len(sama))
         if not terbaik:
             tak_cocok += 1
             continue
