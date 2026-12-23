@@ -21,6 +21,8 @@ export interface ModernPaginationProps {
   onLimitChange: (limit: number) => void;
   /** Opsi baris per halaman. */
   limitOptions?: number[];
+  /** Kata benda untuk ringkasan, mis. `siswa` → "dari 97 siswa". */
+  itemLabel?: string;
 }
 
 /**
@@ -35,6 +37,7 @@ export function ModernPagination({
   onPageChange,
   onLimitChange,
   limitOptions = [10, 25, 50, 100],
+  itemLabel = '',
 }: ModernPaginationProps) {
   const pages = Math.max(1, Math.ceil(total / limit));
   const dari = total === 0 ? 0 : (page - 1) * limit + 1;
@@ -56,6 +59,7 @@ export function ModernPagination({
     >
       <Typography component="span" sx={{ fontSize: '0.8125rem', color: MODERN.textMuted }}>
         Menampilkan {dari}–{sampai} dari {total}
+        {itemLabel ? ` ${itemLabel}` : ''}
       </Typography>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', ml: 'auto' }}>

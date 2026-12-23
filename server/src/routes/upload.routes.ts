@@ -3,6 +3,7 @@ import multer from 'multer';
 import {
   serveUploadHandler,
   uploadDokumenPembayaranHandler,
+  uploadDokumenSiswaHandler,
   uploadFotoSiswaHandler,
 } from '../controllers/upload.controller';
 import { requireAuth, requireCsrf } from '../middleware/auth';
@@ -128,6 +129,16 @@ uploadRouter.post(
   uploadDokumen.single('file'),
   tanganiErrorMulter,
   uploadDokumenPembayaranHandler,
+);
+
+uploadRouter.post(
+  '/siswa/:id/dokumen',
+  requireAuth,
+  requireCsrf,
+  requirePermission('dokumen_upload', 'add'),
+  uploadDokumen.single('file'),
+  tanganiErrorMulter,
+  uploadDokumenSiswaHandler,
 );
 
 uploadRouter.get(

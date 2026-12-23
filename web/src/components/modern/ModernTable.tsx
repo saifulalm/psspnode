@@ -36,10 +36,14 @@ export interface ModernTableProps<T extends { id: number | string }> {
   onPageChange: (page: number) => void;
   /** Ubah baris per halaman. */
   onLimitChange: (limit: number) => void;
+  /** Kata benda ringkasan paginasi (mis. `siswa`). */
+  itemLabel?: string;
   /** Ubah sorting. */
   onSortChange: (field: string, direction: 'asc' | 'desc') => void;
   /** Kolom aksi (ikon per baris). */
   actionColumn?: ReactNode | ((row: T) => ReactNode);
+  /** Judul kolom aksi (mis. "AKSI"). Default kosong. */
+  actionHeader?: string;
   /** Konten di atas tabel (mis. tombol Tambah). */
   toolbar?: ReactNode;
   /** Pesan saat data kosong. */
@@ -83,8 +87,10 @@ export function ModernTable<T extends { id: number | string }>({
   sortDirection,
   onPageChange,
   onLimitChange,
+  itemLabel,
   onSortChange,
   actionColumn,
+  actionHeader,
   toolbar,
   emptyText = 'Tidak ada data',
   error,
@@ -167,9 +173,6 @@ export function ModernTable<T extends { id: number | string }>({
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
           <thead style={{ background: MODERN.surfaceMuted }}>
             <tr>
-              {actionColumn ? (
-                <th style={{ width: 56, padding: '10px 12px', borderBottom: `1px solid ${MODERN.border}`, borderBottomColor: MODERN.border }} />
-              ) : null}
               {columns.map((column) => {
                 const aktif = sortField === column.field;
                 return (
@@ -192,6 +195,8 @@ export function ModernTable<T extends { id: number | string }>({
                     style={{
                       textAlign: 'left',
                       padding: '10px 16px',
+                      width: column.width,
+                      minWidth: column.width,
                       fontSize: '0.75rem',
                       fontWeight: 600,
                       letterSpacing: '0.04em',
@@ -243,6 +248,26 @@ export function ModernTable<T extends { id: number | string }>({
                   </th>
                 );
               })}
+              {actionColumn ? (
+                <th
+                  style={{
+                    padding: '10px 12px',
+                    borderBottom: `1px solid ${MODERN.border}`,
+                    textAlign: 'left',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                    color: MODERN.textMuted,
+                    whiteSpace: 'nowrap',
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 1,
+                  }}
+                >
+                  {actionHeader ?? ''}
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -274,19 +299,6 @@ export function ModernTable<T extends { id: number | string }>({
                     index % 2 === 1 ? MODERN.surfaceMuted : MODERN.surface;
                 }}
               >
-                {actionColumn ? (
-                  <td
-                    style={{
-                      padding: '10px 12px',
-                      borderBottom: `1px solid ${MODERN.rowDivider}`,
-                      color: MODERN.textTable,
-                      whiteSpace: 'nowrap',
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {renderCell(actionColumn, row)}
-                  </td>
-                ) : null}
                 {columns.map((column) => {
                   const isi = column.render
                     ? column.render(row)
@@ -309,6 +321,19 @@ export function ModernTable<T extends { id: number | string }>({
                     </td>
                   );
                 })}
+                {actionColumn ? (
+                  <td
+                    style={{
+                      padding: '10px 12px',
+                      borderBottom: `1px solid ${MODERN.rowDivider}`,
+                      color: MODERN.textTable,
+                      whiteSpace: 'nowrap',
+                    }}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {renderCell(actionColumn, row)}
+                  </td>
+                ) : null}
               </tr>
             ))}
 
@@ -377,6 +402,7 @@ export function ModernTable<T extends { id: number | string }>({
         total={total}
         onPageChange={onPageChange}
         onLimitChange={onLimitChange}
+        itemLabel={itemLabel}
       />
     </Box>
   );

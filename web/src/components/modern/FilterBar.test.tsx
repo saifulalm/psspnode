@@ -74,4 +74,29 @@ describe('FilterBar modern R11', () => {
     await user.click(screen.getByRole('button', { name: /reset/i }));
     expect(onReset).toHaveBeenCalledTimes(1);
   });
+
+  it('mode grid: wadah memakai display grid dan field dapat menentukan span', () => {
+    const fields: FilterField[] = [
+      { name: 'search', label: 'Cari', span: 4 },
+      { name: 'provinsi', label: 'Provinsi', options: ['Papua'], span: 2 },
+    ];
+    const { container } = render(
+      <FilterBar
+        fields={fields}
+        value={{ search: '', provinsi: '' }}
+        onChange={vi.fn()}
+        onReset={vi.fn()}
+        columns={12}
+      />,
+    );
+
+    // Kontainer field adalah elemen grid (bukan flex-wrap seperti default).
+    const grid = container.querySelector('.MuiBox-root > .MuiBox-root') as HTMLElement | null;
+    expect(grid).not.toBeNull();
+    expect(getComputedStyle(grid as HTMLElement).display).toBe('grid');
+    // Span hanya dipasang di breakpoint lg (media query), jadi di jsdom
+    // nilai computed-nya kosong — cukup pastikan field ter-render.
+    expect(screen.getByLabelText('Cari')).toBeInTheDocument();
+    expect(screen.getByLabelText('Provinsi')).toBeInTheDocument();
+  });
 });

@@ -155,7 +155,7 @@ export function PengaturanDokumenPage() {
           <ModernStatCard
             label="Mode unduh"
             value={aturan ? LABEL_MODE[aturan.mode_unduh].split(' — ')[0] : '—'}
-            icon="download"
+            icon="file_download"
           />
           <ModernStatCard
             label="Kata sandi unduh"

@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { BeasiswaDetailPage } from './BeasiswaDetailPage';
+
+// Halaman butuh sesi (hak akses) — di test seluruh aksi dianggap diizinkan.
+vi.mock('../../auth/AuthContext', async (importOriginal) => {
+  const asli = await importOriginal<typeof import('../../auth/AuthContext')>();
+  return { ...asli, useAuth: () => ({ can: () => true }) };
+});
 
 /**
  * Kontrak tab "Beasiswa & Pendidikan" (R26).
@@ -106,7 +113,9 @@ function renderHalaman() {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BeasiswaDetailPage siswaId={1} />
+      <MemoryRouter>
+        <BeasiswaDetailPage siswaId={1} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

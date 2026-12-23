@@ -8,6 +8,7 @@ import { AppError, notFound, unauthorized } from '../lib/errors';
 import { writeAudit } from '../services/audit.service';
 import { isWithinScope } from '../services/scope.service';
 import { pastikanUnduhDiizinkan } from '../services/dokumen-akses.service';
+import { buatDokumenUnggahan } from '../services/dokumen-upload.service';
 import {
   ALLOWED_FILE_MIME,
   ALLOWED_PHOTO_MIME,
@@ -217,6 +218,98 @@ export async function uploadDokumenPembayaranHandler(req: Request, res: Response
       id: Number(updated.id),
       field: kolom,
       path: stored.relativePath,
+      url: stored.url,
+      mime_type: stored.mimeType,
+      size: stored.size,
+    },
+  });
+}
+
+/**
+ * POST /api/uploads/siswa/:id/dokumen
+ *
+ * Unggah satu berkas dokumen peserta (KTP, paspor, FERPA, transkrip, dst.)
+ * dan catat barisnya di `dokumen_upload`. Kategori tidak disimpan — kategori
+ * diturunkan dari `dokumen_tipe` saat tampil — jadi formulir cukup mengirim
+ * `tipe_id` plus metadata opsional.
+ */
+export async function uploadDokumenSiswaHandler(req: Request, res: Response): Promise<void> {
+  const user = currentUser(req);
+  const id = Number(req.params.id);
+  const body = (req.body ?? {}) as Record<string, string | undefined>;
+
+  const tipeId = Number(body.tipe_id);
+  if (!Number.isInteger(tipeId) || tipeId <= 0) {
+    throw new AppError(400, 'INVALID_TYPE', 'Jenis dokumen wajib dipilih.');
+  }
+
+  const tipe = await prisma.dokumenTipe.findUnique({ where: { id: BigInt(tipeId) } });
+  if (!tipe) {
+    throw new AppError(400, 'INVALID_TYPE', `Jenis dokumen ${tipeId} tidak dikenal.`);
+  }
+
+  const siswa = await prisma.siswa.findFirst({ where: { id: BigInt(id), deleted_at: null } });
+  if (!siswa) {
+    throw notFound(`Siswa dengan id ${id} tidak ditemukan`);
+  }
+  if (!isWithinScope(user, siswa)) {
+    throw new AppError(403, 'FORBIDDEN', 'Data siswa berada di luar wilayah Anda');
+  }
+
+  const berkas = ambilBerkas(req, 'file');
+  const stored = await storeUpload(berkas, 'file', ALLOWED_FILE_MIME, MAX_FILE_BYTES);
+
+  const keTanggal = (nilai: string | undefined): Date | null => {
+    if (!nilai) return null;
+    const tanggal = new Date(nilai);
+    return Number.isNaN(tanggal.getTime()) ? null : tanggal;
+  };
+  const keAngka = (nilai: string | undefined): number | null => {
+    if (nilai === undefined || nilai === '') return null;
+    const angka = Number(nilai);
+    return Number.isFinite(angka) ? angka : null;
+  };
+
+  const row = await buatDokumenUnggahan(
+    id,
+    {
+      filename: stored.filename,
+      originalName: berkas.originalname,
+      relativePath: stored.relativePath,
+      mimeType: stored.mimeType,
+      size: stored.size,
+    },
+    {
+      tipeId,
+      tahunAkademik: keAngka(body.tahun_akademik),
+      semester: body.semester?.trim() || null,
+      jenjang: body.jenjang?.trim() || null,
+      status: body.status?.trim() || 'Pending',
+      catatan: body.catatan?.trim() || null,
+      tanggalTerbit: keTanggal(body.tanggal_terbit),
+      tanggalKadaluarsa: keTanggal(body.tanggal_kadaluarsa),
+      ipk: keAngka(body.ipk),
+      ip: keAngka(body.ip),
+    },
+    user.name ?? user.email ?? null,
+  );
+
+  await writeAudit({
+    table: 'dokumen_upload',
+    action: 'INSERT',
+    recordId: row.id,
+    oldData: null,
+    newData: { siswa_id: id, tipe: tipe.nama_tipe, file_path: stored.relativePath },
+    userId: user.id,
+    serverIp: req.ip ?? null,
+    requestUrl: req.originalUrl ?? null,
+  });
+
+  res.status(201).json({
+    data: {
+      id: row.id,
+      tipe: tipe.nama_tipe,
+      path: row.path,
       url: stored.url,
       mime_type: stored.mimeType,
       size: stored.size,

@@ -90,6 +90,12 @@ export const kelulusanTepatWaktuSchema = z
 /** Filter bebas (kolom varchar) — panjang dibatasi agar aman. */
 export const filterTextSchema = z.string().max(255).optional();
 
+/**
+ * Filter ketersediaan berkas dokumen (transkrip/invoice): `ada` atau
+ * `belum`. Diterapkan setelah pengumpulan dokumen, bukan di kolom tabel.
+ */
+export const ketersediaanDokumenSchema = z.enum(['ada', 'belum']).optional();
+
 /** Skema query list Siswa. */
 export const siswaQuerySchema = z.object({
   search: searchSchema,
@@ -120,6 +126,8 @@ export const beasiswaQuerySchema = z.object({
   jurusan: filterTextSchema,
   jenjang_pendidikan: filterTextSchema,
   kelulusan_tepat_waktu: kelulusanTepatWaktuSchema,
+  transkrip: ketersediaanDokumenSchema,
+  invoice: ketersediaanDokumenSchema,
 });
 
 /**

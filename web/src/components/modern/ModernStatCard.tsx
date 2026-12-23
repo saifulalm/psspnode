@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import { MODERN, MODERN_ANIM, MODERN_GRADIENT, MODERN_MOTION, MODERN_SHADOW } from '../../theme/modernTokens';
 
@@ -18,11 +19,18 @@ export interface ModernStatCardProps {
   /** Ikon Material (nama ligature). */
   icon: string;
   /** Teks kecil di bawah nilai. */
-  caption?: string;
+  caption?: ReactNode;
   /** Warna aksen (ikon + nilai). */
   accent?: string;
   /** Latar gradasi kartu. */
   background?: string;
+  /**
+   * Bila diisi, kartu menjadi tombol (dipakai sebagai filter cepat).
+   * Tanpa prop ini kartu tetap murni presentasional — komponen lama aman.
+   */
+  onClick?: () => void;
+  /** Penanda kartu sedang aktif (filter cepat yang sedang menyala). */
+  active?: boolean;
 }
 
 /**
@@ -37,25 +45,39 @@ export function ModernStatCard({
   caption,
   accent = MODERN.primary,
   background = MODERN_GRADIENT.neutralSoft,
+  onClick,
+  active = false,
 }: ModernStatCardProps) {
   return (
     <Box
       data-testid="modern-stat-card"
+      component={onClick ? 'button' : 'div'}
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      aria-pressed={onClick ? active : undefined}
       sx={{
         background,
-        border: `1px solid ${MODERN.border}`,
+        border: `1px solid ${active ? MODERN.primary : MODERN.border}`,
         borderRadius: `${MODERN.radius.card}px`,
-        boxShadow: MODERN_SHADOW.sm,
+        boxShadow: active ? MODERN_SHADOW.ring : MODERN_SHADOW.sm,
         p: '14px',
         minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
+        textAlign: 'left',
+        font: 'inherit',
+        color: 'inherit',
+        cursor: onClick ? 'pointer' : 'default',
         transition: `transform ${MODERN_MOTION.base} ${MODERN_MOTION.ease}, box-shadow ${MODERN_MOTION.base} ${MODERN_MOTION.ease}`,
         animation: `${MODERN_ANIM.scaleIn} ${MODERN_MOTION.slow} ${MODERN_MOTION.easeOut} both`,
         '&:hover': {
           transform: 'translateY(-3px)',
           boxShadow: MODERN_SHADOW.lift,
+        },
+        '&:focus-visible': {
+          outline: `2px solid ${MODERN.primary}`,
+          outlineOffset: 2,
         },
       }}
     >

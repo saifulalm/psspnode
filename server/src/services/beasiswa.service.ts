@@ -7,6 +7,12 @@ import {
 import { prisma } from '../lib/prisma';
 import { buildListQuery, type BuiltListQuery } from '../repositories/query';
 import { buildRelationScopePredicate } from './scope.service';
+import {
+  kumpulkanDokumenPeserta,
+  ringkasanDokumen,
+  type BerkasDokumenPeserta,
+  type RingkasanDokumen,
+} from './dokumen-peserta.service';
 
 /**
  * Service list Beasiswa.
@@ -174,12 +180,44 @@ export interface BeasiswaListParams {
   jurusan?: string;
   jenjang_pendidikan?: string;
   kelulusan_tepat_waktu?: string;
+  /** Filter ketersediaan berkas transkrip (`ada` / `belum`). */
+  transkrip?: 'ada' | 'belum';
+  /** Filter ketersediaan berkas invoice (`ada` / `belum`). */
+  invoice?: 'ada' | 'belum';
+}
+
+/** Nilai unik untuk dropdown filter dinamis (facet). */
+export interface FacetPeserta {
+  negara: string[];
+  provinsi: string[];
+  universitas: string[];
+  jurusan: string[];
+  jenjang: string[];
+  status_siswa: string[];
 }
 
 /** Hasil list beserta metadata paginasi. */
 export interface BeasiswaListResult {
   data: unknown[];
-  meta: { total: number; page: number; limit: number; pages: number };
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+    /** Jumlah peserta SEBELUM filter ketersediaan dokumen diterapkan. */
+    total_sebelum_filter_dokumen?: number;
+    /** Ringkasan inventaris dokumen (kartu statistik halaman). */
+    ringkasan?:
+      | (RingkasanDokumen & {
+          total_siswa: number;
+          total_siswa_keseluruhan: number;
+          luar_negeri: number;
+          dalam_negeri: number;
+        })
+      | null;
+    /** Opsi dropdown filter — dihitung dari dataset hasil filter. */
+    facet?: FacetPeserta;
+  };
 }
 
 /**
@@ -493,19 +531,106 @@ export async function listPesertaBeasiswa(
     _count: { _all: true },
   });
 
-  const total = grouped.length;
+  const semuaId = grouped.map((item) => item.siswa_id);
+  const totalSebelumFilterDokumen = semuaId.length;
 
-  // Paginasi diterapkan pada DAFTAR PESERTA (bukan baris beasiswa) —
-  // supaya "halaman 2" berarti 100 peserta berikutnya, bukan 100 baris
-  // scholarship yang bisa memotong satu peserta jadi dua halaman.
-  const urut = grouped.sort((a, b) => {
-    const idA = Number(a.siswa_id);
-    const idB = Number(b.siswa_id);
-    return query.orderBy.nama_siswa === 'desc' ? idB - idA : idA - idB;
+  const kosong: BeasiswaListResult = {
+    data: [],
+    meta: {
+      total: 0,
+      page: query.page,
+      limit: query.limit,
+      pages: 1,
+      total_sebelum_filter_dokumen: 0,
+      ringkasan: null,
+      facet: { negara: [], provinsi: [], universitas: [], jurusan: [], jenjang: [], status_siswa: [] },
+    },
+  };
+  if (semuaId.length === 0) return kosong;
+
+  // Tahap 2 — data ringkas SELURUH peserta hasil filter (bukan hanya
+  // halaman ini). Dibutuhkan untuk kartu ringkasan, opsi dropdown dinamis,
+  // dan filter ketersediaan dokumen yang mengubah paginasi.
+  const entitas = await prisma.beasiswa.findMany({
+    where: { siswa_id: { in: semuaId }, deleted_at: null, AND: [scopeWhere] },
+    select: {
+      siswa_id: true,
+      nama_siswa: true,
+      provinsi: true,
+      negara: true,
+      universitas: true,
+      jurusan: true,
+      jenjang_pendidikan: true,
+      status_siswa: true,
+      final_transcript: true,
+      siswa: { select: { nama: true, provinsi: true } },
+    },
+    orderBy: [{ jenjang_pendidikan: 'asc' }, { tahun_dimulai_beasiswa: 'desc' }],
   });
 
+  /** Ringkasan satu peserta untuk kebutuhan kartu, facet, dan pengurutan. */
+  interface RingkasEntitas {
+    nama: string;
+    negara: string | null;
+    universitas: string | null;
+    jurusan: string | null;
+    provinsi: string | null;
+    status_siswa: string | null;
+  }
+
+  const petaEntitas = new Map<string, RingkasEntitas>();
+  for (const baris of entitas) {
+    // Baris TERAKHIR = jenjang tertinggi (urutan `jenjang_pendidikan ASC`),
+    // sama dengan baris utama yang dipakai tabel.
+    petaEntitas.set(baris.siswa_id.toString(), {
+      nama: baris.siswa?.nama ?? baris.nama_siswa ?? '',
+      negara: baris.negara ?? null,
+      universitas: baris.universitas ?? null,
+      jurusan: baris.jurusan ?? null,
+      provinsi: baris.siswa?.provinsi ?? baris.provinsi ?? null,
+      status_siswa: baris.status_siswa ?? null,
+    });
+  }
+
+  // Tahap 3 — dokumen transkrip & invoice seluruh peserta.
+  const petaDokumen = await kumpulkanDokumenPeserta(
+    semuaId,
+    entitas.map((baris) => ({
+      siswa_id: baris.siswa_id,
+      final_transcript: baris.final_transcript,
+      jenjang_pendidikan: baris.jenjang_pendidikan,
+    })),
+  );
+
+  /** Ambil dokumen peserta (kosong bila belum ada). */
+  const dokumenPeserta = (id: bigint): { transkrip: BerkasDokumenPeserta[]; invoice: BerkasDokumenPeserta[]; semester: string | null } =>
+    petaDokumen.get(id.toString()) ?? { transkrip: [], invoice: [], semester: null };
+
+  // Tahap 4 — filter ketersediaan dokumen (diterapkan sebelum paginasi,
+  // supaya `meta.total` dan halaman tetap konsisten).
+  const lolos = semuaId.filter((id) => {
+    const dok = dokumenPeserta(id);
+    if (params.transkrip === 'ada' && dok.transkrip.length === 0) return false;
+    if (params.transkrip === 'belum' && dok.transkrip.length > 0) return false;
+    if (params.invoice === 'ada' && dok.invoice.length === 0) return false;
+    if (params.invoice === 'belum' && dok.invoice.length > 0) return false;
+    return true;
+  });
+
+  // Urutkan per NAMA peserta (default legacy `nama_siswa ASC`) — urutan id
+  // membuat daftar terlihat acak.
+  const arah = query.orderBy.nama_siswa === 'desc' ? -1 : 1;
+  const urut = [...lolos].sort((a, b) => {
+    const namaA = petaEntitas.get(a.toString())?.nama ?? '';
+    const namaB = petaEntitas.get(b.toString())?.nama ?? '';
+    const banding = namaA.localeCompare(namaB, 'id', { sensitivity: 'base' });
+    if (banding !== 0) return banding * arah;
+    return (Number(a) - Number(b)) * arah;
+  });
+
+  const total = urut.length;
   const halaman = urut.slice(query.skip, query.skip + query.limit);
-  const siswaIds = halaman.map((item) => item.siswa_id);
+  const siswaIds = halaman;
 
   if (siswaIds.length === 0) {
     return {
@@ -515,11 +640,14 @@ export async function listPesertaBeasiswa(
         page: query.page,
         limit: query.limit,
         pages: Math.max(1, Math.ceil(total / query.limit)),
+        total_sebelum_filter_dokumen: totalSebelumFilterDokumen,
+        ringkasan: null,
+        facet: { negara: [], provinsi: [], universitas: [], jurusan: [], jenjang: [], status_siswa: [] },
       },
     };
   }
 
-  // Tahap 2 — SEMUA baris beasiswa untuk peserta di halaman ini.
+  // Tahap 5 — SEMUA baris beasiswa untuk peserta di halaman ini.
   const semuaBaris = await prisma.beasiswa.findMany({
     where: {
       siswa_id: { in: siswaIds },
@@ -551,8 +679,8 @@ export async function listPesertaBeasiswa(
     perPeserta.set(kunci, daftar);
   }
 
-  const data = halaman.map((item) => {
-    const baris = perPeserta.get(item.siswa_id.toString()) ?? [];
+  const data = halaman.map((siswaId) => {
+    const baris = perPeserta.get(siswaId.toString()) ?? [];
 
     // Jenjang unik, urut naik (S1 → S2 → S3).
     const jenjangList = [
@@ -562,11 +690,12 @@ export async function listPesertaBeasiswa(
     // Baris utama = jenjang tertinggi (terakhir dalam urutan), atau baris
     // pertama bila tak ada jenjang.
     const utama = baris[baris.length - 1] ?? baris[0];
+    const dok = dokumenPeserta(siswaId);
 
     return {
       ...(utama ?? {}),
-      id: utama ? Number(utama.id) : Number(item.siswa_id),
-      siswa_id: Number(item.siswa_id),
+      id: utama ? Number(utama.id) : Number(siswaId),
+      siswa_id: Number(siswaId),
       jenjang_list: jenjangList,
       jenjang_pendidikan: jenjangList.join(' · '),
       jumlah_jenjang: jenjangList.length,
@@ -576,10 +705,42 @@ export async function listPesertaBeasiswa(
       provinsi: utama?.siswa?.provinsi ?? utama?.provinsi ?? null,
       kabkota: utama?.siswa?.kabkota ?? null,
       siswa: utama?.siswa ?? null,
+      // Berkas transkrip & invoice + periode terakhir (chip di tabel).
+      transkrip: dok.transkrip,
+      invoice: dok.invoice,
+      semester: dok.semester,
       // Seluruh baris scholarship peserta ini — dipakai drawer detail.
       semua_beasiswa: baris,
     };
   });
+
+  // Ringkasan & facet dihitung dari peserta yang LOLOS filter dokumen
+  // supaya kartu dan dropdown selalu cocok dengan tabel di bawahnya.
+  const ringkas = ringkasanDokumen(petaDokumen, lolos);
+  const himpunanLolos = new Set(lolos.map((id) => id.toString()));
+  const entitasLolos = lolos
+    .map((id) => petaEntitas.get(id.toString()))
+    .filter((item): item is RingkasEntitas => Boolean(item));
+  const luarNegeri = (negara: string | null): boolean => {
+    const nilai = (negara ?? '').trim().toLowerCase();
+    return nilai !== '' && nilai !== 'indonesia';
+  };
+
+  // Sub-info kartu pertama mendeskripsikan siswa YANG BERDOKUMEN (nilai
+  // utamanya), bukan seluruh peserta — hitungannya harus satu himpunan.
+  const entitasBerdokumen = lolos
+    .filter((id) => {
+      const dok = petaDokumen.get(id.toString());
+      return Boolean(dok && (dok.transkrip.length > 0 || dok.invoice.length > 0));
+    })
+    .map((id) => petaEntitas.get(id.toString()))
+    .filter((item): item is RingkasEntitas => Boolean(item));
+
+  /** Nilai unik terurut untuk opsi dropdown. */
+  const unik = (nilai: Array<string | null | undefined>): string[] =>
+    [...new Set(nilai.map((item) => (item ?? '').trim()).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'id', { sensitivity: 'base' }),
+    );
 
   return {
     data,
@@ -588,6 +749,29 @@ export async function listPesertaBeasiswa(
       page: query.page,
       limit: query.limit,
       pages: Math.max(1, Math.ceil(total / query.limit)),
+      total_sebelum_filter_dokumen: totalSebelumFilterDokumen,
+      ringkasan: {
+        ...ringkas,
+        total_siswa: lolos.length,
+        total_siswa_keseluruhan: totalSebelumFilterDokumen,
+        luar_negeri: entitasBerdokumen.filter((item) => luarNegeri(item.negara)).length,
+        dalam_negeri: entitasBerdokumen.filter((item) => {
+          const nilai = (item.negara ?? '').trim().toLowerCase();
+          return nilai === 'indonesia';
+        }).length,
+      },
+      facet: {
+        negara: unik(entitasLolos.map((item) => item.negara)),
+        provinsi: unik(entitasLolos.map((item) => item.provinsi)),
+        universitas: unik(entitasLolos.map((item) => item.universitas)),
+        jurusan: unik(entitasLolos.map((item) => item.jurusan)),
+        jenjang: unik(
+          entitas
+            .filter((baris) => himpunanLolos.has(baris.siswa_id.toString()))
+            .map((baris) => baris.jenjang_pendidikan),
+        ),
+        status_siswa: unik(entitasLolos.map((item) => item.status_siswa)),
+      },
     },
   };
 }

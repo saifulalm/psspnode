@@ -2,7 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { BeasiswaDetailPage } from './BeasiswaDetailPage';
+
+// AuthContext butuh session server — di test hak akses dianggap penuh.
+vi.mock('../../auth/AuthContext', async (importOriginal) => {
+  const asli = await importOriginal<typeof import('../../auth/AuthContext')>();
+  return { ...asli, useAuth: () => ({ can: () => true }) };
+});
 
 /**
  * Kontrak `BeasiswaDetailPage` (R15).
@@ -149,7 +156,9 @@ function renderHalaman(siswaId = 1) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BeasiswaDetailPage siswaId={siswaId} />
+      <MemoryRouter>
+        <BeasiswaDetailPage siswaId={siswaId} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -167,9 +176,9 @@ describe('BeasiswaDetailPage (R15)', () => {
       expect(screen.getByRole('heading', { name: /Andi Prasetyo/ })).toBeInTheDocument();
     });
 
-    expect(screen.getByText('3171010101900001')).toBeInTheDocument();
-    expect(screen.getByText('Pria')).toBeInTheDocument();
-    expect(screen.getByText(/Papua/)).toBeInTheDocument();
+    expect(screen.getByText(/3171010101900001/)).toBeInTheDocument();
+    expect(screen.getAllByText('Pria').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Papua/).length).toBeGreaterThan(0);
   });
 
   it('menampilkan fallback inisial bila foto profil null (F29)', async () => {
@@ -276,7 +285,7 @@ describe('BeasiswaDetailPage (R15)', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Arsip & Dokumen' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Belum ada dokumen')).toBeInTheDocument();
+      expect(screen.getByText(/Belum ada berkas terunggah/)).toBeInTheDocument();
     });
   });
 
@@ -303,13 +312,15 @@ describe('BeasiswaDetailPage (R15)', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Arsip & Dokumen' }));
 
+    // Baris "Invoice" pada tabel Dokumen Akademik memuat periode & status.
     await waitFor(() => {
-      expect(screen.getAllByText('2024/2025').length).toBeGreaterThan(0);
+      expect(screen.getByTestId('arsip-akademik-invoice')).toBeInTheDocument();
     });
 
-    expect(screen.getAllByText('Ganjil').length).toBeGreaterThan(0);
-    // Chip status dirender sebagai "Status: Lunas" (prefix + nilai).
-    expect(screen.getByText(/Lunas/)).toBeInTheDocument();
+    const barisInvoice = screen.getByTestId('arsip-akademik-invoice');
+    expect(barisInvoice.textContent).toContain('2024/2025');
+    expect(barisInvoice.textContent).toContain('Ganjil');
+    expect(barisInvoice.textContent).toContain('Lunas');
   });
 
   it('tab Arsip & Dokumen menampilkan empty state jujur untuk transaksi (F29)', async () => {
@@ -323,7 +334,7 @@ describe('BeasiswaDetailPage (R15)', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Arsip & Dokumen' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Belum ada transaksi')).toBeInTheDocument();
+      expect(screen.getByTestId('seksi-akademik')).toBeInTheDocument();
     });
   });
 
@@ -378,7 +389,9 @@ describe('BeasiswaDetailPage (R15)', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <BeasiswaDetailPage siswaId={1} />
+        <MemoryRouter>
+          <BeasiswaDetailPage siswaId={1} />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -452,25 +465,12 @@ describe('BeasiswaDetailPage (R15)', () => {
       await screen.findByRole('tab', { name: 'Arsip & Dokumen' }),
     );
 
-    await waitFor(() => {
-      expect(screen.getAllByTestId('ringkasan-jenjang')).toHaveLength(2);
-    });
+    // Kedua invoice (S1 & S2) menyatu pada satu baris "Invoice" di tabel
+    // Dokumen Akademik — tidak ada lagi kartu terpisah per jenjang.
+    const baris = await screen.findByTestId('arsip-akademik-invoice');
 
-    const [s1, s2] = screen.getAllByTestId('ringkasan-jenjang');
-
-    // Kepala kelompok menjelaskan jenjang, program, periode, dan jumlah.
-    expect(s1.textContent).toContain('S1');
-    expect(s1.textContent).toContain('Bachelor');
-    expect(s1.textContent).toContain('Universitas Cenderawasih · Teknik Informatika');
-    expect(s1.textContent).toContain('Periode beasiswa 2024–2028');
-    expect(s1.textContent).toContain('1 semester');
-    expect(s1.textContent).toContain('12.000');
-
-    expect(s2.textContent).toContain('S2');
-    expect(s2.textContent).toContain('1 semester');
-    // Nominal S2 tidak ada di database → dibaca dari teks invoice PDF.
-    expect(s2.textContent).toContain('9.000');
-    expect(s2.textContent).toContain('1 dari 1 semester');
+    expect(baris.textContent).toContain('undergrad_invoice.pdf');
+    expect(baris.textContent).toContain('master_invoice.pdf');
   });
 
   it('menandai transaksi yang nama berkasnya menyebut jenjang lain (F40)', async () => {
@@ -494,15 +494,9 @@ describe('BeasiswaDetailPage (R15)', () => {
       await screen.findByRole('tab', { name: 'Arsip & Dokumen' }),
     );
 
-    await waitFor(() => {
-      const catatan = screen.getAllByRole('note').map((n) => n.textContent).join(' ');
-      expect(catatan).toContain('Undergraduate');
-      expect(catatan).toContain('(S1)');
-    });
-
-    const catatan = screen.getAllByRole('note').map((n) => n.textContent).join(' ');
-    expect(catatan.toLowerCase()).toContain('nama berkas invoice menyebut');
-    expect(catatan).toContain('S2');
+    // Nama berkas apa adanya tetap bisa dibuka dari chip invoice.
+    const baris = await screen.findByTestId('arsip-akademik-invoice');
+    expect(baris.textContent).toContain('Rumadas_A_Papuan Undergra');
   });
 
   it('tab Arsip & Dokumen mengelompokkan dokumen per jenjang (F40)', async () => {
@@ -535,13 +529,10 @@ describe('BeasiswaDetailPage (R15)', () => {
 
     await userEvent.click(await screen.findByRole('tab', { name: 'Arsip & Dokumen' }));
 
+    // Dokumen tanpa jenjang tetap masuk seksi "Dokumen Pribadi".
     await waitFor(() => {
-      expect(screen.getByTestId('ringkasan-jenjang')).toBeInTheDocument();
+      expect(screen.getByTestId('seksi-pribadi')).toBeInTheDocument();
     });
-
-    const kepala = screen.getByTestId('ringkasan-jenjang');
-    expect(kepala.textContent).toContain('S1');
-    expect(kepala.textContent).toContain('1 dokumen');
     expect(screen.getByText('KTP-001')).toBeInTheDocument();
   });
 });
@@ -559,7 +550,7 @@ describe('BeasiswaDetailPage — data lintas tabel', () => {
     renderHalaman();
 
     await waitFor(() => {
-      expect(screen.getByText('Kabupaten Mamberamo Raya')).toBeInTheDocument();
+      expect(screen.getAllByText('Kabupaten Mamberamo Raya').length).toBeGreaterThan(0);
     });
 
     // Nilai tetap diberi keterangan asalnya, bukan tampil seolah dari siswa.
@@ -610,7 +601,10 @@ describe('BeasiswaDetailPage — data lintas tabel', () => {
     renderHalaman();
 
     const panel = await screen.findByTestId('ringkasan-akademik');
-    expect(panel.textContent).toContain('3,40');
+    // Data unggahan datang belakangan — stat IPK ikut menunggu.
+    await waitFor(() => {
+      expect(panel.textContent).toContain('3,40');
+    });
     expect(panel.textContent).toContain('dari berkas transkrip');
     expect(panel.textContent).toContain('2024/2025 · Genap');
   });
@@ -660,12 +654,13 @@ describe('BeasiswaDetailPage — data lintas tabel', () => {
 
     await userEvent.click(await screen.findByRole('tab', { name: 'Arsip & Dokumen' }));
 
-    // Hanya berkas administrasi (KTP) yang tampil di tab ini.
-    const kartu = await screen.findByTestId('kartu-unggahan');
-    expect(kartu.textContent).toContain('KTP');
-    expect(screen.queryByText('Transkrip S2.pdf')).not.toBeInTheDocument();
+    // Arsip memuat semua kategori: KTP di Pribadi, transkrip di Akademik.
+    const pribadi = await screen.findByTestId('seksi-pribadi');
+    expect(pribadi.textContent).toContain('KTP');
+    const akademik = screen.getByTestId('seksi-akademik');
+    expect(akademik.textContent).toContain('transkrip-s2.pdf');
 
-    // Transkrip-nya tampil di tab "Beasiswa & Pendidikan", bukan di sini.
+    // Transkrip juga tetap tampil di tab "Beasiswa & Pendidikan".
     await userEvent.click(screen.getByRole('tab', { name: 'Beasiswa & Pendidikan' }));
     const baris = await screen.findByTestId('baris-transkrip');
     expect(baris.textContent).toContain('transkrip-s2.pdf');

@@ -110,6 +110,8 @@ export async function listPesertaBeasiswaHandler(req: Request, res: Response): P
     jurusan: query.jurusan,
     jenjang_pendidikan: query.jenjang_pendidikan,
     kelulusan_tepat_waktu: query.kelulusan_tepat_waktu,
+    transkrip: query.transkrip,
+    invoice: query.invoice,
   };
 
   const result = await listPesertaBeasiswa(params, currentUser(req));

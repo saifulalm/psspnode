@@ -193,7 +193,33 @@ function mockFetch(payload: unknown[] = BARIS, detail: unknown = DETAIL) {
       return new Response(
         JSON.stringify({
           data: payload,
-          meta: { total: payload.length, page: 1, limit: 100, pages: 1 },
+          meta: {
+            total: payload.length,
+            page: 1,
+            limit: 100,
+            pages: 1,
+            // Ringkasan inventaris (kartu atas) + opsi dropdown dinamis.
+            ringkasan: {
+              siswa_berdokumen: 2,
+              siswa_tanpa_dokumen: 1,
+              file_transkrip: 3,
+              siswa_punya_transkrip: 2,
+              file_invoice: 2,
+              siswa_punya_invoice: 1,
+              total_siswa: 3,
+              total_siswa_keseluruhan: 3,
+              luar_negeri: 2,
+              dalam_negeri: 1,
+            },
+            facet: {
+              negara: ['Amerika Serikat', 'Australia'],
+              provinsi: ['Jawa Barat', 'Maluku'],
+              universitas: ['Universitas Xunit', 'Universitas Y', 'Universitas Z'],
+              jurusan: ['Teknik Informatika', 'Ekonomi', 'Manajemen'],
+              jenjang: ['S1', 'S2'],
+              status_siswa: ['Aktif', 'Wisuda'],
+            },
+          },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );
@@ -245,17 +271,17 @@ describe('BeasiswaListPage — desain modern R11', () => {
     izin = { beasiswa: ['list', 'view', 'add', 'edit', 'printpreview'] };
   });
 
-  it('menampilkan judul "Profil Beasiswa" dengan heading level 1', async () => {
+  it('menampilkan judul "Katalog & Arsip Transkrip & Invoice" dengan heading level 1', async () => {
     mockFetch();
 
     renderHalaman();
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Profil Beasiswa' }),
+      screen.getByRole('heading', { level: 1, name: 'Katalog & Arsip Transkrip & Invoice' }),
     ).toBeInTheDocument();
   });
 
-  it('menampilkan 10 kolom data', async () => {
+  it('menampilkan 9 kolom data', async () => {
     mockFetch();
 
     renderHalaman();
@@ -265,41 +291,39 @@ describe('BeasiswaListPage — desain modern R11', () => {
     });
 
     // Header kolom diperiksa lewat peran `columnheader` — label filter
-    // ("Status Siswa") sengaja sama dengan nama kolom, jadi `getByText`
-    // akan ambigu.
+    // (mis. "Negara") sama dengan nama kolom, jadi `getByText` ambigu.
     const headerTeks = screen
       .getAllByRole('columnheader')
       .map((el) => el.textContent?.trim() ?? '');
     for (const judul of [
-      'Nama Siswa',
-      'Provinsi',
-      'Kab/Kota',
-      'Status Siswa',
-      'Status Beasiswa',
-      'Negara',
-      'Negara Bagian',
+      'No.',
+      'Siswa',
       'Universitas',
-      'Jurusan',
-      'Jenjang',
+      'Negara',
+      'Provinsi',
+      'Semester',
+      'Dokumen Transkrip',
+      'Dokumen Invoice',
+      'Aksi',
     ]) {
       // Teks header ikut ikon sort, jadi diperiksa dengan `includes`.
       expect(headerTeks.some((teks) => teks.includes(judul))).toBe(true);
     }
   });
 
-  it('Kab/Kota diambil dari relasi siswa bila kolom tabel kosong', async () => {
+  it('provinsi diambil dari relasi siswa bila kolom tabel kosong', async () => {
     mockFetch([
       {
         ...BARIS[0],
-        kabkota: null,
-        siswa: { nama: 'Andi Pratama', provinsi: 'Jawa Barat', kabkota: 'Bandung' },
+        provinsi: null,
+        siswa: { nama: 'Andi Pratama', provinsi: 'DKI Jakarta', kabkota: 'Jakarta' },
       },
     ]);
 
     renderHalaman();
 
     await waitFor(() => {
-      expect(screen.getByText('Bandung')).toBeInTheDocument();
+      expect(screen.getByText('DKI Jakarta')).toBeInTheDocument();
     });
   });
 
@@ -412,7 +436,7 @@ describe('BeasiswaListPage — desain modern R11', () => {
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
-    expect(screen.getByLabelText(/nama/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Nama/)).toBeInTheDocument();
   });
 
   it('klik baris membuka drawer detail dan mengambil data dari API', async () => {
@@ -575,5 +599,62 @@ describe('BeasiswaListPage — desain modern R11', () => {
 
     // Drawer tak boleh terbuka di layar lebar.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('menampilkan chip dokumen transkrip & invoice per peserta', async () => {
+    mockFetch([
+      {
+        ...BARIS[0],
+        semester: '2025 Spring',
+        transkrip: [
+          {
+            nama: 'transkrip.pdf',
+            tautan: '/api/uploads/transkrip.pdf',
+            periode: '2025 Spring',
+            sumber: 'pembayaran',
+          },
+        ],
+        invoice: [
+          {
+            nama: 'invoice.pdf',
+            tautan: '/api/uploads/invoice.pdf',
+            periode: '2025 Spring',
+            sumber: 'pembayaran',
+          },
+        ],
+      },
+    ]);
+
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('chip-transkrip')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('chip-invoice')).toBeInTheDocument();
+    expect(screen.getByText('transkrip.pdf')).toBeInTheDocument();
+    expect(screen.getByText('invoice.pdf')).toBeInTheDocument();
+    // Semester terakhir dari data pembayaran ikut tampil.
+    expect(screen.getByText('2025 Spring')).toBeInTheDocument();
+  });
+
+  it('kartu ringkasan total transkrip menjadi filter cepat transkrip=ada', async () => {
+    const fetchMock = mockFetch();
+
+    renderHalaman();
+
+    await waitFor(() => {
+      expect(screen.getByText('Andi Pratama')).toBeInTheDocument();
+    });
+
+    const kartu = screen
+      .getAllByTestId('modern-stat-card')
+      .find((el) => /Total Berkas Transkrip/.test(el.textContent ?? ''));
+    expect(kartu).toBeDefined();
+    await userEvent.click(kartu!);
+
+    await waitFor(() => {
+      const ada = fetchMock.mock.calls.some(([url]) => String(url).includes('transkrip=ada'));
+      expect(ada).toBe(true);
+    });
   });
 });

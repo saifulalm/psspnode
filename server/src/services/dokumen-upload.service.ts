@@ -337,3 +337,71 @@ export async function getDokumenUploadOptions(): Promise<{
       .sort(),
   };
 }
+
+/** Metadata yang boleh dikirim saat mengunggah dokumen peserta. */
+export interface DokumenUnggahanBaru {
+  /** Id baris `dokumen_tipe` (jenis dokumen). */
+  tipeId: number;
+  tahunAkademik?: number | null;
+  semester?: string | null;
+  jenjang?: string | null;
+  status?: string | null;
+  catatan?: string | null;
+  tanggalTerbit?: Date | null;
+  tanggalKadaluarsa?: Date | null;
+  ipk?: number | null;
+  ip?: number | null;
+}
+
+/**
+ * Simpan satu berkas `dokumen_upload` untuk seorang peserta.
+ *
+ * Berkas fisik sudah ditulis oleh controller (`storeUpload`); fungsi ini
+ * hanya mencatat barisnya supaya service tetap satu-satunya tempat yang
+ * menyentuh Prisma untuk tabel `dokumen_upload`.
+ *
+ * @param siswaId Peserta pemilik berkas.
+ * @param berkas Nama berkas tersimpan + path relatifnya.
+ * @param data Metadata formulir unggah.
+ * @param dientryOleh Nama user yang mengunggah.
+ */
+export async function buatDokumenUnggahan(
+  siswaId: number,
+  berkas: {
+    filename: string;
+    originalName?: string;
+    relativePath: string;
+    mimeType: string;
+    size: number;
+  },
+  data: DokumenUnggahanBaru,
+  dientryOleh: string | null,
+): Promise<{ id: number; filename: string; path: string }> {
+  const row = await prisma.dokumenUpload.create({
+    data: {
+      siswa_id: BigInt(siswaId),
+      document_type_id: BigInt(data.tipeId),
+      tahun_akademik: data.tahunAkademik ?? null,
+      semester: data.semester ?? null,
+      jenjang: data.jenjang ?? null,
+      status: data.status ?? 'Pending',
+      notes: data.catatan ?? null,
+      issue_date: data.tanggalTerbit ?? null,
+      expiry_date: data.tanggalKadaluarsa ?? null,
+      ipk: data.ipk ?? null,
+      ip: data.ip ?? null,
+      filename: berkas.filename,
+      // Nama asli dari perangkat user — bukan nama file tersimpan.
+      original_filename: berkas.originalName ?? berkas.filename,
+      file_path: berkas.relativePath,
+      file_type: berkas.mimeType,
+      file_size: berkas.size,
+      dientry_oleh: dientryOleh,
+      created_at: new Date(),
+      updated_at: new Date(),
+      is_deleted: false,
+    },
+  });
+
+  return { id: Number(row.id), filename: row.filename, path: row.file_path };
+}

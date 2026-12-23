@@ -19,6 +19,7 @@ import { STATUS_PEMBAYARAN } from './pembayaran.schema';
 import { PembayaranDetailDrawer } from './PembayaranDetailDrawer';
 import { PembayaranFormModal } from './PembayaranFormModal';
 import type { PembayaranUploadKey } from './PembayaranUploadField';
+import { unggahBerkasPembayaran } from './unggahBerkasPembayaran';
 import { unduhPdf } from '../../lib/unduh';
 import {
   buatPdfInvoice,
@@ -28,21 +29,6 @@ import {
   type BarisInvoicePdf,
   type RincianInvoicePdf,
 } from './invoicePdf';
-
-/** Unggah berkas yang dipilih setelah baris pembayaran tersimpan. */
-async function unggahBerkasPembayaran(
-  pembayaranId: number,
-  files: Record<PembayaranUploadKey, File | null>,
-): Promise<void> {
-  const urutan: PembayaranUploadKey[] = ['invoice', 'transcript', 'bukti'];
-  for (const field of urutan) {
-    const file = files[field];
-    if (!file) continue;
-    const formData = new FormData();
-    formData.append('file', file);
-    await apiUpload(`/api/uploads/pembayaran/${pembayaranId}/${field}`, formData);
-  }
-}
 
 /**
  * Halaman "Invoice & Transkrip" — redesign R13.

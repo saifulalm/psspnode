@@ -91,6 +91,9 @@ describe('Komponen modern R12', () => {
       'receipt_long', 'rule_settings', 'shield', 'task_alt', 'view_in_ar',
       'workspace_premium', 'insert_chart_outlined', 'bolt', 'data_object',
       'database', 'drag_indicator',
+      // Diukur ulang di browser (canvas measureText): lebar 192px = TEKS,
+      // bukan glyph. Padanan terverifikasi: `file_download`.
+      'download',
     ];
 
     const dipakaiSemua = new Set<string>();
@@ -145,6 +148,8 @@ describe('Komponen modern R12', () => {
       'forum', 'people', 'school', 'table_chart', 'donut_large', 'grid_on',
       'show_chart', 'flash_on', 'code', 'storage', 'description',
       'account_box', 'drag_handle', 'chat_bubble_outline', 'file_download',
+      // Diukur di browser 2026-12-22 (lebar 24px = glyph tersedia).
+      'warning', 'open_in_new', 'lock', 'lock_open',
     ]);
     const takTerverifikasi = [...dipakaiSemua].filter((n) => !terverifikasi.has(n));
     expect(takTerverifikasi).toEqual([]);
