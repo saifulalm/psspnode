@@ -27,6 +27,7 @@ import { ForumPage } from './features/forum/ForumPage';
 import { PortalPage } from './features/portal/PortalPage';
 import { ProfilSiswaPage } from './features/portal/ProfilSiswaPage';
 import { ProfilUniversitasPage } from './features/universitas/ProfilUniversitasPage';
+import { KatalogJurusanPage } from './features/katalog-jurusan/KatalogJurusanPage';
 import { JurusanPage } from './features/jurusan/JurusanPage';
 import { SebaranPage } from './features/sebaran/SebaranPage';
 import { AlumniListPage } from './features/alumni/AlumniListPage';
@@ -186,6 +187,8 @@ export function App() {
           <Route path="/profil-universitas" element={<ProfilUniversitasPage />} />
           <Route path="/universitas" element={<PenjagaFiturSiswa page="universitas"><ProfilUniversitasPage /></PenjagaFiturSiswa>} />
           <Route path="/jurusan" element={<PenjagaFiturSiswa page="jurusan"><JurusanPage /></PenjagaFiturSiswa>} />
+          {/* Halaman "Katalog Jurusan" — arsitektur Master-Detail: 1 jurusan dapat banyak universitas, tanpa pindah halaman. */}
+          <Route path="/katalog-jurusan" element={<PenjagaFiturSiswa page="jurusan"><KatalogJurusanPage /></PenjagaFiturSiswa>} />
           {/* Halaman "Sebaran Siswa" — peta kepadatan per provinsi sekaligus
               pintu masuk ke profil kampus & jurusan tiap wilayah. */}
           <Route path="/sebaran" element={<SebaranPage />} />
